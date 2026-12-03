@@ -63,7 +63,12 @@ export async function zapros(_: StanZaproszen, fd: FormData): Promise<StanZapros
     const { error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: `${adres}/auth/dolacz` });
     if (error) {
       await supabase.from("invitations").update({ status: "revoked" }).eq("id", zaproszenie.id);
-      wyniki.push({ email, ok: false, info: "nie udało się wysłać e-maila" });
+      const limit = error.status === 429 || /rate limit/i.test(error.message);
+      wyniki.push({
+        email,
+        ok: false,
+        info: limit ? "limit e-maili Supabase – spróbuj za godzinę lub podłącz SMTP" : "nie udało się wysłać e-maila",
+      });
       continue;
     }
     wyniki.push({ email, ok: true, info: "wysłano zaproszenie" });
