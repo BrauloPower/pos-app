@@ -167,6 +167,73 @@ try {
   const z2Race = await zawodnik2.from("races").select("id");
   sprawdz((z2Race.data ?? []).length === 0, "zawodnik nie widzi zawodów innego zawodnika");
 
+  // --- Etap 4: czat, grupy, komunikaty, badania, push
+  const gr = await trener.from("chat_groups").insert({ name: `RLS ${sufiks}` }).select("id").single();
+  sprawdz(!gr.error, "trener główny tworzy grupę");
+  const grId = gr.data?.id;
+  await trener.from("chat_group_members").insert([
+    { group_id: grId, user_id: ids.zawodnik1 },
+    { group_id: grId, user_id: ids.zawodnik2 },
+    { group_id: grId, user_id: ids.motoryczny, is_coach: true },
+  ]);
+  const konw = await admin.from("conversations").select("id").eq("group_id", grId).single();
+  const kId = konw.data?.id;
+  const kanal = await trener.from("messages").insert({ conversation_id: kId, sender_id: ids.trener, body: "do wszystkich" });
+  sprawdz(!kanal.error, "trener pisze do całej grupy");
+  const z1Kanal = await zawodnik1.from("messages").insert({ conversation_id: kId, sender_id: ids.zawodnik1, body: "do wszystkich?" });
+  sprawdz(!!z1Kanal.error, "zawodnik nie pisze do całej grupy");
+  const z1Odp = await zawodnik1.from("messages").insert({ conversation_id: kId, sender_id: ids.zawodnik1, thread_athlete_id: ids.zawodnik1, body: "odpowiedź" });
+  sprawdz(!z1Odp.error, "zawodnik odpowiada w grupie (prywatnie do trenera)");
+  const z1Obcy = await zawodnik1.from("messages").insert({ conversation_id: kId, sender_id: ids.zawodnik1, thread_athlete_id: ids.zawodnik2, body: "x" });
+  sprawdz(!!z1Obcy.error, "zawodnik nie pisze w wątku innego zawodnika");
+  const z2Widzi = await zawodnik2.from("messages").select("body").eq("conversation_id", kId);
+  sprawdz(z2Widzi.data?.length === 1 && z2Widzi.data[0].body === "do wszystkich", "inny zawodnik widzi kanał grupy, ale nie cudzą odpowiedź");
+  const trWidzi = await trener.from("messages").select("id").eq("conversation_id", kId);
+  sprawdz(trWidzi.data?.length === 2, "trener widzi kanał i odpowiedzi zawodników");
+  const scWidzi = await motoryczny.from("messages").select("id").eq("conversation_id", kId);
+  sprawdz(scWidzi.data?.length === 2, "prowadzący grupę trener motoryczny widzi odpowiedzi");
+  const z1z2 = await zawodnik1.rpc("rozmowa_z", { p_user: ids.zawodnik2 });
+  sprawdz(!!z1z2.error, "zawodnicy nie piszą do siebie 1:1");
+  const z1tr = await zawodnik1.rpc("rozmowa_z", { p_user: ids.trener });
+  sprawdz(!z1tr.error && !!z1tr.data, "zawodnik otwiera rozmowę z trenerem");
+  await zawodnik1.from("messages").insert({ conversation_id: z1tr.data, sender_id: ids.zawodnik1, body: "prywatnie" });
+  const z2Pryw = await zawodnik2.from("messages").select("id").eq("conversation_id", z1tr.data);
+  sprawdz((z2Pryw.data ?? []).length === 0, "inny zawodnik nie czyta cudzej rozmowy 1:1");
+  const nieprz = await trener.rpc("nieprzeczytane");
+  sprawdz((nieprz.data ?? []).length >= 2, "trener ma nieprzeczytane wiadomości");
+
+  const kom = await trener.from("announcements").insert({ author_id: ids.trener, title: "Test", body: "Treść" }).select("id").single();
+  await trener.from("announcement_recipients").insert({ announcement_id: kom.data?.id, athlete_id: ids.zawodnik1 });
+  const z1Kom = await zawodnik1.from("announcements").select("id");
+  const z2Kom = await zawodnik2.from("announcements").select("id");
+  sprawdz(z1Kom.data?.length === 1 && (z2Kom.data ?? []).length === 0, "komunikat widzi tylko odbiorca");
+  const z1Czyt = await zawodnik1.from("announcement_recipients").update({ read_at: new Date().toISOString() }).eq("announcement_id", kom.data?.id).select("read_at");
+  sprawdz(!!z1Czyt.data?.[0]?.read_at, "zawodnik oznacza komunikat jako przeczytany");
+  const z1KomDod = await zawodnik1.from("announcements").insert({ author_id: ids.zawodnik1, title: "x", body: "y" });
+  sprawdz(!!z1KomDod.error, "zawodnik nie wysyła komunikatów");
+
+  const plikZ1 = await zawodnik1
+    .from("athlete_files")
+    .insert({ athlete_id: ids.zawodnik1, uploaded_by: ids.zawodnik1, title: "Morfologia", storage_path: `${ids.zawodnik1}/rls-${sufiks}` });
+  sprawdz(!plikZ1.error, "zawodnik (ze zgodą) dodaje badanie");
+  const plikZ2 = await zawodnik2
+    .from("athlete_files")
+    .insert({ athlete_id: ids.zawodnik2, uploaded_by: ids.zawodnik2, title: "x", storage_path: `${ids.zawodnik2}/rls-${sufiks}` });
+  sprawdz(!!plikZ2.error, "zawodnik bez zgody na dane o zdrowiu nie dodaje badań");
+  const scPliki = await motoryczny.from("athlete_files").select("id");
+  sprawdz((scPliki.data ?? []).length === 0, "trener motoryczny nie widzi badań");
+  const z2Pliki = await zawodnik2.from("athlete_files").select("id");
+  sprawdz((z2Pliki.data ?? []).length === 0, "zawodnik nie widzi cudzych badań");
+  const trPliki = await trener.from("athlete_files").select("id").eq("athlete_id", ids.zawodnik1);
+  sprawdz(trPliki.data?.length === 1, "trener główny widzi badania zawodnika");
+
+  await zawodnik1.from("push_subscriptions").insert({ user_id: ids.zawodnik1, endpoint: `https://example.com/rls-${sufiks}`, p256dh: "x", auth: "y" });
+  const z2Push = await zawodnik2.from("push_subscriptions").select("id");
+  sprawdz((z2Push.data ?? []).length === 0, "subskrypcje push widzi tylko właściciel");
+  const z1Vapid = await zawodnik1.rpc("klucze_vapid");
+  sprawdz(!!z1Vapid.error, "klucze push są niedostępne dla użytkowników");
+  await admin.from("chat_groups").delete().eq("id", grId);
+
   // --- Anonim
   const anon = createClient(url, anonKey, { auth: { persistSession: false } });
   const anProfile = await anon.from("profiles").select("id");

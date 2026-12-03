@@ -8,7 +8,7 @@ import type { DaneFirmy } from "@/lib/types";
 
 export type StanUstawien = { blad?: string; ok?: string };
 
-const POLA_FIRMY: Exclude<keyof DaneFirmy, "weekly_note_tags">[] = [
+const POLA_FIRMY: Exclude<keyof DaneFirmy, "weekly_note_tags" | "file_categories">[] = [
   "name",
   "short_name",
   "app_description",
@@ -112,6 +112,26 @@ export async function zapiszTagiNotatki(_: StanUstawien, fd: FormData): Promise<
         .filter(Boolean)
     )
   ).slice(0, 20);
+  const { error } = await supabase.from("app_settings").update({ company: firma, updated_by: trener.id }).eq("id", 1);
+  if (error) return { blad: "Nie udało się zapisać." };
+  odswiez();
+  return { ok: "Zapisano." };
+}
+
+/** Kategorie badań i plików zawodników (jedna w linii). */
+export async function zapiszKategoriePlikow(_: StanUstawien, fd: FormData): Promise<StanUstawien> {
+  const trener = await requireRole("head_coach");
+  const supabase = await createClient();
+  const firma = await aktualnaFirma(supabase);
+  const lista = Array.from(
+    new Set(
+      String(fd.get("kategorie") ?? "")
+        .split(/\n/)
+        .map((t) => t.trim().slice(0, 60))
+        .filter(Boolean)
+    )
+  ).slice(0, 30);
+  firma.file_categories = lista.length ? lista : ["Inne"];
   const { error } = await supabase.from("app_settings").update({ company: firma, updated_by: trener.id }).eq("id", 1);
   if (error) return { blad: "Nie udało się zapisać." };
   odswiez();

@@ -1,16 +1,18 @@
 import { requireOnboarded, inicjaly } from "@/lib/auth";
 import { getAppSettings, modulWidoczny } from "@/lib/settings";
 import { GornaNawigacja, type PozycjaMenu } from "@/components/GornaNawigacja";
+import { sumaNieprzeczytanych } from "@/lib/czat";
 
 export default async function UkladTrenera({ children }: { children: React.ReactNode }) {
   const profil = await requireOnboarded("head_coach");
-  const ustawienia = await getAppSettings();
+  const [ustawienia, nieprzeczytane] = await Promise.all([getAppSettings(), sumaNieprzeczytanych()]);
+  const czat = (n: string) => (nieprzeczytane ? `${n} (${nieprzeczytane})` : n);
 
   const pozycje: PozycjaMenu[] = [
     { href: "/trener", etykieta: "Pulpit", dokladnie: true },
     { href: "/trener/zawodnicy", etykieta: "Zawodnicy" },
     { href: "/trener/kalendarz", etykieta: "Kalendarz" },
-    ...(modulWidoczny(ustawienia, "czat", "trener") ? [{ href: "/trener/czat", etykieta: "Grupy i czat" }] : []),
+    ...(modulWidoczny(ustawienia, "czat", "trener") ? [{ href: "/trener/czat", etykieta: czat("Czat") }] : []),
     ...(modulWidoczny(ustawienia, "badania", "trener") ? [{ href: "/trener/badania", etykieta: "Badania" }] : []),
     ...(modulWidoczny(ustawienia, "platnosci", "trener") ? [{ href: "/trener/platnosci", etykieta: "Płatności" }] : []),
     { href: "/trener/ustawienia", etykieta: "Ustawienia" },

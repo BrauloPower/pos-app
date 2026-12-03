@@ -8,7 +8,9 @@ import { MODULY } from "@/lib/moduly";
 import { Logo } from "@/components/Logo";
 import { FormularzAkcji } from "@/components/FormularzAkcji";
 import type { DaneFirmy } from "@/lib/types";
-import { wgrajLogo, zapiszFirme, zapiszModuly, zapiszMojProfil, zapiszTagiNotatki } from "./actions";
+import { PowiadomieniaPush } from "@/components/PowiadomieniaPush";
+import { preferencje } from "@/lib/push";
+import { wgrajLogo, zapiszFirme, zapiszModuly, zapiszMojProfil, zapiszTagiNotatki, zapiszKategoriePlikow } from "./actions";
 
 export const metadata = { title: "Ustawienia" };
 
@@ -127,6 +129,8 @@ export default async function Ustawienia() {
         </FormularzAkcji>
       </section>
 
+      <PowiadomieniaPush rola={ja.role} prefs={await preferencje(supabase, ja.id)} />
+
       <section className="karta flex flex-col gap-3">
         <h2 className="naglowek">Notatka tygodniowa</h2>
         <p className="m-0 text-sm text-szary">
@@ -134,6 +138,13 @@ export default async function Ustawienia() {
         </p>
         <FormularzAkcji akcja={zapiszTagiNotatki} przycisk="Zapisz podpowiedzi">
           <textarea name="tagi" className="pole min-h-28" defaultValue={(company.weekly_note_tags ?? []).join("\n")} />
+        </FormularzAkcji>
+      </section>
+
+      <section className="karta flex flex-col gap-3">
+        <h2 className="naglowek">Kategorie badań i plików</h2>
+        <FormularzAkcji akcja={zapiszKategoriePlikow} przycisk="Zapisz kategorie">
+          <textarea name="kategorie" className="pole min-h-28" defaultValue={(company.file_categories ?? []).join("\n")} />
         </FormularzAkcji>
       </section>
 

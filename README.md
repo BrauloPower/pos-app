@@ -66,6 +66,23 @@ Synchronizacja automatyczna co 30 minut działa po wdrożeniu (harmonogram w Sup
 6. Notatka: w niedzielę po treningu (albo od poniedziałku bez notatki za poprzedni tydzień) zawodnik widzi tylko okno notatki; po wysłaniu – trener widzi ją na górze kalendarza.
 7. `npm run test:rls` – testy dostępu z Etapu 3 (plan, biblioteka, notatki, zawody).
 
+## Etap 4 – Komunikacja (gotowe)
+
+- **Czat** (`/trener/czat`, `/motoryczny/czat`, `/zawodnik/czat`): rozmowy 1:1 trener ↔ zawodnik, trener motoryczny ↔ jego zawodnicy, trener ↔ trener motoryczny (zawodnicy nie piszą do siebie). Wiadomości na żywo (Supabase Realtime), licznik nieprzeczytanych w menu, zdjęcia i pliki do 15 MB.
+- **Grupy** (`/trener/grupy`): grupa to kanał od trenera – wiadomość w grupie widzą wszyscy członkowie, a odpowiedź zawodnika trafia do prywatnego wątku (widzi ją tylko trener i prowadzący grupę). Grupa „Siłownia” utworzona na start – dodaj do niej trenera motorycznego jako prowadzącego.
+- **Komunikaty** (`/trener/komunikaty`): do wszystkich, grupy lub wybranych zawodników; zawodnik widzi komunikat na górze aplikacji do czasu „Przeczytane”, trener widzi kto przeczytał.
+- **Badania i pliki** (`/trener/badania`, `/zawodnik/badania`): PDF / zdjęcia do 25 MB w prywatnym magazynie (UE), kategorie edytowalne w Ustawieniach, kluczowe wartości (FTP, LT1/LT2, VO2max…) dla agenta AI. Zawodnik – tylko ze zgodą na dane o zdrowiu; trener motoryczny – brak dostępu.
+- **Powiadomienia push**: włączane w Koncie / Ustawieniach na każdym urządzeniu; nowe wiadomości, komunikaty, nowy plan, alerty (zawody od zawodnika, brak notatek). Klucze VAPID generuje serwer i trzyma w Supabase Vault (bez zmiennych w Vercelu). iPhone: najpierw „Do ekranu początkowego”.
+
+### Jak przetestować Etap 4
+
+1. Trener → Czat → Grupy: dodaj siebie-zawodnika testowego i trenera motorycznego do „Siłownia”, napisz w kanale grupy. Zawodnik widzi wiadomość i odpowiada – odpowiedź widzisz w wątku zawodnika, inni zawodnicy jej nie widzą.
+2. Czat 1:1 z zawodnikiem – otwórz rozmowę w dwóch przeglądarkach, wiadomości pojawiają się bez odświeżania; wyślij zdjęcie.
+3. Komunikaty → wyślij do wszystkich → u zawodnika granatowe okno na górze → „Przeczytane” → u trenera „przeczytało 1/1”.
+4. Badania → dodaj PDF z wartościami (np. FTP [W] 280) → otwórz / pobierz; jako zawodnik bez zgody na dane o zdrowiu – zakładka prosi o zgodę.
+5. Konto / Ustawienia → „Włącz powiadomienia na tym urządzeniu” → „Wyślij próbne”.
+6. `npm run test:rls` – testy dostępu z Etapu 4.
+
 ## Uruchomienie – krok po kroku (jednorazowo)
 
 ### 1. Supabase

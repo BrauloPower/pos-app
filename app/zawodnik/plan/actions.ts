@@ -3,6 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { after } from "next/server";
+import { powiadom, trenerzyGlowni } from "@/lib/push";
+import { imieNazwisko } from "@/lib/format";
 
 type Wynik = { ok?: string; blad?: string };
 
@@ -33,6 +36,15 @@ export async function zapiszZawodyZawodnik(d: {
     ? await supabase.from("races").update(wiersz).eq("id", d.id).eq("athlete_id", ja.id)
     : await supabase.from("races").insert({ ...wiersz, athlete_id: ja.id, created_by: ja.id });
   revalidatePath("/zawodnik/plan");
+  if (!error && !d.id) {
+    after(async () =>
+      powiadom(await trenerzyGlowni(), "alerty", {
+        title: "Nowe zawody zawodnika",
+        body: `${imieNazwisko(ja)}: ${name} (${d.day.split("-").reverse().join(".")}) – ustal priorytet.`,
+        url: `/trener/kalendarz?z=${ja.id}&w=${d.day}`,
+      })
+    );
+  }
   return error ? { blad: "Nie udało się zapisać zawodów." } : { ok: "Zapisano. Trener dostał powiadomienie." };
 }
 

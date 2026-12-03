@@ -6,6 +6,8 @@ import { ZGODY } from "@/lib/zgody";
 import type { AktualnaZgoda } from "@/lib/types";
 import { zapiszMojProfil } from "@/app/trener/ustawienia/actions";
 import { zmienZgode } from "./actions";
+import { PowiadomieniaPush } from "@/components/PowiadomieniaPush";
+import { preferencje } from "@/lib/push";
 
 export const metadata = { title: "Konto" };
 
@@ -21,6 +23,8 @@ export default async function KontoZawodnika() {
   return (
     <>
       <h1 className="m-0 text-2xl font-extrabold tracking-[-0.03em]">Konto</h1>
+
+      <PowiadomieniaPush rola={ja.role} prefs={await preferencje(supabase, ja.id)} />
 
       {modulWidoczny(ustawienia, "platnosci", "zawodnik") && (
         <section className="karta flex flex-col gap-1.5">

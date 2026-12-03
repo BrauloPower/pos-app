@@ -298,5 +298,15 @@ export async function alertyNotatek(admin: SupabaseClient): Promise<number> {
     }));
   if (!alerty.length) return 0;
   const { data } = await admin.from("alerts").upsert(alerty, { onConflict: "dedupe_key", ignoreDuplicates: true }).select("id");
-  return data?.length ?? 0;
+  const nowe = data?.length ?? 0;
+  if (nowe) {
+    const { powiadom, trenerzyGlowni } = await import("@/lib/push");
+    await powiadom(await trenerzyGlowni(), "alerty", {
+      title: "Brak notatek tygodniowych",
+      body: `${nowe} ${nowe === 1 ? "zawodnik nie wypełnił" : "zawodników nie wypełniło"} notatki za poprzedni tydzień.`,
+      url: "/trener",
+      tag: `notatki-${tydzien}`,
+    });
+  }
+  return nowe;
 }

@@ -1,5 +1,7 @@
 "use server";
 
+import { after } from "next/server";
+import { powiadom } from "@/lib/push";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -269,6 +271,14 @@ export async function wyslijTydzien(athleteId: string, dzien: string): Promise<W
       .eq("id", p.id);
   }
   odswiez();
+  after(() =>
+    powiadom([athleteId], "plan", {
+      title: "Plan treningowy",
+      body: `Trener zaktualizował plan na tydzień od ${pon.split("-").reverse().slice(0, 2).join(".")}.`,
+      url: `/zawodnik/plan?w=${pon}`,
+      tag: `plan-${pon}`,
+    })
+  );
   return { ok: `Wysłano do intervals.icu: ${doWysylki.length}.` };
 }
 

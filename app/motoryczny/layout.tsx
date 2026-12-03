@@ -1,15 +1,17 @@
 import { requireOnboarded, inicjaly } from "@/lib/auth";
 import { getAppSettings, modulWidoczny } from "@/lib/settings";
 import { GornaNawigacja, type PozycjaMenu } from "@/components/GornaNawigacja";
+import { sumaNieprzeczytanych } from "@/lib/czat";
 
 export default async function UkladMotorycznego({ children }: { children: React.ReactNode }) {
   const profil = await requireOnboarded("sc_coach");
-  const ustawienia = await getAppSettings();
+  const [ustawienia, nieprzeczytane] = await Promise.all([getAppSettings(), sumaNieprzeczytanych()]);
+  const czat = (n: string) => (nieprzeczytane ? `${n} (${nieprzeczytane})` : n);
 
   const pozycje: PozycjaMenu[] = [
     { href: "/motoryczny", etykieta: "Moi zawodnicy", dokladnie: true },
     { href: "/motoryczny/kalendarz", etykieta: "Kalendarz" },
-    ...(modulWidoczny(ustawienia, "czat", "trener") ? [{ href: "/motoryczny/czat", etykieta: "Czat" }] : []),
+    ...(modulWidoczny(ustawienia, "czat", "trener") ? [{ href: "/motoryczny/czat", etykieta: czat("Czat") }] : []),
   ];
 
   return (
