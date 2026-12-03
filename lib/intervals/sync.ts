@@ -5,7 +5,9 @@ import { dodajDni, dzisiaj } from "@/lib/daty";
 import { IntervalsClient, klientIntervals } from "./client";
 import { mapujAktywnosc, mapujInterwaly, mapujPlan, mapujWellness, liczba } from "./mapowanie";
 import { analizujTrening, krokiPlanu, probkuj } from "./analiza";
-import { sprawdzAlerty } from "./alerty";
+import { parsujKroki, workoutDoc } from "@/lib/plan/kroki";
+import { rodzajSportu } from "@/lib/format-sport";
+import { alertyNotatek, sprawdzAlerty } from "./alerty";
 
 type Json = Record<string, unknown>;
 
@@ -63,19 +65,47 @@ export async function analizujAktywnosc(
   if (uzupelnienia.max_watts === undefined && moce.length) uzupelnienia.max_watts = Math.max(...moce);
 
   // Plan: sparowany w intervals.icu albo ten sam dzień i sport
-  type PlanRow = { id: string; workout_doc: Json | null; sport?: string | null };
+  // Plan treningu: 1) sparowany w intervals.icu, 2) plan z aplikacji z tego dnia i sportu, 3) plan z intervals.icu z tego dnia
+  type PlanRow = { id: string; workout_doc: Json | null; sport?: string | null; external_id?: string | null };
+  const tenSport = (s: string | null | undefined) => !akt.sport || !s || rodzajSportu(s) === rodzajSportu(akt.sport);
   let plan: PlanRow | null = null;
+  let appPlanId: string | null = null;
+
   if (akt.paired_event_id) {
-    const { data } = await admin.from("planned_workouts").select("id, workout_doc").eq("id", akt.paired_event_id).maybeSingle();
+    const { data } = await admin.from("planned_workouts").select("id, workout_doc, external_id").eq("id", akt.paired_event_id).maybeSingle();
     plan = (data as PlanRow | null) ?? null;
+    if (plan?.external_id?.startsWith("pos-")) appPlanId = plan.external_id.slice(4);
+  }
+  if (!plan) {
+    const { data: app } = await admin
+      .from("plan_items")
+      .select("id, sport, steps, intervals_event_id")
+      .eq("athlete_id", akt.athlete_id)
+      .eq("day", akt.day);
+    const zajete = new Set(
+      ((await admin.from("activities").select("app_plan_id").eq("athlete_id", akt.athlete_id).eq("day", akt.day).neq("id", activityId)).data ?? [])
+        .map((x) => x.app_plan_id as string | null)
+        .filter(Boolean)
+    );
+    const kandydaci = (app ?? []).filter((p) => tenSport(p.sport as string) && !zajete.has(p.id as string));
+    if (kandydaci.length) {
+      const p = kandydaci[0];
+      appPlanId = p.id as string;
+      const kopia = p.intervals_event_id
+        ? (await admin.from("planned_workouts").select("id, workout_doc").eq("id", p.intervals_event_id).maybeSingle()).data
+        : null;
+      plan = kopia
+        ? (kopia as PlanRow)
+        : { id: "", workout_doc: workoutDoc(parsujKroki(p.steps)) as Json };
+    }
   }
   if (!plan) {
     const { data } = await admin
       .from("planned_workouts")
-      .select("id, workout_doc, sport")
+      .select("id, workout_doc, sport, external_id")
       .eq("athlete_id", akt.athlete_id)
       .eq("day", akt.day);
-    const kandydaci = ((data ?? []) as PlanRow[]).filter((p) => !akt.sport || !p.sport || p.sport === akt.sport);
+    const kandydaci = ((data ?? []) as PlanRow[]).filter((p) => !p.external_id && tenSport(p.sport));
     if (kandydaci.length === 1) plan = kandydaci[0];
   }
 
@@ -87,7 +117,8 @@ export async function analizujAktywnosc(
     .update({
       ...uzupelnienia,
       intervals: interwaly,
-      plan_id: plan?.id ?? null,
+      plan_id: plan?.id || null,
+      app_plan_id: appPlanId,
       realization_pct: wynik?.realizacja_pct ?? null,
       intervals_ok_pct: wynik?.interwaly_pct ?? null,
       interval_results: wynik?.interwaly.length ? wynik.interwaly : null,
@@ -126,6 +157,11 @@ export async function synchronizujZawodnika(
   const planDo = dodajDni(dzis, 14);
   const plan = (await klient.plan(iid, od, planDo)).map((e) => mapujPlan(e, id)).filter((x) => x !== null);
   if (plan.length) await admin.from("planned_workouts").upsert(plan);
+  for (const p of plan) {
+    if (p.external_id?.startsWith("pos-")) {
+      await admin.from("plan_items").update({ intervals_event_id: p.id }).eq("id", p.external_id.slice(4)).is("intervals_event_id", null);
+    }
+  }
   const idsPlanu = plan.map((p) => p.id);
   let usun = admin.from("planned_workouts").delete().eq("athlete_id", id).gte("day", od).lte("day", planDo);
   if (idsPlanu.length) usun = usun.not("id", "in", `(${idsPlanu.join(",")})`);
@@ -242,6 +278,11 @@ export async function synchronizuj(opcje: { wyzwalacz: "manual" | "cron" | "webh
       wynik.bledy.push(msg);
       await admin.from("athlete_profiles").update({ sync_error: msg.slice(0, 300) }).eq("athlete_id", z.athlete_id);
     }
+  }
+  if (!opcje.athleteId && !opcje.intervalsId) {
+    try {
+      wynik.alerty += await alertyNotatek(admin);
+    } catch {}
   }
   wynik.zapytania = klient.zapytania;
 

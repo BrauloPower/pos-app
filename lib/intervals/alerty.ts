@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { dodajDni, dzisiaj } from "@/lib/daty";
+import { dodajDni, dzisiaj, poniedzialek, STREFA } from "@/lib/daty";
 import { SKALA_WELLNESS } from "@/lib/format-sport";
 
 // Sprawdza progi alertów dla zawodnika i zapisuje nowe alerty.
@@ -30,22 +30,27 @@ export async function sprawdzAlerty(admin: SupabaseClient, athleteId: string): P
   const od = dodajDni(dzis, -DNI_ALERTOW + 1);
   const od28 = dodajDni(dzis, -35);
 
-  const [{ data: reg }, { data: akt }, { data: well }, { data: plan }] = await Promise.all([
+  const [{ data: reg }, { data: akt }, { data: well }, { data: plan }, { data: planApp }] = await Promise.all([
     admin.from("alert_rules").select("key, enabled, threshold"),
     admin
       .from("activities")
-      .select("id, day, sport, name, training_load, moving_time, rpe, decoupling, intensity, interval_results, plan_id")
+      .select("id, day, sport, name, training_load, moving_time, rpe, decoupling, intensity, interval_results, plan_id, app_plan_id")
       .eq("athlete_id", athleteId)
       .gte("day", od28)
       .order("day"),
     admin.from("wellness").select("*").eq("athlete_id", athleteId).gte("day", od28).order("day"),
     admin.from("planned_workouts").select("id, day, name, training_load, moving_time").eq("athlete_id", athleteId).gte("day", od28),
+    admin.from("plan_items").select("id, tss_est, duration_secs").eq("athlete_id", athleteId).gte("day", od28),
   ]);
 
   const r = new Map(((reg ?? []) as Regula[]).filter((x) => x.enabled).map((x) => [x.key, x.threshold]));
   const prog = (k: string) => (r.has(k) ? r.get(k) ?? null : undefined);
   const alerty: Alert[] = [];
   const planPoId = new Map((plan ?? []).map((p) => [p.id as string, p]));
+  // Plan z aplikacji ma pierwszeństwo (TSS i czas z kroków treningu)
+  const planAppPoId = new Map(
+    (planApp ?? []).map((p) => [p.id as string, { training_load: p.tss_est as number | null, moving_time: p.duration_secs as number | null }])
+  );
 
   type Akt = {
     id: string;
@@ -58,6 +63,7 @@ export async function sprawdzAlerty(admin: SupabaseClient, athleteId: string): P
     decoupling: number | null;
     interval_results: { n: number; w_zakresie_pct: number | null; roboczy: boolean }[] | null;
     plan_id: string | null;
+    app_plan_id: string | null;
   };
   const aktywnosci = (akt ?? []) as Akt[];
 
@@ -85,7 +91,7 @@ export async function sprawdzAlerty(admin: SupabaseClient, athleteId: string): P
 
     // Plan vs wykonanie
     const pPlan = prog("plan_deviation");
-    const pl = a.plan_id ? planPoId.get(a.plan_id) : null;
+    const pl = (a.app_plan_id ? planAppPoId.get(a.app_plan_id) : null) ?? (a.plan_id ? planPoId.get(a.plan_id) : null);
     if (pPlan !== undefined && pPlan !== null && pl) {
       const roz: string[] = [];
       if (pl.training_load && a.training_load) {
@@ -259,6 +265,37 @@ export async function sprawdzAlerty(admin: SupabaseClient, athleteId: string): P
     }
   }
 
+  if (!alerty.length) return 0;
+  const { data } = await admin.from("alerts").upsert(alerty, { onConflict: "dedupe_key", ignoreDuplicates: true }).select("id");
+  return data?.length ?? 0;
+}
+
+/**
+ * Alert „brak notatki tygodniowej” – od poniedziałku za poprzedni tydzień,
+ * dla aktywnych zawodników, którzy korzystali z aplikacji przed końcem tamtego tygodnia.
+ */
+export async function alertyNotatek(admin: SupabaseClient): Promise<number> {
+  const { data: regula } = await admin.from("alert_rules").select("enabled").eq("key", "weekly_note_missing").maybeSingle();
+  if (!regula?.enabled) return 0;
+  const tydzien = dodajDni(poniedzialek(dzisiaj()), -7);
+  const niedziela = dodajDni(tydzien, 6);
+  const [{ data: zawodnicy }, { data: notatki }] = await Promise.all([
+    admin.from("profiles").select("id, onboarded_at").eq("role", "athlete").eq("is_active", true).not("onboarded_at", "is", null),
+    admin.from("weekly_notes").select("athlete_id").eq("week_start", tydzien),
+  ]);
+  const sa = new Set((notatki ?? []).map((n) => n.athlete_id as string));
+  const dzienStartu = (t: string) => new Intl.DateTimeFormat("en-CA", { timeZone: STREFA }).format(new Date(t));
+  const alerty: Alert[] = (zawodnicy ?? [])
+    .filter((z) => !sa.has(z.id as string) && dzienStartu(z.onboarded_at as string) < niedziela)
+    .map((z) => ({
+      athlete_id: z.id as string,
+      rule_key: "weekly_note_missing",
+      day: dodajDni(niedziela, 1),
+      title: "Brak notatki tygodniowej",
+      detail: `Zawodnik nie wypełnił notatki za tydzień od ${tydzien}.`,
+      severity: "info" as const,
+      dedupe_key: `note:${z.id}:${tydzien}`,
+    }));
   if (!alerty.length) return 0;
   const { data } = await admin.from("alerts").upsert(alerty, { onConflict: "dedupe_key", ignoreDuplicates: true }).select("id");
   return data?.length ?? 0;

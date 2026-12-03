@@ -1,10 +1,15 @@
+import { redirect } from "next/navigation";
 import { requireOnboarded } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { wymaganaNotatka } from "@/lib/plan/notatka";
 import { getAppSettings, modulWidoczny } from "@/lib/settings";
 import { DolnaNawigacja } from "@/components/DolnaNawigacja";
 import type { PozycjaMenu } from "@/components/GornaNawigacja";
 
 export default async function UkladZawodnika({ children }: { children: React.ReactNode }) {
-  await requireOnboarded("athlete");
+  const ja = await requireOnboarded("athlete");
+  // Notatka tygodniowa jest obowiązkowa – do czasu wypełnienia aplikacja jest zablokowana.
+  if (await wymaganaNotatka(await createClient(), ja.id, ja.onboarded_at)) redirect("/notatka");
   const ustawienia = await getAppSettings();
 
   const pozycje: PozycjaMenu[] = [

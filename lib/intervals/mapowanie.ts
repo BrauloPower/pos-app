@@ -191,6 +191,7 @@ export interface WierszPlanu {
   training_load: number | null;
   workout_doc: unknown;
   paired_activity_id: string | null;
+  external_id: string | null;
 }
 
 export function mapujPlan(e: Json, athleteId: string): WierszPlanu | null {
@@ -209,6 +210,7 @@ export function mapujPlan(e: Json, athleteId: string): WierszPlanu | null {
     training_load: num(e, "icu_training_load"),
     workout_doc: doc,
     paired_activity_id: txt(e, "paired_activity_id"),
+    external_id: txt(e, "external_id"),
   };
 }
 

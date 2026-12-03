@@ -1,4 +1,5 @@
 import "server-only";
+import { parsujKroki, workoutDoc } from "@/lib/plan/kroki";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { intervalsSkonfigurowane, klientIntervals } from "@/lib/intervals/client";
@@ -52,6 +53,7 @@ export type Aktywnosc = {
   pace_zone_times: unknown;
   intervals: InterwalAktywnosci[] | null;
   plan_id: string | null;
+  app_plan_id?: string | null;
   realization_pct: number | null;
   intervals_ok_pct: number | null;
   interval_results: WynikInterwalu[] | null;
@@ -72,6 +74,34 @@ export type Plan = {
 
 export type AlertRaportu = { id: number; rule_key: string; day: string; activity_id: string | null; title: string; detail: string | null; severity: string; resolved_at: string | null };
 export type Wellness = Record<string, number | string | null> & { day: string };
+
+type WierszPlanuAplikacji = {
+  id: string;
+  day: string;
+  sport: string;
+  name: string;
+  description: string | null;
+  steps: unknown;
+  duration_secs: number | null;
+  tss_est: number | null;
+};
+
+/** Trening z planu aplikacji w kształcie planu z intervals.icu (raporty liczą jedno i drugie tak samo). */
+function zPlanuAplikacji(p: WierszPlanuAplikacji, aktywnoscId: string | null): Plan {
+  return {
+    id: p.id,
+    day: p.day,
+    sport: p.sport,
+    name: p.name,
+    description: p.description,
+    moving_time: p.duration_secs,
+    training_load: p.tss_est,
+    workout_doc: workoutDoc(parsujKroki(p.steps)),
+    paired_activity_id: aktywnoscId,
+  };
+}
+
+const KOLUMNY_PLANU = "id, day, sport, name, description, steps, duration_secs, tss_est";
 
 /** Sekundy w strefach z pola intervals.icu (lista liczb albo [{id, secs}]). */
 export function strefy(v: unknown): number[] {
@@ -109,7 +139,11 @@ export async function daneTreningu(athleteId: string, activityId?: string) {
   const aktywnosc = akt as Aktywnosc;
 
   const [{ data: plan }, { data: przebieg }, { data: alerty }, { data: well }] = await Promise.all([
-    aktywnosc.plan_id ? supabase.from("planned_workouts").select("*").eq("id", aktywnosc.plan_id).maybeSingle() : Promise.resolve({ data: null }),
+    aktywnosc.app_plan_id
+      ? supabase.from("plan_items").select(KOLUMNY_PLANU).eq("id", aktywnosc.app_plan_id).maybeSingle()
+      : aktywnosc.plan_id
+        ? supabase.from("planned_workouts").select("*").eq("id", aktywnosc.plan_id).maybeSingle()
+        : Promise.resolve({ data: null }),
     supabase.from("activity_streams").select("step_secs, streams").eq("activity_id", id).maybeSingle(),
     supabase.from("alerts").select("*").eq("activity_id", id).order("created_at"),
     supabase.from("wellness").select("*").eq("athlete_id", athleteId).eq("day", aktywnosc.day).maybeSingle(),
@@ -118,7 +152,7 @@ export async function daneTreningu(athleteId: string, activityId?: string) {
   return {
     lista: lista ?? [],
     aktywnosc,
-    plan: plan as Plan | null,
+    plan: (plan && aktywnosc.app_plan_id ? zPlanuAplikacji(plan as WierszPlanuAplikacji, aktywnosc.id) : plan) as Plan | null,
     przebiegi: (przebieg?.streams ?? null) as Record<string, (number | null)[]> | null,
     alerty: (alerty ?? []) as AlertRaportu[],
     wellnessDnia: well as Wellness | null,
@@ -129,9 +163,10 @@ export async function daneTygodnia(athleteId: string, pon: string) {
   const supabase = await createClient();
   const nd = dodajDni(pon, 6);
   const dzis = dzisiaj();
-  const [{ data: akt }, { data: plan }, { data: well }, { data: alerty }, { data: pmc }] = await Promise.all([
+  const [{ data: akt }, { data: plan }, { data: planApp }, { data: well }, { data: alerty }, { data: pmc }] = await Promise.all([
     supabase.from("activities").select("*").eq("athlete_id", athleteId).gte("day", pon).lte("day", nd).order("start_local"),
-    supabase.from("planned_workouts").select("*").eq("athlete_id", athleteId).gte("day", pon).lte("day", nd).order("day"),
+    supabase.from("planned_workouts").select("*").eq("athlete_id", athleteId).gte("day", pon).lte("day", nd).is("external_id", null).order("day"),
+    supabase.from("plan_items").select(KOLUMNY_PLANU).eq("athlete_id", athleteId).gte("day", pon).lte("day", nd).order("day").order("sort"),
     supabase.from("wellness").select("*").eq("athlete_id", athleteId).gte("day", pon).lte("day", nd).order("day"),
     supabase.from("alerts").select("*").eq("athlete_id", athleteId).gte("day", pon).lte("day", nd).order("day", { ascending: false }),
     supabase.from("wellness").select("day, ctl, atl").eq("athlete_id", athleteId).gte("day", dodajDni(nd, -90)).lte("day", nd).order("day"),
@@ -141,8 +176,14 @@ export async function daneTygodnia(athleteId: string, pon: string) {
     nd,
     biezacy: poniedzialek(dzis) === pon,
     doDnia: poniedzialek(dzis) === pon ? dzis : nd,
-    aktywnosci: (akt ?? []) as Aktywnosc[],
-    plan: (plan ?? []) as Plan[],
+    // Trening z planu aplikacji: plan_id wskazuje na pozycję planu aplikacji.
+    aktywnosci: ((akt ?? []) as Aktywnosc[]).map((a) => (a.app_plan_id ? { ...a, plan_id: a.app_plan_id } : a)),
+    plan: [
+      ...((planApp ?? []) as WierszPlanuAplikacji[]).map((p) =>
+        zPlanuAplikacji(p, ((akt ?? []) as Aktywnosc[]).find((a) => a.app_plan_id === p.id)?.id ?? null)
+      ),
+      ...((plan ?? []) as Plan[]),
+    ].sort((a, b) => a.day.localeCompare(b.day)),
     wellness: (well ?? []) as Wellness[],
     alerty: (alerty ?? []) as AlertRaportu[],
     pmc: (pmc ?? []) as { day: string; ctl: number | null; atl: number | null }[],

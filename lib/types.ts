@@ -38,6 +38,7 @@ export interface DaneFirmy {
   terms_url: string;
   privacy_url: string;
   intervals_coach_id?: string;
+  weekly_note_tags?: string[];
 }
 
 export type WidocznoscModulu = { trener: boolean; zawodnik: boolean };

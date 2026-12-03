@@ -125,6 +125,48 @@ try {
   const trWell = await trener.from("wellness").select("day").eq("athlete_id", ids.zawodnik1);
   sprawdz((trWell.data ?? []).length === 1, "trener główny widzi wellness");
 
+  // --- Etap 3: plan, biblioteka, notatki, zawody
+  const trPlan = await trener.from("plan_items").insert({ athlete_id: ids.zawodnik1, day: dzien, name: "Test", sport: "Ride", tss_est: 50, duration_secs: 3600 }).select("id");
+  sprawdz(!trPlan.error, "trener główny dodaje trening do planu");
+  const z1Plan = await zawodnik1.from("plan_items").select("id");
+  sprawdz(z1Plan.data?.length === 1, "zawodnik widzi swój plan");
+  const z2Plan = await zawodnik2.from("plan_items").select("id");
+  sprawdz((z2Plan.data ?? []).length === 0, "zawodnik nie widzi planu innego zawodnika");
+  const z1PlanDod = await zawodnik1.from("plan_items").insert({ athlete_id: ids.zawodnik1, day: dzien, name: "Sam", sport: "Ride" });
+  sprawdz(!!z1PlanDod.error, "zawodnik nie dopisuje sobie treningów do planu");
+  const scPlan = await motoryczny.from("plan_items").select("id");
+  sprawdz((scPlan.data ?? []).length === 0, "trener motoryczny nie widzi szczegółów planu");
+  const scObc3 = await motoryczny.rpc("load_by_day", { p_from: dzien, p_to: dzien });
+  sprawdz((scObc3.data ?? []).some((x) => x.athlete_id === ids.zawodnik1 && Number(x.planned_load) === 50), "trener motoryczny widzi obciążenie zaplanowane");
+  const z1Bib = await zawodnik1.from("workout_library").select("id").limit(1);
+  sprawdz((z1Bib.data ?? []).length === 0 && (await zawodnik1.from("workout_categories").select("id")).data?.length === 0, "zawodnik nie widzi biblioteki treningów");
+
+  const d = new Date(dzien + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  const pon = d.toISOString().slice(0, 10);
+  const z1Not = await zawodnik1.from("weekly_notes").insert({ athlete_id: ids.zawodnik1, week_start: pon, wellbeing: 4, realization_text: "ok" });
+  sprawdz(!z1Not.error, "zawodnik zapisuje notatkę tygodniową");
+  const z2Not = await zawodnik2.from("weekly_notes").insert({ athlete_id: ids.zawodnik1, week_start: pon, wellbeing: 1, realization_text: "x" });
+  sprawdz(!!z2Not.error, "zawodnik nie zapisze notatki za kogoś innego");
+  const scNot = await motoryczny.from("weekly_notes").select("week_start");
+  sprawdz((scNot.data ?? []).length === 0, "trener motoryczny nie widzi notatek");
+  const trNot = await trener.from("weekly_notes").select("week_start").eq("athlete_id", ids.zawodnik1);
+  sprawdz((trNot.data ?? []).length === 1, "trener główny widzi notatkę");
+
+  const z1Race = await zawodnik1
+    .from("races")
+    .insert({ athlete_id: ids.zawodnik1, name: "Start", day: dzien, priority: "A", proposed_priority: "B", created_by: ids.zawodnik1 })
+    .select("id, priority");
+  sprawdz(!z1Race.error && z1Race.data?.[0]?.priority === null, "zawodnik dodaje zawody, ale nie ustawia priorytetu");
+  const raceAl = await admin.from("alerts").select("id").eq("dedupe_key", `race:${z1Race.data?.[0]?.id}`);
+  sprawdz((raceAl.data ?? []).length === 1, "zawody dodane przez zawodnika = alert dla trenera");
+  const trRace = await trener.from("races").update({ priority: "A" }).eq("id", z1Race.data?.[0]?.id).select("priority");
+  sprawdz(trRace.data?.[0]?.priority === "A", "trener główny ustawia priorytet zawodów");
+  const scRace = await motoryczny.from("races").select("id").eq("athlete_id", ids.zawodnik1);
+  sprawdz((scRace.data ?? []).length === 1, "trener motoryczny widzi zawody przypisanych zawodników");
+  const z2Race = await zawodnik2.from("races").select("id");
+  sprawdz((z2Race.data ?? []).length === 0, "zawodnik nie widzi zawodów innego zawodnika");
+
   // --- Anonim
   const anon = createClient(url, anonKey, { auth: { persistSession: false } });
   const anProfile = await anon.from("profiles").select("id");

@@ -97,7 +97,7 @@ export default async function MoiZawodnicy() {
             ))}
           </ul>
         )}
-        <p className="m-0 text-xs text-szary">Kalendarz zawodów – Etap 3. Import treningów z Excela – Etap 6.</p>
+        <p className="m-0 text-xs text-szary">Import treningów z Excela – Etap 6.</p>
       </section>
     </>
   );

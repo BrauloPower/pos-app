@@ -8,7 +8,7 @@ import type { DaneFirmy } from "@/lib/types";
 
 export type StanUstawien = { blad?: string; ok?: string };
 
-const POLA_FIRMY: (keyof DaneFirmy)[] = [
+const POLA_FIRMY: Exclude<keyof DaneFirmy, "weekly_note_tags">[] = [
   "name",
   "short_name",
   "app_description",
@@ -94,6 +94,25 @@ export async function zapiszMojProfil(_: StanUstawien, fd: FormData): Promise<St
     .from("profiles")
     .update({ first_name: imie, last_name: nazwisko, phone: String(fd.get("phone") ?? "").trim().slice(0, 30) || null })
     .eq("id", ja.id);
+  if (error) return { blad: "Nie udało się zapisać." };
+  odswiez();
+  return { ok: "Zapisano." };
+}
+
+/** Podpowiedzi „plany na kolejny tydzień” w notatce tygodniowej zawodnika (jedna w linii). */
+export async function zapiszTagiNotatki(_: StanUstawien, fd: FormData): Promise<StanUstawien> {
+  const trener = await requireRole("head_coach");
+  const supabase = await createClient();
+  const firma = await aktualnaFirma(supabase);
+  firma.weekly_note_tags = Array.from(
+    new Set(
+      String(fd.get("tagi") ?? "")
+        .split(/\n/)
+        .map((t) => t.trim().slice(0, 40))
+        .filter(Boolean)
+    )
+  ).slice(0, 20);
+  const { error } = await supabase.from("app_settings").update({ company: firma, updated_by: trener.id }).eq("id", 1);
   if (error) return { blad: "Nie udało się zapisać." };
   odswiez();
   return { ok: "Zapisano." };

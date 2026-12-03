@@ -8,7 +8,7 @@ import { MODULY } from "@/lib/moduly";
 import { Logo } from "@/components/Logo";
 import { FormularzAkcji } from "@/components/FormularzAkcji";
 import type { DaneFirmy } from "@/lib/types";
-import { wgrajLogo, zapiszFirme, zapiszModuly, zapiszMojProfil } from "./actions";
+import { wgrajLogo, zapiszFirme, zapiszModuly, zapiszMojProfil, zapiszTagiNotatki } from "./actions";
 
 export const metadata = { title: "Ustawienia" };
 
@@ -124,6 +124,16 @@ export default async function Ustawienia() {
               </label>
             ))}
           </div>
+        </FormularzAkcji>
+      </section>
+
+      <section className="karta flex flex-col gap-3">
+        <h2 className="naglowek">Notatka tygodniowa</h2>
+        <p className="m-0 text-sm text-szary">
+          Podpowiedzi do pytania „plany na kolejny tydzień” – zawodnik zaznacza je jednym kliknięciem. Jedna w linii.
+        </p>
+        <FormularzAkcji akcja={zapiszTagiNotatki} przycisk="Zapisz podpowiedzi">
+          <textarea name="tagi" className="pole min-h-28" defaultValue={(company.weekly_note_tags ?? []).join("\n")} />
         </FormularzAkcji>
       </section>
 

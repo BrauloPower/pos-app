@@ -29,7 +29,16 @@ export class IntervalsClient {
     this.ostatnie = Date.now();
   }
 
-  async get<T = unknown>(sciezka: string, params: Record<string, string | number | boolean | undefined> = {}): Promise<T> {
+  get<T = unknown>(sciezka: string, params: Record<string, string | number | boolean | undefined> = {}): Promise<T> {
+    return this.zapytanie<T>("GET", sciezka, params);
+  }
+
+  async zapytanie<T = unknown>(
+    metoda: "GET" | "POST" | "PUT" | "DELETE",
+    sciezka: string,
+    params: Record<string, string | number | boolean | undefined> = {},
+    cialo?: unknown
+  ): Promise<T> {
     const url = new URL(BASE + sciezka);
     for (const [k, v] of Object.entries(params)) if (v !== undefined) url.searchParams.set(k, String(v));
 
@@ -37,11 +46,14 @@ export class IntervalsClient {
       await this.czekajNaKolejke();
       this.zapytania++;
       const odp = await fetch(url, {
+        method: metoda,
         headers: {
           Authorization: "Basic " + Buffer.from(`API_KEY:${this.klucz}`).toString("base64"),
           Accept: "application/json",
           "User-Agent": "PowerOfScience-App/1.0 (+https://powerofscience.pl)",
+          ...(cialo !== undefined ? { "Content-Type": "application/json" } : {}),
         },
+        body: cialo !== undefined ? JSON.stringify(cialo) : undefined,
         cache: "no-store",
       });
       if (odp.status === 429) {
@@ -53,7 +65,8 @@ export class IntervalsClient {
         const tekst = await odp.text().catch(() => "");
         throw new BladIntervals(`intervals.icu ${odp.status}: ${tekst.slice(0, 200)}`, odp.status);
       }
-      return (await odp.json()) as T;
+      const tekst = await odp.text();
+      return (tekst ? JSON.parse(tekst) : null) as T;
     }
     throw new BladIntervals("intervals.icu: przekroczony limit zapytań", 429);
   }
@@ -113,6 +126,23 @@ export class IntervalsClient {
       resolve: true,
     });
   }
+}
+
+export type WydarzenieDoWysylki = {
+  external_id: string;
+  category: "WORKOUT";
+  start_date_local: string;
+  type: string;
+  name: string;
+  description: string;
+};
+
+export function wyslijPlan(klient: IntervalsClient, athleteId: string, wydarzenia: WydarzenieDoWysylki[]) {
+  return klient.zapytanie<Json[]>("POST", `/athlete/${encodeURIComponent(athleteId)}/events/bulk`, { upsert: true }, wydarzenia);
+}
+
+export function usunWydarzenie(klient: IntervalsClient, athleteId: string, eventId: string) {
+  return klient.zapytanie("DELETE", `/athlete/${encodeURIComponent(athleteId)}/events/${encodeURIComponent(eventId)}`);
 }
 
 export function intervalsSkonfigurowane(): boolean {

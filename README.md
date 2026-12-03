@@ -47,6 +47,25 @@ Synchronizacja automatyczna co 30 minut działa po wdrożeniu (harmonogram w Sup
 
 ---
 
+## Etap 3 – Kalendarz (gotowe)
+
+- **Kalendarz trenera** (`/trener/kalendarz`): wybór zawodnika, tydzień pon–nd, edytor treningu (kroki i bloki powtórzeń, cel w % FTP / LTHR / tempa, czas i TSS liczone na bieżąco, podgląd tekstu dla intervals.icu), kopiuj / wytnij / wklej (trening, dzień, tydzień – także do innego zawodnika), statusy: niewysłany / wysłany / zmieniony / wykonany % / pominięty / z intervals.icu.
+- **Wysyłka do intervals.icu**: przycisk „Wyślij do intervals.icu (N)” wysyła nowe i zmienione treningi tygodnia (upsert po `external_id = pos-<id>`); intervals.icu przekazuje je na zegarek. Usunięcie / wycięcie wysłanego treningu usuwa go też z intervals.icu.
+- **Biblioteka** (`/trener/biblioteka`): treningi, kategorie i podtypy (edytowalne).
+- **Notatka tygodniowa** (`/notatka`): w niedzielę po pierwszym treningu (najpóźniej od 18:00), a od poniedziałku – jeśli brak notatki za poprzedni tydzień – aplikacja zawodnika jest zablokowana do czasu wypełnienia. Podpowiedzi „plany na kolejny tydzień” edytuje trener w Ustawieniach. Brak notatki → alert.
+- **Zawody**: zawodnik dodaje (proponuje priorytet), trener ustala priorytet A/B/C; zawody dodane przez zawodnika → alert. Trener motoryczny widzi zawody i obciążenie zaplanowane dzień po dniu.
+- Analiza realizacji i raporty liczą plan z aplikacji (a plan wpisany bezpośrednio w intervals.icu – oznaczony „z intervals.icu”).
+
+### Jak przetestować Etap 3
+
+1. Trener → Kalendarz → wybierz zawodnika → „+ nowy” w dniu, zbuduj trening (np. 10 min 55–65%, blok 4× 5 min 95–105% / 3 min 50–60%), Zapisz. Status „niewysłany”.
+2. „Wyślij do intervals.icu (1)” → status „wysłany”; trening pojawia się w kalendarzu intervals.icu zawodnika. Zmień trening → „zmieniony” → wyślij ponownie.
+3. Kopiuj dzień → „wklej” w innym dniu / u innego zawodnika. Wytnij → wklej przenosi trening.
+4. „Zapisz w bibliotece” w edytorze, potem „+ z biblioteki” w innym dniu.
+5. Konto zawodnika → Plan: widać trening z opisem kroków (z watami, jeśli znane FTP); dodaj zawody → u trenera alert i zawody z dopiskiem „dodał zawodnik”.
+6. Notatka: w niedzielę po treningu (albo od poniedziałku bez notatki za poprzedni tydzień) zawodnik widzi tylko okno notatki; po wysłaniu – trener widzi ją na górze kalendarza.
+7. `npm run test:rls` – testy dostępu z Etapu 3 (plan, biblioteka, notatki, zawody).
+
 ## Uruchomienie – krok po kroku (jednorazowo)
 
 ### 1. Supabase
