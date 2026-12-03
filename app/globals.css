@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Styl B z makiety „Wersja 2”: jasny błękit, granatowy tekst, liczby w IBM Plex Mono.
-   Gęsty układ: kwadratowe okna, mniejsza czcionka (rem = 14 px, na telefonie 13 px). */
+   Gęsty układ: kwadratowe okna, mniejsza czcionka (rem = 15 px, na telefonie 14 px). */
 @theme {
   --color-tlo: #EEF6FA;
   --color-tlo-pole: #F5FAFD;
@@ -34,11 +34,11 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  font-size: 13px;
+  font-size: 14px;
 }
 @media (min-width: 768px) {
   html {
-    font-size: 14px;
+    font-size: 15px;
   }
 }
 

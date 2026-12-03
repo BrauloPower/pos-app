@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { KsztaltOdcinka, skalaWykresu } from "./Schodki";
-import { odcinki, opisKroku, type Blok, type Element, type Krok, type RodzajCelu } from "@/lib/plan/kroki";
+import { KOLORY_STREF, NAZWY_STREF, odcinki, opisKroku, type Blok, type Element, type Krok, type RodzajCelu } from "@/lib/plan/kroki";
 
 // Edytor treningu „na schodkach” (jak w TrainingPeaks): klocki z palety, przeciąganie góry
 // schodka (intensywność) i prawej krawędzi (czas), dokładne wartości w panelu pod wykresem.
@@ -13,16 +13,16 @@ const KLOCKI: { id: string; nazwa: string; kolor: string; tworz: (r: RodzajCelu)
   {
     id: "rozgrzewka",
     nazwa: "Rozgrzewka",
-    kolor: "#4A9FD8",
+    kolor: "#7CC8F0",
     tworz: (r) => ({ typ: "krok", czas: 600, cel: { rodzaj: r, od: 50, do: 75 }, rampa: true, opis: "Rozgrzewka" }),
   },
-  { id: "praca", nazwa: "Praca", kolor: "#F2C230", tworz: (r) => ({ typ: "krok", czas: 300, cel: { rodzaj: r, od: 100, do: 100 }, opis: "" }) },
-  { id: "odpoczynek", nazwa: "Odpoczynek", kolor: "#9DB4C6", tworz: (r) => ({ typ: "krok", czas: 180, cel: { rodzaj: r, od: 55, do: 55 }, opis: "" }) },
+  { id: "praca", nazwa: "Praca", kolor: "#F08A2C", tworz: (r) => ({ typ: "krok", czas: 300, cel: { rodzaj: r, od: 100, do: 100 }, opis: "" }) },
+  { id: "odpoczynek", nazwa: "Odpoczynek", kolor: "#7CC8F0", tworz: (r) => ({ typ: "krok", czas: 180, cel: { rodzaj: r, od: 55, do: 55 }, opis: "" }) },
   { id: "staly", nazwa: "Tlen", kolor: "#2DB37A", tworz: (r) => ({ typ: "krok", czas: 1200, cel: { rodzaj: r, od: 70, do: 70 }, opis: "" }) },
   {
     id: "powtorzenia",
     nazwa: "Powtórzenia",
-    kolor: "#F08A2C",
+    kolor: "#E03A3A",
     tworz: (r) => ({
       typ: "blok",
       powtorzenia: 4,
@@ -35,7 +35,7 @@ const KLOCKI: { id: string; nazwa: string; kolor: string; tworz: (r: RodzajCelu)
   {
     id: "schlodzenie",
     nazwa: "Schłodzenie",
-    kolor: "#9DB4C6",
+    kolor: "#7CC8F0",
     tworz: (r) => ({ typ: "krok", czas: 600, cel: { rodzaj: r, od: 65, do: 45 }, rampa: true, opis: "Schłodzenie" }),
   },
 ];
@@ -282,6 +282,14 @@ export function EdytorSchodkow({
             <span className="absolute inset-0 grid place-items-center text-sm text-szary">Kliknij albo przeciągnij klocek z palety</span>
           )}
         </div>
+      </div>
+      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-szary">
+        {NAZWY_STREF.map((n, i) => (
+          <span key={n} className="flex items-center gap-1">
+            <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: KOLORY_STREF[i] }} />
+            {n}
+          </span>
+        ))}
       </div>
       <p className="m-0 text-[11px] text-szary">
         Ciągnij górę schodka – intensywność, prawą krawędź – czas (przy rampie z Shift zmieniasz tylko koniec). Klik – zaznacz i popraw dokładnie poniżej.

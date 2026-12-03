@@ -279,19 +279,19 @@ export function KalendarzTrenera({
         <button type="button" className={`min-h-8 px-2.5 ${pokazBiblioteke ? "przycisk" : "przycisk-jasny"}`} onClick={() => setPokazBiblioteke(!pokazBiblioteke)}>
           Biblioteka
         </button>
-        <Link href="/trener/biblioteka" className="text-[11px] font-bold">
+        <Link href="/trener/biblioteka" className="text-[12px] font-bold">
           zarządzaj biblioteką
         </Link>
         {schowek && (
-          <span className="flex items-center gap-1.5 rounded bg-blekit px-2 py-1 text-[11px]">
+          <span className="flex items-center gap-1.5 rounded bg-blekit px-2 py-1 text-[12px]">
             schowek: <b>{schowek.opis}</b> ({schowek.tryb === "kopiuj" ? "kopia" : "wycięte"})
             <button type="button" className="font-bold text-szary" onClick={() => ustawSchowek(null)} aria-label="Wyczyść schowek">
               ×
             </button>
           </span>
         )}
-        {!zawodnik.polaczony && <span className="text-[11px] text-ostrzezenie">niepołączony z intervals.icu – plan tylko w aplikacji</span>}
-        {trwa && <span className="text-[11px] text-szary">zapisuję…</span>}
+        {!zawodnik.polaczony && <span className="text-[12px] text-ostrzezenie">niepołączony z intervals.icu – plan tylko w aplikacji</span>}
+        {trwa && <span className="text-[12px] text-szary">zapisuję…</span>}
       </div>
       {stan.ok && <Komunikat rodzaj="ok">{stan.ok}</Komunikat>}
       {stan.blad && <Komunikat rodzaj="blad">{stan.blad}</Komunikat>}
@@ -300,17 +300,17 @@ export function KalendarzTrenera({
         {/* Tygodnie */}
         <div ref={przewijak} onScroll={naPrzewiniecie} className="relative h-[calc(100dvh-170px)] min-h-[420px] min-w-0 flex-1 overflow-y-auto overscroll-contain">
           {/* Nagłówek dni tygodnia */}
-          <div className="sticky top-0 z-10 hidden grid-cols-[repeat(7,minmax(0,1fr))_128px] gap-px bg-tlo pb-px font-mono text-[10px] tracking-[0.06em] text-szary uppercase lg:grid">
+          <div className="sticky top-0 z-10 hidden grid-cols-[repeat(7,minmax(0,1fr))_136px] gap-px rounded-md bg-atrament font-mono text-[11px] font-semibold tracking-[0.08em] text-white uppercase lg:grid">
             {["pon", "wt", "śr", "czw", "pt", "sob", "nd", "tydzień"].map((d) => (
               <span key={d} className="px-1.5 py-1">
                 {d}
               </span>
             ))}
           </div>
-          <div ref={gora} className="py-1 text-center text-[11px] text-szary">
+          <div ref={gora} className="py-1 text-center text-[12px] text-szary">
             {laduje === "gora" ? "wczytuję…" : "↑ wcześniejsze tygodnie"}
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2.5">
             {tygodnie.map((t) => (
               <Tydzien
                 key={t.pon}
@@ -331,7 +331,7 @@ export function KalendarzTrenera({
               />
             ))}
           </div>
-          <div ref={dol} className="py-2 text-center text-[11px] text-szary">
+          <div ref={dol} className="py-2 text-center text-[12px] text-szary">
             {laduje === "dol" ? "wczytuję…" : "↓ kolejne tygodnie"}
           </div>
         </div>
@@ -354,7 +354,7 @@ export function KalendarzTrenera({
                 </option>
               ))}
             </select>
-            <p className="m-0 text-[10px] text-szary">Przeciągnij trening na dzień w kalendarzu.</p>
+            <p className="m-0 text-[11px] text-szary">Przeciągnij trening na dzień w kalendarzu.</p>
             <ul className="m-0 flex min-h-0 flex-1 list-none flex-col gap-1 overflow-y-auto p-0">
               {zBiblioteki.length === 0 && <li className="text-[12px] text-szary">Brak treningów.</li>}
               {zBiblioteki.map((b) => (
@@ -368,7 +368,7 @@ export function KalendarzTrenera({
                   className="cursor-grab rounded-md border border-ramka bg-white px-1.5 py-1 hover:border-glowny"
                 >
                   <span className="block truncate text-[12px] font-bold">{b.name}</span>
-                  <span className="block font-mono text-[10px] text-szary">
+                  <span className="block font-mono text-[11px] text-szary">
                     {SKROT_SPORTU[b.sport] ?? b.sport} · {czas(b.duration_secs)}
                     {b.tss_est ? ` · ${liczbaPL(b.tss_est)} TSS` : ""}
                   </span>
@@ -440,37 +440,37 @@ function Tydzien({
 
   return (
     <div data-tydzien={t.pon} className="flex flex-col gap-px">
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 px-0.5 text-[11px]">
-        <span className={`font-extrabold ${biezacy ? "text-glowny" : ""}`}>
+      <div className={`flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-t-lg px-2 py-1 text-[12px] text-white ${biezacy ? "bg-glowny" : "bg-atrament"}`}>
+        <span className="font-extrabold">
           Tydz. {numerTygodnia(t.pon)} · {dataPL(t.pon)} – {dataPL(dodajDni(t.pon, 6), { day: "numeric", month: "short", year: "numeric" })}
         </span>
         {t.notatka ? (
-          <button type="button" className="font-bold text-glowny" onClick={przelaczNotatke}>
+          <button type="button" className="font-bold text-akcent" onClick={przelaczNotatke}>
             notatka {t.notatka.wellbeing}/5 · {SAMOPOCZUCIE[t.notatka.wellbeing]} {pokazNotatke ? "▴" : "▾"}
           </button>
         ) : t.pon < poniedzialek(dzis) ? (
-          <span className="text-szary">brak notatki</span>
+          <span className="text-[#F5B98A]">brak notatki</span>
         ) : null}
         <span className="ml-auto flex flex-wrap gap-2.5 font-bold">
-          <button type="button" className="text-glowny" onClick={() => doSchowka("kopiuj", t.elementy, `tydz. ${numerTygodnia(t.pon)}`)}>
+          <button type="button" className="text-[#BFE6F8] hover:text-white" onClick={() => doSchowka("kopiuj", t.elementy, `tydz. ${numerTygodnia(t.pon)}`)}>
             kopiuj tydz.
           </button>
-          <button type="button" className="text-glowny" onClick={() => doSchowka("wytnij", t.elementy, `tydz. ${numerTygodnia(t.pon)}`)}>
+          <button type="button" className="text-[#BFE6F8] hover:text-white" onClick={() => doSchowka("wytnij", t.elementy, `tydz. ${numerTygodnia(t.pon)}`)}>
             wytnij tydz.
           </button>
           {schowek && (
-            <button type="button" className="text-akcent-ciemny" onClick={() => wklejTu(t.pon)}>
+            <button type="button" className="text-akcent" onClick={() => wklejTu(t.pon)}>
               wklej od pon.
             </button>
           )}
-          <button type="button" className={doWyslania ? "text-ostrzezenie" : "text-szary"} disabled={!doWyslania} onClick={wyslij}>
+          <button type="button" className={doWyslania ? "rounded bg-akcent px-1.5 text-[#04121F]" : "text-[#7F9BB0]"} disabled={!doWyslania} onClick={wyslij}>
             wyślij do intervals.icu ({doWyslania})
           </button>
         </span>
       </div>
       {pokazNotatke && t.notatka && <NotatkaPodglad notatka={t.notatka} tytul={`Notatka – tydz. ${numerTygodnia(t.pon)}`} />}
 
-      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg bg-ramka lg:grid-cols-[repeat(7,minmax(0,1fr))_128px]">
+      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-b-lg border border-atrament bg-szary-jasny lg:grid-cols-[repeat(7,minmax(0,1fr))_136px]">
         {dni.map((d) => {
           const el = t.elementy.filter((e) => e.day === d);
           const inn = t.inne.filter((x) => x.day === d);
@@ -491,14 +491,14 @@ function Tydzien({
                 setCel(null);
                 upusc(e, d);
               }}
-              className={`group/dzien flex min-h-[56px] gap-1 p-1 lg:min-h-[124px] lg:flex-col ${d === dzis ? "bg-[#F2FBFF]" : d < dzis ? "bg-[#FAFCFD]" : "bg-white"} ${cel === d ? "outline-2 -outline-offset-2 outline-akcent" : ""}`}
+              className={`group/dzien flex min-h-[56px] gap-1 p-1 lg:min-h-[calc((100dvh_-_170px)/3_-_44px)] lg:flex-col ${d === dzis ? "bg-[#E3F5FD]" : d < dzis ? "bg-[#F1F5F8]" : "bg-white"} ${cel === d ? "outline-2 -outline-offset-2 outline-akcent" : ""}`}
             >
               <div className="flex w-12 shrink-0 flex-col items-start gap-0.5 lg:w-auto lg:flex-row lg:items-center lg:justify-between">
-                <span className={`font-mono text-[10px] ${d === dzis ? "rounded bg-akcent px-1 font-bold text-[#04121F]" : "text-szary"}`}>
+                <span className={`font-mono text-[12px] font-bold ${d === dzis ? "rounded bg-akcent px-1 text-[#04121F]" : "text-atrament"}`}>
                   <span className="lg:hidden">{krotkiDzien(d)} </span>
                   {d.endsWith("-01") ? <b className="text-atrament">{dataPL(d, { day: "numeric", month: "short" })}</b> : dataPL(d, { day: "numeric" })}
                 </span>
-                <span className="flex gap-1.5 text-[10px] font-bold lg:opacity-0 lg:group-hover/dzien:opacity-100">
+                <span className="flex gap-1.5 text-[11px] font-bold lg:opacity-0 lg:group-hover/dzien:opacity-100">
                   <button type="button" className="text-glowny" title="Nowy trening" onClick={() => otworz({ name: "", sport: "Ride", description: "", steps: [], day: d })}>
                     + nowy
                   </button>
@@ -521,7 +521,7 @@ function Tydzien({
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 {zaw.map((r) => (
-                  <span key={r.id} className="truncate rounded bg-ostrzezenie-tlo px-1 py-0.5 text-[10px] font-bold text-ostrzezenie" title={r.name}>
+                  <span key={r.id} className="truncate rounded bg-ostrzezenie-tlo px-1 py-0.5 text-[11px] font-bold text-ostrzezenie" title={r.name}>
                     START {r.priority ?? "?"} · {r.name}
                   </span>
                 ))}
@@ -537,8 +537,8 @@ function Tydzien({
                 ))}
                 {inn.map((x) => (
                   <div key={x.id} className="rounded border border-dashed border-ramka bg-white px-1 py-0.5">
-                    <span className="block truncate text-[11px] leading-tight font-bold">{x.name}</span>
-                    <span className="flex flex-wrap items-center gap-1 font-mono text-[10px] text-szary">
+                    <span className="block truncate text-[12px] leading-tight font-bold">{x.name}</span>
+                    <span className="flex flex-wrap items-center gap-1 font-mono text-[11px] text-szary">
                       {czas(x.czas)}
                       {x.tss ? ` · ${liczbaPL(x.tss)}` : ""}
                       {x.rodzaj === "intervals" ? (
@@ -557,7 +557,7 @@ function Tydzien({
           );
         })}
         {/* Podsumowanie tygodnia */}
-        <div className="grid grid-cols-3 gap-x-2 gap-y-0.5 bg-[#F7FAFC] p-1.5 font-mono text-[10px] lg:grid-cols-1 lg:content-start">
+        <div className="grid grid-cols-3 gap-x-2 gap-y-1 bg-atrament p-2 font-mono text-[12px] text-white lg:grid-cols-1 lg:content-start">
           <Wiersz e="TSS" v={`${liczbaPL(p.tssWyk)}/${liczbaPL(p.tssPlan)}`} />
           <Wiersz e="czas" v={`${czasGodz(p.czasWyk).replace(" h", "")}/${czasGodz(p.czasPlan).replace(" h", "")}`} />
           <Wiersz e="trening." v={p.doWykonania ? `${p.wykonane}/${p.doWykonania}` : "—"} />
@@ -572,8 +572,8 @@ function Tydzien({
 function Wiersz({ e, v }: { e: string; v: string }) {
   return (
     <span className="flex justify-between gap-1">
-      <span className="text-szary uppercase">{e}</span>
-      <b className="text-atrament">{v}</b>
+      <span className="text-[#9FB8CC] uppercase">{e}</span>
+      <b className="text-white">{v}</b>
     </span>
   );
 }
@@ -588,16 +588,16 @@ function Karta({ e, otworz, kopiuj, wytnij, usun }: { e: ElementPlanu; otworz: (
         ev.dataTransfer.setData("text/plan", JSON.stringify({ id: e.id, day: e.day }));
         ev.dataTransfer.effectAllowed = "copyMove";
       }}
-      className="group/karta relative cursor-grab rounded border border-ramka bg-white py-0.5 pr-1 pl-2 hover:border-glowny"
+      className="group/karta relative cursor-grab rounded border border-szary-jasny bg-white py-0.5 pr-1 pl-2 shadow-[0_1px_2px_rgba(10,42,66,0.08)] hover:border-glowny"
       title={`${SPORT[e.sport] ?? e.sport} – przeciągnij na inny dzień (Alt = kopia)`}
     >
       <span className="absolute top-0 bottom-0 left-0 w-1 rounded-l" style={{ background: kolorStatusu(e) }} />
       <button type="button" onClick={otworz} className="block w-full text-left">
         <span className="flex items-baseline gap-1">
-          <span className="font-mono text-[9px] font-bold text-szary">{SKROT_SPORTU[e.sport] ?? ""}</span>
-          <span className="truncate text-[11px] leading-tight font-bold">{e.name}</span>
+          <span className="font-mono text-[10px] font-bold text-szary">{SKROT_SPORTU[e.sport] ?? ""}</span>
+          <span className="truncate text-[12px] leading-tight font-bold text-atrament">{e.name}</span>
         </span>
-        <span className="block font-mono text-[10px] text-szary">
+        <span className="block font-mono text-[11px] text-szary">
           {czas(e.duration_secs)}
           {e.tss_est ? ` · ${liczbaPL(e.tss_est)} TSS` : ""}
           {w && typeof w === "object" && <b className="text-ok"> · {w.realizacja !== null ? procent(w.realizacja) : "✓"}</b>}
@@ -605,9 +605,9 @@ function Karta({ e, otworz, kopiuj, wytnij, usun }: { e: ElementPlanu; otworz: (
           {!w && e.wysylka === "zmieniony" && <b className="text-ostrzezenie"> · zmieniony</b>}
           {!w && e.wysylka === "niewysłany" && <span> · niewysłany</span>}
         </span>
-        {kroki.length > 0 && <Schodki kroki={kroki} sport={e.sport} className="mt-0.5 h-4 w-full" />}
+        {kroki.length > 0 && <Schodki kroki={kroki} sport={e.sport} className="mt-0.5 h-5 w-full" />}
       </button>
-      <span className="absolute top-0.5 right-0.5 hidden gap-1 rounded bg-white/95 px-0.5 text-[10px] font-bold group-hover/karta:flex">
+      <span className="absolute top-0.5 right-0.5 hidden gap-1 rounded bg-white/95 px-0.5 text-[11px] font-bold group-hover/karta:flex">
         <button type="button" className="text-glowny" onClick={kopiuj} title="Kopiuj">
           kop.
         </button>
