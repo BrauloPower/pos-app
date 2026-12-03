@@ -1,0 +1,55 @@
+export type Rola = "head_coach" | "sc_coach" | "athlete";
+export type TypZgody = "terms" | "privacy" | "health_data" | "cycle_phase";
+
+export interface Profil {
+  id: string;
+  role: Rola;
+  email: string;
+  first_name: string | null;
+  last_name: string | null;
+  phone: string | null;
+  avatar_path: string | null;
+  onboarded_at: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface ProfilZawodnika {
+  athlete_id: string;
+  sports: string[];
+  birth_date: string | null;
+  sex: "K" | "M" | null;
+  city: string | null;
+  goals: string | null;
+  intervals_athlete_id: string | null;
+}
+
+export interface DaneFirmy {
+  name: string;
+  short_name: string;
+  app_description: string;
+  logo_url: string;
+  legal_name: string;
+  nip: string;
+  address: string;
+  email: string;
+  phone: string;
+  bank_account: string;
+  terms_url: string;
+  privacy_url: string;
+}
+
+export type WidocznoscModulu = { trener: boolean; zawodnik: boolean };
+
+export interface UstawieniaAplikacji {
+  company: DaneFirmy;
+  modules: Record<string, WidocznoscModulu>;
+}
+
+export interface AktualnaZgoda {
+  user_id: string;
+  type: TypZgody;
+  granted: boolean;
+  document_version: string;
+  created_at: string;
+}

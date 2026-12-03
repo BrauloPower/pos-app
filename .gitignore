@@ -1,0 +1,19 @@
+node_modules/
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# sekrety – nigdy w repozytorium
+.env
+.env.local
+.env.*.local
+
+# supabase cli
+supabase/.temp/
+supabase/.branches/
+
+.DS_Store
+npm-debug.log*
+.vercel

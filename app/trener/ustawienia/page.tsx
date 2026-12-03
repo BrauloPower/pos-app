@@ -1,0 +1,125 @@
+import { requireOnboarded } from "@/lib/auth";
+import { getAppSettings } from "@/lib/settings";
+import { MODULY } from "@/lib/moduly";
+import { Logo } from "@/components/Logo";
+import { FormularzAkcji } from "@/components/FormularzAkcji";
+import type { DaneFirmy } from "@/lib/types";
+import { wgrajLogo, zapiszFirme, zapiszModuly, zapiszMojProfil } from "./actions";
+
+export const metadata = { title: "Ustawienia" };
+
+const POLA: { k: keyof DaneFirmy; l: string; typ?: string; podp?: string }[] = [
+  { k: "name", l: "Pełna nazwa (w aplikacji)" },
+  { k: "short_name", l: "Krótka nazwa", podp: "Pod ikoną na telefonie i w menu" },
+  { k: "app_description", l: "Opis na ekranie logowania" },
+  { k: "legal_name", l: "Nazwa do faktur" },
+  { k: "nip", l: "NIP" },
+  { k: "address", l: "Adres" },
+  { k: "email", l: "E-mail kontaktowy", typ: "email" },
+  { k: "phone", l: "Telefon", typ: "tel" },
+  { k: "bank_account", l: "Numer konta do przelewów" },
+  { k: "terms_url", l: "Link do regulaminu", typ: "url", podp: "https://…" },
+  { k: "privacy_url", l: "Link do polityki prywatności", typ: "url", podp: "https://…" },
+];
+
+export default async function Ustawienia() {
+  const ja = await requireOnboarded("head_coach");
+  const { company, modules } = await getAppSettings();
+
+  return (
+    <>
+      <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.03em]">Ustawienia</h1>
+
+      <section className="karta flex flex-col gap-3">
+        <h2 className="naglowek">Twój profil</h2>
+        <FormularzAkcji akcja={zapiszMojProfil} przycisk="Zapisz profil">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="flex flex-col gap-1.5 text-sm font-semibold">
+              Imię
+              <input name="first_name" defaultValue={ja.first_name ?? ""} required className="pole" />
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm font-semibold">
+              Nazwisko
+              <input name="last_name" defaultValue={ja.last_name ?? ""} required className="pole" />
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm font-semibold">
+              Telefon
+              <input name="phone" type="tel" defaultValue={ja.phone ?? ""} className="pole" />
+            </label>
+          </div>
+        </FormularzAkcji>
+      </section>
+
+      <section className="karta flex flex-col gap-4">
+        <h2 className="naglowek">Dane firmy</h2>
+        <div className="flex flex-wrap items-center gap-4">
+          <Logo url={company.logo_url} nazwa={company.name} rozmiar={72} />
+          <FormularzAkcji akcja={wgrajLogo} przycisk="Zmień logo" className="flex flex-wrap items-center gap-3">
+            <label className="flex flex-col gap-1 text-sm font-semibold">
+              Nowe logo (PNG, JPG, WEBP · do 2 MB)
+              <input name="logo" type="file" accept="image/png,image/jpeg,image/webp" className="text-sm" />
+            </label>
+          </FormularzAkcji>
+        </div>
+        <FormularzAkcji akcja={zapiszFirme} przycisk="Zapisz dane firmy">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {POLA.map((p) => (
+              <label key={p.k} className="flex flex-col gap-1.5 text-sm font-semibold">
+                {p.l}
+                <input
+                  name={p.k}
+                  type={p.typ ?? "text"}
+                  defaultValue={company[p.k] ?? ""}
+                  required={p.k === "name"}
+                  placeholder={p.podp}
+                  className="pole"
+                />
+              </label>
+            ))}
+          </div>
+        </FormularzAkcji>
+      </section>
+
+      <section className="karta flex flex-col gap-3">
+        <h2 className="naglowek">Moduły i okienka</h2>
+        <p className="m-0 text-sm text-szary">
+          Zdecyduj, które sekcje widzisz w panelu i które widzi zawodnik w aplikacji. Zmiana działa od razu dla wszystkich.
+        </p>
+        <FormularzAkcji akcja={zapiszModuly} przycisk="Zapisz moduły">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[520px] border-collapse text-sm">
+              <thead>
+                <tr className="text-left font-mono text-[11px] tracking-[0.06em] text-szary">
+                  <th className="border-b border-atrament p-2 font-medium">MODUŁ</th>
+                  <th className="border-b border-atrament p-2 text-center font-medium">PANEL TRENERA</th>
+                  <th className="border-b border-atrament p-2 text-center font-medium">APLIKACJA ZAWODNIKA</th>
+                </tr>
+              </thead>
+              <tbody>
+                {MODULY.map((m) => (
+                  <tr key={m.klucz} className="border-b border-linia">
+                    <td className="p-2">
+                      <span className="font-bold">{m.nazwa}</span>
+                      <span className="block text-xs text-szary">{m.opis}</span>
+                    </td>
+                    {(["trener", "zawodnik"] as const).map((dla) => (
+                      <td key={dla} className="p-2 text-center">
+                        <input
+                          type="checkbox"
+                          name={`${m.klucz}.${dla}`}
+                          defaultChecked={modules[m.klucz]?.[dla] ?? true}
+                          aria-label={`${m.nazwa} – ${dla === "trener" ? "panel trenera" : "aplikacja zawodnika"}`}
+                          className="size-5 accent-akcent"
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </FormularzAkcji>
+      </section>
+    </>
+  );
+}

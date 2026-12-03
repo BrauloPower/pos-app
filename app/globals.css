@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+/* Styl B z makiety „Wersja 2”: jasny błękit, granatowy tekst, zaokrąglone karty, liczby w IBM Plex Mono */
+@theme {
+  --color-tlo: #EEF6FA;
+  --color-tlo-pole: #F5FAFD;
+  --color-atrament: #0A2A42;
+  --color-glowny: #0A5A8F;
+  --color-glowny-ciemny: #073F66;
+  --color-akcent: #17B7EC;
+  --color-akcent-ciemny: #0E9FD3;
+  --color-blekit: #DDF2FB;
+  --color-blekit-jasny: #CDEBFA;
+  --color-szary: #4C6578;
+  --color-szary-jasny: #B9CCDA;
+  --color-linia: #E3ECF2;
+  --color-ramka: #D3E1EA;
+  --color-ok: #17663E;
+  --color-ostrzezenie: #954006;
+  --color-ostrzezenie-jasny: #E8833A;
+  --color-ostrzezenie-tlo: #FDEBDD;
+
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --radius-karta: 28px;
+  --radius-pole: 16px;
+  --shadow-karta: 0 8px 30px rgba(10, 42, 66, 0.06);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-tlo);
+  color: var(--color-atrament);
+  font-family: var(--font-sans);
+}
+
+a {
+  color: var(--color-glowny);
+}
+a:hover {
+  color: var(--color-glowny-ciemny);
+}
+
+@layer components {
+  .karta {
+    @apply rounded-[28px] bg-white p-5 shadow-[0_8px_30px_rgba(10,42,66,0.06)] sm:p-6;
+  }
+  .etykieta {
+    @apply font-mono text-[11px] tracking-[0.08em] text-szary uppercase;
+  }
+  .naglowek {
+    @apply m-0 text-xl font-extrabold tracking-[-0.02em];
+  }
+  .pole {
+    @apply w-full rounded-2xl border border-ramka bg-tlo-pole px-3.5 py-3 text-sm text-atrament outline-none focus:border-glowny focus:ring-2 focus:ring-akcent/30;
+  }
+  .przycisk {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-atrament px-5 text-sm font-bold text-white no-underline transition hover:bg-glowny hover:text-white disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .przycisk-akcent {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-akcent px-5 text-sm font-extrabold text-[#04121F] no-underline transition hover:bg-akcent-ciemny disabled:opacity-50;
+  }
+  .przycisk-jasny {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#EEF3F7] px-5 text-sm font-bold text-atrament no-underline transition hover:bg-blekit disabled:opacity-50;
+  }
+  .znaczek {
+    @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold;
+  }
+}
