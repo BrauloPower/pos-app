@@ -5,7 +5,8 @@ import { useState, useTransition } from "react";
 import { Komunikat } from "@/components/Komunikat";
 import { EdytorTreningu, type Kategoria, type TreningWEdytorze } from "@/components/plan/EdytorTreningu";
 import { czas, liczbaPL } from "@/lib/format-sport";
-import { SPORTY } from "@/lib/plan/kroki";
+import { parsujKroki, SPORTY } from "@/lib/plan/kroki";
+import { Schodki } from "@/components/plan/Schodki";
 import { usunKategorie, usunZBiblioteki, zapiszKategorie, zapiszWBibliotece } from "../kalendarz/actions";
 
 interface Pozycja {
@@ -65,12 +66,12 @@ export function Biblioteka({ treningi, kategorie }: { treningi: Pozycja[]; kateg
             </select>
           </div>
           {lista.length === 0 && <p className="m-0 text-sm text-szary">Brak treningów.</p>}
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          <ul className="m-0 grid list-none gap-1.5 p-0 xl:grid-cols-2">
             {lista.map((t) => (
-              <li key={t.id} className="flex items-center justify-between gap-3 rounded-2xl border border-ramka p-3">
+              <li key={t.id} className="flex items-center justify-between gap-3 rounded-md border border-ramka px-2 py-1.5">
                 <button
                   type="button"
-                  className="flex flex-col text-left"
+                  className="flex min-w-0 flex-1 flex-col text-left"
                   onClick={() =>
                     setEdycja({ id: t.id, name: t.name, sport: t.sport, description: t.description, steps: t.steps, category_id: t.category_id, subtype_id: t.subtype_id })
                   }
@@ -81,6 +82,7 @@ export function Biblioteka({ treningi, kategorie }: { treningi: Pozycja[]; kateg
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
+                  <Schodki kroki={parsujKroki(t.steps)} sport={t.sport} className="mt-1 h-5 w-full max-w-md" />
                 </button>
                 <button
                   type="button"
@@ -122,7 +124,7 @@ export function Biblioteka({ treningi, kategorie }: { treningi: Pozycja[]; kateg
 
       {edycja && (
         <div className="fixed inset-0 z-50 flex justify-end bg-atrament/30" onClick={() => setEdycja(null)}>
-          <div className="h-full w-full max-w-2xl overflow-y-auto bg-white p-5 shadow-2xl sm:rounded-l-[28px]" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+          <div className="h-full w-full max-w-3xl overflow-y-auto bg-white p-3 shadow-2xl sm:p-4" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
             <EdytorTreningu
               key={edycja.id ?? "nowy"}
               tytul={edycja.id ? "Edytuj trening w bibliotece" : "Nowy trening w bibliotece"}

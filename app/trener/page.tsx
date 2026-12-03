@@ -95,7 +95,7 @@ export default async function Pulpit() {
   return (
     <>
       <div className="grid gap-5 lg:grid-cols-2">
-        <header className="relative flex min-h-[240px] flex-col justify-between gap-6 overflow-hidden rounded-[28px] bg-glowny p-[30px] text-white">
+        <header className="relative flex min-h-[240px] flex-col justify-between gap-6 overflow-hidden rounded-lg bg-glowny p-[30px] text-white">
           <svg viewBox="0 0 600 260" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 h-full w-full">
             <polyline points="0,230 220,205 330,140 520,170 600,120" fill="none" stroke="#17B7EC" strokeWidth="10" />
             <polyline points="0,170 240,190 350,100 500,120 600,70" fill="none" stroke="#17B7EC" strokeOpacity="0.5" strokeWidth="4" />
@@ -108,10 +108,10 @@ export default async function Pulpit() {
             </span>
           </div>
           <div className="relative flex flex-wrap gap-2.5">
-            <Link href="/trener/zawodnicy#zapros" className="rounded-full bg-white px-[22px] py-[13px] text-[15px] font-bold text-atrament no-underline hover:text-atrament">
+            <Link href="/trener/zawodnicy#zapros" className="rounded-md bg-white px-[22px] py-[13px] text-[15px] font-bold text-atrament no-underline hover:text-atrament">
               Zaproś zawodników
             </Link>
-            <Link href="/trener/ustawienia" className="rounded-full border-[1.5px] border-[#7FD3F5] px-[22px] py-[13px] text-[15px] font-bold text-white no-underline hover:text-white">
+            <Link href="/trener/ustawienia" className="rounded-md border-[1.5px] border-[#7FD3F5] px-[22px] py-[13px] text-[15px] font-bold text-white no-underline hover:text-white">
               intervals.icu i ustawienia
             </Link>
           </div>
@@ -159,9 +159,9 @@ export default async function Pulpit() {
                     <tr key={r.z.id} className="border-b border-linia">
                       <td className="px-2 py-[11px]">
                         <Link href={`/trener/raport/${r.z.id}`} className="flex items-center gap-2.5 font-bold text-atrament no-underline">
-                          <span className="relative flex size-8 items-center justify-center rounded-full bg-blekit text-xs text-glowny">
+                          <span className="relative flex size-8 items-center justify-center rounded-md bg-blekit text-xs text-glowny">
                             {inicjaly(r.z)}
-                            {r.alerty ? <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-ostrzezenie-jasny" aria-label={`${r.alerty} alertów`} /> : null}
+                            {r.alerty ? <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-md bg-ostrzezenie-jasny" aria-label={`${r.alerty} alertów`} /> : null}
                           </span>
                           {imieNazwisko(r.z)}
                         </Link>
@@ -237,7 +237,7 @@ export default async function Pulpit() {
                     </Link>
                     <form action={zamknijAlert}>
                       <input type="hidden" name="id" value={a.id} />
-                      <button type="submit" aria-label="Zamknij alert" title="Zamknij alert" className="flex size-11 items-center justify-center rounded-full text-szary hover:bg-tlo hover:text-atrament">
+                      <button type="submit" aria-label="Zamknij alert" title="Zamknij alert" className="flex size-11 items-center justify-center rounded-md text-szary hover:bg-tlo hover:text-atrament">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
                           <path d="M5 12l5 5L20 7" />
                         </svg>

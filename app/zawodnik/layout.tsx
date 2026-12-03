@@ -21,8 +21,8 @@ export default async function UkladZawodnika({ children }: { children: React.Rea
   ];
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-[max(24px,env(safe-area-inset-top))] pb-32">
-      <main className="flex flex-col gap-4">{children}</main>
+    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-3 pt-[max(12px,env(safe-area-inset-top))] pb-24">
+      <main className="flex flex-col gap-3">{children}</main>
       <DolnaNawigacja pozycje={pozycje} />
     </div>
   );

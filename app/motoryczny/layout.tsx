@@ -13,7 +13,7 @@ export default async function UkladMotorycznego({ children }: { children: React.
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-[22px] px-4 pt-6 pb-10 sm:px-8">
+    <div className="mx-auto flex w-full max-w-[1800px] flex-col gap-3 px-2 pt-3 pb-8 sm:px-4">
       <GornaNawigacja
         pozycje={pozycje}
         logoUrl={ustawienia.company.logo_url}
@@ -23,7 +23,7 @@ export default async function UkladMotorycznego({ children }: { children: React.
         rola="Trener motoryczny"
         kontoHref="/motoryczny/konto"
       />
-      <main className="flex flex-col gap-5">{children}</main>
+      <main className="flex flex-col gap-3">{children}</main>
     </div>
   );
 }

@@ -51,7 +51,7 @@ export function RaportTygodnia({ d, widoczny, hrefTreningu }: { d: Dane; widoczn
   return (
     <>
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4 rounded-[28px] bg-glowny p-6 text-white">
+        <div className="flex flex-col gap-4 rounded-lg bg-glowny p-6 text-white">
           <span className="font-mono text-xs tracking-[0.08em] text-blekit-jasny uppercase">
             {dataPL(d.pon)} – {dataPL(d.biezacy ? d.doDnia : d.nd)} {d.biezacy ? "· tydzień do dziś" : ""}
           </span>

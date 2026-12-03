@@ -8,6 +8,8 @@ import { dodajDni, poniedzialek } from "@/lib/daty";
 import { parsujKroki, podsumuj, skrot, SPORTY, tekstIntervals } from "@/lib/plan/kroki";
 import { BladIntervals, intervalsSkonfigurowane, klientIntervals, usunWydarzenie, wyslijPlan } from "@/lib/intervals/client";
 import type { WydarzenieDoWysylki } from "@/lib/intervals/client";
+import { daneKalendarza, type TydzienKalendarza } from "@/lib/plan/kalendarz";
+import { dzisiaj } from "@/lib/daty";
 
 export type Wynik = { ok?: string; blad?: string; id?: string };
 
@@ -66,6 +68,30 @@ async function usunZIntervals(athleteId: string, eventId: string | null): Promis
 }
 
 /* ---------------------------- Treningi w planie ---------------------------- */
+
+/** Tygodnie kalendarza (przewijanie, odświeżenie po zmianie). */
+export async function pobierzKalendarz(athleteId: string, odDnia: string, tygodni: number): Promise<TydzienKalendarza[]> {
+  await requireRole("head_coach");
+  if (!DZIEN.test(odDnia)) return [];
+  return daneKalendarza(await createClient(), athleteId, poniedzialek(odDnia), Math.min(Math.max(1, tygodni), 26), dzisiaj());
+}
+
+/** Upuszczenie treningu z biblioteki na dzień. */
+export async function dodajZBiblioteki(libraryId: string, athleteId: string, day: string): Promise<Wynik> {
+  await requireRole("head_coach");
+  const supabase = await createClient();
+  const { data: b } = await supabase.from("workout_library").select("id, name, sport, description, steps").eq("id", libraryId).maybeSingle();
+  if (!b) return { blad: "Nie znaleziono treningu w bibliotece." };
+  return zapiszTrening({
+    athlete_id: athleteId,
+    day,
+    sport: b.sport as string,
+    name: b.name as string,
+    description: b.description as string | null,
+    steps: b.steps,
+    library_id: b.id as string,
+  });
+}
 
 export async function zapiszTrening(d: DaneTreningu): Promise<Wynik> {
   const ja = await requireRole("head_coach");

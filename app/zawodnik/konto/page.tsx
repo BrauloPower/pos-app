@@ -65,6 +65,21 @@ export default async function KontoZawodnika() {
           </ol>
         )}
         {ap?.sync_error ? <p className="m-0 text-xs font-semibold text-ostrzezenie">{ap.sync_error}</p> : null}
+        <details className="text-sm">
+          <summary className="cursor-pointer font-bold text-glowny">Treningi na zegarku / liczniku i tryb ERG</summary>
+          <ol className="mt-2 mb-0 flex flex-col gap-1.5 pl-5">
+            <li>
+              W intervals.icu wejdź w Settings › <strong>Garmin</strong> i zaznacz <strong>Upload planned workouts</strong> (Wahoo, Coros, Suunto –
+              analogicznie w ich sekcji). Treningi z planu na najbliższy tydzień trafią do Garmin Connect, a po synchronizacji – na zegarek
+              lub licznik (Edge: Trening › Treningi / Kalendarz).
+            </li>
+            <li>
+              Trenażer w trybie ERG: połącz trenażer z licznikiem (Edge: Czujniki › Trenażer), uruchom trening z kalendarza – licznik sam
+              ustawia moc z planu. Najlepiej działają treningi „Rower – trenażer (ERG)” z mocą podaną jedną wartością.
+            </li>
+            <li>Zmiany planu u trenera aktualizują się w intervals.icu i Garmin Connect automatycznie.</li>
+          </ol>
+        </details>
       </section>
 
       <section className="karta flex flex-col gap-3">

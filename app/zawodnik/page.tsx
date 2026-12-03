@@ -55,7 +55,7 @@ export default async function StartZawodnika() {
     <>
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span className="flex size-12 items-center justify-center rounded-full bg-blekit font-extrabold text-glowny">{inicjaly(ja)}</span>
+          <span className="flex size-12 items-center justify-center rounded-md bg-blekit font-extrabold text-glowny">{inicjaly(ja)}</span>
           <div className="flex flex-col">
             <span className="text-[13px] text-szary first-letter:uppercase">{nazwaDnia}</span>
             <h1 className="m-0 text-2xl font-extrabold tracking-[-0.03em]">Cześć{ja.first_name ? `, ${ja.first_name}` : ""}</h1>
@@ -65,18 +65,18 @@ export default async function StartZawodnika() {
       </header>
 
       {!ap?.intervals_athlete_id ? (
-        <Link href="/zawodnik/konto#intervals" className="flex flex-col gap-1 rounded-[22px] bg-ostrzezenie-tlo p-4 text-atrament no-underline">
+        <Link href="/zawodnik/konto#intervals" className="flex flex-col gap-1 rounded-lg bg-ostrzezenie-tlo p-4 text-atrament no-underline">
           <span className="font-bold">Połącz konto intervals.icu</span>
           <span className="text-sm text-szary">Bez tego trener nie zobaczy Twoich treningów. Zobacz instrukcję →</span>
         </Link>
       ) : null}
 
       {ostatni ? (
-        <Link href={`/zawodnik/raport?a=${ostatni.id}`} className="relative flex flex-col gap-3.5 overflow-hidden rounded-[28px] bg-glowny p-[22px] text-white no-underline hover:text-white">
+        <Link href={`/zawodnik/raport?a=${ostatni.id}`} className="relative flex flex-col gap-3.5 overflow-hidden rounded-lg bg-glowny p-[22px] text-white no-underline hover:text-white">
           <svg viewBox="0 0 350 200" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 h-full w-full">
             <polyline points="0,180 130,165 190,115 280,135 350,95" fill="none" stroke="#17B7EC" strokeWidth="8" />
           </svg>
-          <span className="relative self-start rounded-full bg-white px-[11px] py-[5px] text-xs font-bold text-glowny">
+          <span className="relative self-start rounded-md bg-white px-[11px] py-[5px] text-xs font-bold text-glowny">
             Raport · {dataPL(ostatni.day as string, { weekday: "short", day: "numeric", month: "short" })}
           </span>
           <span className="relative text-[26px] leading-tight font-extrabold tracking-[-0.03em]">
@@ -92,7 +92,7 @@ export default async function StartZawodnika() {
           </div>
         </Link>
       ) : (
-        <section className="relative flex flex-col gap-2 overflow-hidden rounded-[28px] bg-glowny p-[22px] text-white">
+        <section className="relative flex flex-col gap-2 overflow-hidden rounded-lg bg-glowny p-[22px] text-white">
           <span className="text-[22px] leading-tight font-extrabold tracking-[-0.03em]">Tu zobaczysz raport ostatniego treningu</span>
           <span className="text-sm text-[#E3F4FC]">Po każdym treningu z zegarka pojawi się realizacja planu i najważniejsze liczby.</span>
         </section>
@@ -114,7 +114,7 @@ export default async function StartZawodnika() {
               const r = rodzajSportu(p.sport as string);
               const [bg, fg] = KOLOR_SPORTU[r];
               return (
-                <div key={p.id as string} className="flex items-center gap-3.5 rounded-[22px] bg-white p-3.5 shadow-[0_6px_20px_rgba(10,42,66,0.06)]">
+                <div key={p.id as string} className="flex items-center gap-3.5 rounded-lg bg-white p-3.5 shadow-[0_6px_20px_rgba(10,42,66,0.06)]">
                   <span className="flex size-12 items-center justify-center rounded-2xl text-[11px] font-extrabold uppercase" style={{ background: bg, color: fg }}>
                     {NAZWA_SPORTU[r].slice(0, 5)}
                   </span>
@@ -133,7 +133,7 @@ export default async function StartZawodnika() {
       )}
 
       {widoczny("ctl") && ctl.length > 1 ? (
-        <section className="flex flex-col gap-1.5 rounded-[22px] bg-white p-[18px] shadow-[0_6px_20px_rgba(10,42,66,0.06)]">
+        <section className="flex flex-col gap-1.5 rounded-lg bg-white p-[18px] shadow-[0_6px_20px_rgba(10,42,66,0.06)]">
           <div className="flex items-baseline justify-between">
             <span className="text-[15px] font-bold">Twoja forma (fitness)</span>
             <span className="text-[22px] font-extrabold">

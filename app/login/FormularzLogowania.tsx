@@ -44,7 +44,7 @@ export function FormularzLogowania({ google, apple }: { google: boolean; apple: 
         </div>
       )}
 
-      <div role="tablist" aria-label="Sposób logowania" className="grid grid-cols-2 gap-1 rounded-full bg-tlo p-1">
+      <div role="tablist" aria-label="Sposób logowania" className="grid grid-cols-2 gap-1 rounded-md bg-tlo p-1">
         {(
           [
             ["link", "Link na e-mail"],
@@ -57,7 +57,7 @@ export function FormularzLogowania({ google, apple }: { google: boolean; apple: 
             role="tab"
             aria-selected={tryb === t || (t === "haslo" && tryb === "reset")}
             onClick={() => setTryb(t)}
-            className={`min-h-11 rounded-full text-sm font-bold ${
+            className={`min-h-11 rounded-md text-sm font-bold ${
               tryb === t || (t === "haslo" && tryb === "reset") ? "bg-white shadow-sm" : "text-szary"
             }`}
           >

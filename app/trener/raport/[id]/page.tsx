@@ -38,7 +38,7 @@ export default async function RaportTrenera({
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex size-12 items-center justify-center rounded-full bg-blekit font-extrabold text-glowny">{inicjaly(p)}</span>
+          <span className="flex size-12 items-center justify-center rounded-md bg-blekit font-extrabold text-glowny">{inicjaly(p)}</span>
           <div className="flex flex-col">
             <Link href="/trener/zawodnicy" className="text-xs font-semibold">
               ← Zawodnicy
@@ -46,7 +46,7 @@ export default async function RaportTrenera({
             <h1 className="m-0 text-2xl font-extrabold tracking-[-0.03em]">{imieNazwisko(p)}</h1>
           </div>
         </div>
-        <nav aria-label="Tryb raportu" className="grid grid-cols-2 gap-1 rounded-full bg-white p-1 shadow-[0_8px_30px_rgba(10,42,66,0.06)]">
+        <nav aria-label="Tryb raportu" className="grid grid-cols-2 gap-1 rounded-md bg-white p-1 shadow-[0_8px_30px_rgba(10,42,66,0.06)]">
           {[
             ["trening", "Pojedynczy trening"],
             ["tydzien", "Tydzień"],
@@ -55,7 +55,7 @@ export default async function RaportTrenera({
               key={t}
               href={`${base}?tryb=${t}`}
               aria-current={tryb === t ? "page" : undefined}
-              className={`min-h-11 rounded-full px-5 py-3 text-center text-sm font-bold no-underline ${tryb === t ? "bg-atrament text-white hover:text-white" : "text-szary"}`}
+              className={`min-h-11 rounded-md px-5 py-3 text-center text-sm font-bold no-underline ${tryb === t ? "bg-atrament text-white hover:text-white" : "text-szary"}`}
             >
               {l}
             </Link>

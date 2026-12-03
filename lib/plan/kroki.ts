@@ -15,6 +15,7 @@ export interface Krok {
   czas?: number | null; // sekundy
   dystans?: number | null; // metry
   cel?: Cel | null;
+  rampa?: boolean; // płynna zmiana od → do (np. rozgrzewka); w ERG trenażer narasta stopniowo
   opis?: string;
 }
 
@@ -28,6 +29,7 @@ export type Element = Krok | Blok;
 
 export const SPORTY = [
   { kod: "Ride", nazwa: "Rower" },
+  { kod: "VirtualRide", nazwa: "Rower – trenażer (ERG)" },
   { kod: "Run", nazwa: "Bieg" },
   { kod: "Swim", nazwa: "Pływanie" },
   { kod: "WeightTraining", nazwa: "Siłownia" },
@@ -50,12 +52,15 @@ export function parsujKroki(v: unknown): Element[] {
     const c = o.cel as Record<string, unknown> | null | undefined;
     const cel =
       c && ["power", "hr", "pace"].includes(String(c.rodzaj)) && n(c.od) && n(c.do)
-        ? { rodzaj: c.rodzaj as RodzajCelu, od: Math.min(n(c.od)!, n(c.do)!), do: Math.max(n(c.od)!, n(c.do)!) }
+        ? { rodzaj: c.rodzaj as RodzajCelu, od: Math.round(n(c.od)!), do: Math.round(n(c.do)!) }
         : null;
+    const rampa = o.rampa === true && !!cel && cel.od !== cel.do;
+    // zwykły zakres zawsze rosnąco; rampa może opadać (schłodzenie)
+    if (cel && !rampa && cel.od > cel.do) [cel.od, cel.do] = [cel.do, cel.od];
     const czas = n(o.czas);
     const dystans = n(o.dystans);
     if (!czas && !dystans) return null;
-    return { typ: "krok", czas, dystans, cel, opis: typeof o.opis === "string" ? o.opis.slice(0, 80) : "" };
+    return { typ: "krok", czas, dystans, cel, ...(rampa ? { rampa } : {}), opis: typeof o.opis === "string" ? o.opis.slice(0, 80) : "" };
   };
   const wynik: Element[] = [];
   for (const e of v) {
@@ -113,7 +118,7 @@ function celTekst(c: Cel): string {
 function krokTekst(k: Krok): string {
   const opis = (k.opis ?? "").replace(/[\r\n-]+/g, " ").trim();
   const ile = k.czas ? czasTekst(k.czas) : k.dystans ? dystansTekst(k.dystans) : "";
-  return `- ${opis ? opis + " " : ""}${ile}${k.cel ? " " + celTekst(k.cel) : ""}`.trimEnd();
+  return `- ${opis ? opis + " " : ""}${ile}${k.cel ? (k.rampa ? " ramp " : " ") + celTekst(k.cel) : ""}`.trimEnd();
 }
 
 /** Opis treningu w składni intervals.icu (z niego intervals.icu buduje trening na zegarek). */
@@ -146,9 +151,16 @@ export function workoutDoc(kroki: Element[]): Record<string, unknown> {
               : { start: k.cel.od, end: k.cel.do, units: jednostka[k.cel.rodzaj] },
         }
       : {}),
+    ...(k.rampa ? { ramp: true } : {}),
     text: k.opis ?? "",
   });
   return { steps: kroki.map((e) => (e.typ === "blok" ? { reps: e.powtorzenia, steps: e.kroki.map(krok) } : krok(e))) };
+}
+
+function zakresW(c: Cel, prog: number, jedn: string, rampa?: boolean): string {
+  const a = Math.round((c.od / 100) * prog);
+  const b = Math.round((c.do / 100) * prog);
+  return a === b ? `${a} ${jedn}` : `${a}${rampa ? "→" : "–"}${b} ${jedn}`;
 }
 
 /** Czytelny opis kroku po polsku, z wartościami bezwzględnymi, jeśli znamy progi zawodnika. */
@@ -164,11 +176,11 @@ export function opisKroku(k: Krok, progi?: { ftp?: number | null; lthr?: number 
       : "";
   let cel = "";
   if (k.cel) {
-    const zakres = k.cel.od === k.cel.do ? `${k.cel.od}%` : `${k.cel.od}–${k.cel.do}%`;
+    const zakres = k.cel.od === k.cel.do ? `${k.cel.od}%` : k.rampa ? `płynnie ${k.cel.od}→${k.cel.do}%` : `${k.cel.od}–${k.cel.do}%`;
     if (k.cel.rodzaj === "power") {
-      cel = `${zakres} FTP` + (progi?.ftp ? ` (${Math.round((k.cel.od / 100) * progi.ftp)}–${Math.round((k.cel.do / 100) * progi.ftp)} W)` : "");
+      cel = `${zakres} FTP` + (progi?.ftp ? ` (${zakresW(k.cel, progi.ftp, "W", k.rampa)})` : "");
     } else if (k.cel.rodzaj === "hr") {
-      cel = `${zakres} LTHR` + (progi?.lthr ? ` (${Math.round((k.cel.od / 100) * progi.lthr)}–${Math.round((k.cel.do / 100) * progi.lthr)} bpm)` : "");
+      cel = `${zakres} LTHR` + (progi?.lthr ? ` (${zakresW(k.cel, progi.lthr, "bpm", k.rampa)})` : "");
     } else {
       cel = `${zakres} tempa progowego`;
     }
@@ -183,3 +195,66 @@ export function skrot(t: { day: string; sport: string; name: string; description
   for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
 }
+
+/* ------------------------------ Wykres schodków ------------------------------ */
+
+export interface Odcinek {
+  start: number; // s od początku (oś wykresu)
+  dlugosc: number; // s
+  od: number; // % na początku odcinka
+  do: number; // % na końcu (rampa) – przy zakresie górna granica
+  srodek: number; // % do wysokości słupka (środek zakresu, w ERG trenażer trzyma tę wartość)
+  rampa: boolean;
+  rodzaj: RodzajCelu | null;
+  element: number; // indeks elementu (krok albo blok)
+  krok: number | null; // indeks kroku w bloku
+  powtorzenie: number | null;
+}
+
+/** Szacowany czas kroku na dystans (tylko do szerokości na wykresie). */
+function sekundyKroku(k: Krok, sport?: string): number {
+  if (k.czas) return k.czas;
+  const m = k.dystans ?? 0;
+  const naMetr = sport === "Swim" ? 1.9 : sport === "Run" ? 0.3 : 0.12;
+  return Math.max(10, Math.round(m * naMetr));
+}
+
+/** Odcinki do narysowania schodków (powtórzenia rozwinięte). */
+export function odcinki(kroki: Element[], sport?: string): Odcinek[] {
+  const wynik: Odcinek[] = [];
+  let t = 0;
+  const dodaj = (k: Krok, element: number, krok: number | null, powtorzenie: number | null) => {
+    const dl = sekundyKroku(k, sport);
+    const od = k.cel?.od ?? 45;
+    const doo = k.cel?.do ?? 45;
+    wynik.push({
+      start: t,
+      dlugosc: dl,
+      od,
+      do: doo,
+      srodek: (od + doo) / 2,
+      rampa: !!k.rampa,
+      rodzaj: k.cel?.rodzaj ?? null,
+      element,
+      krok,
+      powtorzenie,
+    });
+    t += dl;
+  };
+  kroki.forEach((e, i) => {
+    if (e.typ === "blok") {
+      for (let r = 0; r < e.powtorzenia; r++) e.kroki.forEach((k, j) => dodaj(k, i, j, r));
+    } else dodaj(e, i, null, null);
+  });
+  return wynik;
+}
+
+/** Strefa 1–6 z % progu (moc wg Coggana; tętno i tempo – zbliżone progi). */
+export function strefa(pct: number, rodzaj: RodzajCelu | null): number {
+  const progi = rodzaj === "hr" ? [81, 90, 94, 100, 103] : rodzaj === "pace" ? [78, 88, 95, 101, 108] : [56, 76, 91, 106, 121];
+  let z = 1;
+  for (const p of progi) if (pct >= p) z++;
+  return z;
+}
+
+export const KOLORY_STREF = ["#9DB4C6", "#4A9FD8", "#2DB37A", "#F2C230", "#F08A2C", "#E04848"];

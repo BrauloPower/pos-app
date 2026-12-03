@@ -26,7 +26,7 @@ export default async function MoiZawodnicy() {
 
   return (
     <>
-      <header className="relative flex flex-col gap-2 overflow-hidden rounded-[28px] bg-glowny p-[30px] text-white">
+      <header className="relative flex flex-col gap-2 overflow-hidden rounded-lg bg-glowny p-[30px] text-white">
         <span className="font-mono text-xs tracking-[0.08em] text-blekit-jasny">TRENER MOTORYCZNY</span>
         <h1 className="m-0 text-[34px] leading-[1.05] font-extrabold tracking-[-0.03em]">Cześć{ja.first_name ? `, ${ja.first_name}` : ""}</h1>
         <span className="text-[15px] text-[#E3F4FC]">Masz {zawodnicy.length} przypisanych zawodników</span>

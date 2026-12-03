@@ -5,6 +5,7 @@ import { dataPL, dniTygodnia, dodajDni, dzisiaj, krotkiDzien, poniedzialek } fro
 import { czas, liczbaPL, NAZWA_SPORTU, procent, rodzajSportu } from "@/lib/format-sport";
 import { opisKroku, parsujKroki, rozwin } from "@/lib/plan/kroki";
 import { Zawody, type WpisZawodow } from "@/components/plan/Zawody";
+import { Schodki } from "@/components/plan/Schodki";
 
 export const metadata = { title: "Plan" };
 
@@ -67,10 +68,11 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
             );
           };
           const elementyPlanu = p.map((x) => {
-            const kroki = rozwin(parsujKroki(x.steps));
+            const struktura = parsujKroki(x.steps);
+            const kroki = rozwin(struktura);
             return (
               <details key={x.id as string} className="group">
-                <summary className="flex cursor-pointer list-none items-start justify-between gap-3">
+                <summary className="flex cursor-pointer list-none flex-wrap items-start justify-between gap-x-3 gap-y-1">
                   <span className="flex flex-col">
                     <span className="font-bold">{x.name as string}</span>
                     <span className="text-[13px] text-szary">
@@ -83,8 +85,10 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
                     a.find((y) => y.app_plan_id === x.id),
                     dz < dzis
                   )}
+                  {struktura.length > 0 && <Schodki kroki={struktura} sport={x.sport as string} className="h-5 w-full group-open:hidden" />}
                 </summary>
                 <div className="mt-2 flex flex-col gap-1.5 rounded-2xl bg-tlo p-3 text-sm">
+                  {struktura.length > 0 && <Schodki kroki={struktura} sport={x.sport as string} className="h-24 w-full rounded bg-white" />}
                   {x.description && <p className="m-0 whitespace-pre-line">{x.description as string}</p>}
                   {kroki.length > 0 && (
                     <ol className="m-0 flex flex-col gap-0.5 pl-5">
@@ -116,7 +120,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
 
           if (!p.length && !pi.length && !a.length) {
             return (
-              <li key={dz} className={`flex items-center gap-3 rounded-[22px] px-4 py-3 ${dz === dzis ? "bg-white" : ""}`}>
+              <li key={dz} className={`flex items-center gap-3 rounded-lg px-4 py-3 ${dz === dzis ? "bg-white" : ""}`}>
                 <span className="w-12 font-mono text-xs text-szary uppercase">
                   {krotkiDzien(dz)} {dataPL(dz, { day: "numeric" })}
                 </span>
@@ -125,7 +129,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
             );
           }
           return (
-            <li key={dz} className={`flex flex-col gap-3 rounded-[22px] bg-white p-4 shadow-[0_6px_20px_rgba(10,42,66,0.06)] ${dz === dzis ? "ring-2 ring-akcent" : ""}`}>
+            <li key={dz} className={`flex flex-col gap-2 rounded-lg bg-white p-3 shadow-[0_6px_20px_rgba(10,42,66,0.06)] ${dz === dzis ? "ring-2 ring-akcent" : ""}`}>
               <span className="font-mono text-xs text-szary uppercase">
                 {krotkiDzien(dz)} {dataPL(dz)} {dz === dzis ? "· dziś" : ""}
               </span>

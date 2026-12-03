@@ -148,7 +148,7 @@ export function RaportTreningu({
     <>
       {/* Góra raportu: realizacja i alerty */}
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="relative flex flex-col gap-4 overflow-hidden rounded-[28px] bg-glowny p-6 text-white">
+        <div className="relative flex flex-col gap-4 overflow-hidden rounded-lg bg-glowny p-6 text-white">
           <span className="font-mono text-xs tracking-[0.08em] text-blekit-jasny uppercase">
             {dataPL(akt.day, { weekday: "long", day: "numeric", month: "long" })} · {NAZWA_SPORTU[sport]}
           </span>
