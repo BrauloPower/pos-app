@@ -142,3 +142,21 @@ export async function ustawAktywnosc(fd: FormData): Promise<void> {
   revalidatePath("/trener/zawodnicy");
   revalidatePath(`/trener/zawodnicy/${userId}`);
 }
+
+/** Usuwa konto osoby, która nie dokończyła zaproszenia (np. zły link) – można ją potem zaprosić od nowa. */
+export async function usunNieaktywowanego(fd: FormData): Promise<void> {
+  await requireRole("head_coach");
+  const userId = String(fd.get("user_id"));
+  const supabase = await createClient();
+  const { data: p } = await supabase.from("profiles").select("email, role, onboarded_at").eq("id", userId).maybeSingle();
+  if (!p || p.onboarded_at || p.role === "head_coach") {
+    redirect("/trener/zawodnicy?blad=" + encodeURIComponent("Można usunąć tylko osobę, która jeszcze nie aktywowała konta."));
+  }
+  const admin = createAdminClient();
+  await admin.from("profiles").delete().eq("id", userId);
+  const { error } = await admin.auth.admin.deleteUser(userId);
+  await admin.from("invitations").update({ status: "revoked" }).eq("email", p!.email).neq("status", "revoked");
+  revalidatePath("/trener/zawodnicy");
+  if (error) redirect("/trener/zawodnicy?blad=" + encodeURIComponent(`Nie udało się usunąć konta: ${error.message}`));
+  redirect("/trener/zawodnicy?usunieto=" + encodeURIComponent(p!.email));
+}

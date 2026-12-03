@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DYSCYPLINY } from "@/lib/moduly";
 import type { Profil } from "@/lib/types";
 import { FormularzZaproszen } from "./FormularzZaproszen";
+import { UsunNieaktywowanego } from "./UsunNieaktywowanego";
 import { przypiszZawodnikow, wyslijPonownie } from "./actions";
 
 export const metadata = { title: "Zawodnicy" };
@@ -17,9 +18,9 @@ function Status({ p }: { p: Pick<Profil, "is_active" | "onboarded_at"> }) {
   return <span className="znaczek bg-[#E4F4EA] text-ok">aktywny</span>;
 }
 
-export default async function Zawodnicy({ searchParams }: { searchParams: Promise<{ wyslano?: string; blad?: string }> }) {
+export default async function Zawodnicy({ searchParams }: { searchParams: Promise<{ wyslano?: string; blad?: string; usunieto?: string }> }) {
   await requireOnboarded("head_coach");
-  const { wyslano, blad } = await searchParams;
+  const { wyslano, blad, usunieto } = await searchParams;
   const supabase = await createClient();
 
   const [{ data: profile }, { data: profileZawodnikow }, { data: przypisania }] = await Promise.all([
@@ -40,6 +41,7 @@ export default async function Zawodnicy({ searchParams }: { searchParams: Promis
     <>
       {wyslano && <Komunikat rodzaj="ok">Wysłano nowy link logowania na {wyslano}. Link jest ważny 1 godzinę i działa jeden raz.</Komunikat>}
       {blad && <Komunikat rodzaj="blad">{blad}</Komunikat>}
+      {usunieto && <Komunikat rodzaj="ok">Usunięto konto {usunieto}. Możesz teraz zaprosić tę osobę od nowa.</Komunikat>}
       <section className="karta flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h1 className="naglowek text-2xl">Zawodnicy ({zawodnicy.length})</h1>
@@ -89,12 +91,15 @@ export default async function Zawodnicy({ searchParams }: { searchParams: Promis
                         </Link>
                       ) : null}
                       {z.is_active && !z.onboarded_at ? (
-                        <form action={wyslijPonownie}>
-                          <input type="hidden" name="user_id" value={z.id} />
-                          <button type="submit" className="text-sm font-semibold text-glowny">
-                            Wyślij link ponownie
-                          </button>
-                        </form>
+                        <span className="flex justify-end gap-3">
+                          <form action={wyslijPonownie}>
+                            <input type="hidden" name="user_id" value={z.id} />
+                            <button type="submit" className="text-sm font-semibold text-glowny">
+                              Wyślij link ponownie
+                            </button>
+                          </form>
+                          <UsunNieaktywowanego id={z.id} email={z.email} />
+                        </span>
                       ) : null}
                     </td>
                   </tr>
@@ -129,6 +134,7 @@ export default async function Zawodnicy({ searchParams }: { searchParams: Promis
                         Wyślij link ponownie
                       </button>
                     ) : null}
+                    {m.is_active && !m.onboarded_at ? <UsunNieaktywowanego id={m.id} email={m.email} wFormularzu /> : null}
                     <Status p={m} />
                   </span>
                 </div>
