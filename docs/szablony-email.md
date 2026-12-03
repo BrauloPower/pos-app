@@ -1,37 +1,34 @@
 # Szablony e-maili Supabase (Authentication › Emails › Templates)
 
-Do użycia po podłączeniu własnego SMTP (Supabase bez SMTP nie pozwala edytować szablonów).
-Nazwę firmy wpisz ręcznie – szablony e-maili są ustawieniem Supabase, nie aplikacji.
-
-Uwaga: w szablonie zaproszenia link prowadzi do `/auth/confirm` (token_hash). Bez własnych szablonów zaproszenia trafiają na `/auth/dolacz` – oba warianty działają.
+Ustawione 2026-12-03. Wysyłka przez SMTP Google Workspace (kontakt@powerofscience.pl, smtp.gmail.com:465, hasło do aplikacji).
+Linki używają `{{ .ConfirmationURL }}`: zaproszenia wracają na `/auth/dolacz`, logowanie linkiem i reset hasła na `/auth/confirm`.
 
 ## Invite user
-
 Temat: `Dołącz do Power of Science Performance Lab`
 
 ```html
 <h2>Zaproszenie do aplikacji</h2>
 <p>Trener zaprosił Cię do aplikacji Power of Science Performance Lab: plan treningowy, raporty i kontakt z trenerem w jednym miejscu.</p>
-<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite">Dołącz do Power of Science</a></p>
+<p><a href="{{ .ConfirmationURL }}">Dołącz do Power of Science</a></p>
 <p>Po kliknięciu sam wybierzesz sposób logowania. Link jest jednorazowy.</p>
 ```
 
-## Magic Link
-
+## Magic link or OTP
 Temat: `Twój link do logowania`
 
 ```html
 <h2>Logowanie</h2>
-<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">Zaloguj się do aplikacji</a></p>
-<p>Link jest jednorazowy i wygasa po godzinie. Jeśli to nie Ty prosiłeś o logowanie, zignoruj tę wiadomość.</p>
+<p><a href="{{ .ConfirmationURL }}">Zaloguj się do aplikacji Power of Science</a></p>
+<p>Link jest jednorazowy i wygasa po godzinie. Otwórz go w tej samej przeglądarce, w której prosiłeś o logowanie.</p>
+<p>Jeśli to nie Ty prosiłeś o logowanie, zignoruj tę wiadomość.</p>
 ```
 
-## Reset Password
-
+## Reset password
 Temat: `Ustaw nowe hasło`
 
 ```html
 <h2>Nowe hasło</h2>
-<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery">Ustaw nowe hasło</a></p>
+<p><a href="{{ .ConfirmationURL }}">Ustaw nowe hasło</a></p>
+<p>Otwórz link w tej samej przeglądarce, w której prosiłeś o zmianę hasła.</p>
 <p>Jeśli to nie Ty prosiłeś o zmianę hasła, zignoruj tę wiadomość.</p>
 ```
