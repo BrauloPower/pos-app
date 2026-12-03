@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Komunikat } from "@/components/Komunikat";
 import { requireOnboarded, imieNazwisko, inicjaly } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { DYSCYPLINY } from "@/lib/moduly";
@@ -16,8 +17,9 @@ function Status({ p }: { p: Pick<Profil, "is_active" | "onboarded_at"> }) {
   return <span className="znaczek bg-[#E4F4EA] text-ok">aktywny</span>;
 }
 
-export default async function Zawodnicy() {
+export default async function Zawodnicy({ searchParams }: { searchParams: Promise<{ wyslano?: string; blad?: string }> }) {
   await requireOnboarded("head_coach");
+  const { wyslano, blad } = await searchParams;
   const supabase = await createClient();
 
   const [{ data: profile }, { data: profileZawodnikow }, { data: przypisania }] = await Promise.all([
@@ -36,6 +38,8 @@ export default async function Zawodnicy() {
 
   return (
     <>
+      {wyslano && <Komunikat rodzaj="ok">Wysłano nowy link logowania na {wyslano}. Link jest ważny 1 godzinę i działa jeden raz.</Komunikat>}
+      {blad && <Komunikat rodzaj="blad">{blad}</Komunikat>}
       <section className="karta flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h1 className="naglowek text-2xl">Zawodnicy ({zawodnicy.length})</h1>

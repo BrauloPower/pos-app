@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient as createAnonClient } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/auth";
@@ -85,16 +86,23 @@ export async function wyslijPonownie(fd: FormData): Promise<void> {
   const userId = String(fd.get("user_id"));
   const supabase = await createClient();
   const { data: p } = await supabase.from("profiles").select("email, onboarded_at").eq("id", userId).maybeSingle();
-  if (!p || p.onboarded_at) return;
+  if (!p || p.onboarded_at) redirect("/trener/zawodnicy?blad=" + encodeURIComponent("Ta osoba ma już aktywne konto."));
 
   // Osobny klient bez ciasteczek, żeby nie naruszyć sesji trenera.
   const anon = createAnonClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  await anon.auth.signInWithOtp({
-    email: p.email,
+  const { error } = await anon.auth.signInWithOtp({
+    email: p!.email,
     options: { shouldCreateUser: false, emailRedirectTo: `${await adresAplikacji()}/auth/dolacz` },
   });
+  if (error) {
+    const tekst = /rate|seconds|limit/i.test(error.message)
+      ? "Link był wysłany przed chwilą – spróbuj ponownie za minutę."
+      : `Nie udało się wysłać linku: ${error.message}`;
+    redirect("/trener/zawodnicy?blad=" + encodeURIComponent(tekst));
+  }
+  redirect("/trener/zawodnicy?wyslano=" + encodeURIComponent(p!.email));
 }
 
 /** Ustawia listę zawodników przypisanych do trenera motorycznego. */
