@@ -57,6 +57,14 @@ export async function wczytajZawodnikowIntervals(): Promise<StanParowania> {
       const traf = poEmail ?? poNazwie;
       if (traf) propozycje[p.id] = traf.id;
     }
+    // ID trenera do instrukcji dla zawodników (Konto › intervals.icu)
+    if (ja.id) {
+      const { data: ust } = await admin.from("app_settings").select("company").eq("id", 1).single();
+      const firma = (ust?.company ?? {}) as Record<string, unknown>;
+      if (firma.intervals_coach_id !== String(ja.id)) {
+        await admin.from("app_settings").update({ company: { ...firma, intervals_coach_id: String(ja.id) } }).eq("id", 1);
+      }
+    }
     return { trener: String(ja.name ?? ja.id ?? ""), zawodnicyIntervals: zEmail, propozycje };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

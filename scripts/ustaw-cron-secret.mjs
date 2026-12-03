@@ -23,8 +23,8 @@ console.log("✓ Sekret zapisany w Supabase Vault (cron_secret).");
 console.log(`Sprawdzam ${adres}/api/cron/sync … (może potrwać do minuty)`);
 const odp = await fetch(`${adres}/api/cron/sync`, { headers: { Authorization: `Bearer ${sekret}` } });
 if (odp.status === 401) {
-  console.error("✗ Aplikacja online odrzuca sekret – w Vercelu brakuje CRON_SECRET albo ma inną wartość niż w .env.local.");
-  console.error("  Vercel › Settings › Environment Variables › CRON_SECRET = ta sama wartość, potem Deployments › Redeploy.");
+  console.error("✗ Aplikacja online odrzuca sekret. Jeśli w Vercelu jest zmienna CRON_SECRET, usuń ją albo ustaw tę samą wartość co w .env.local,");
+  console.error("  a potem Deployments › Redeploy. Bez tej zmiennej aplikacja sprawdza sekret w Supabase Vault.");
   process.exit(1);
 }
 const wynik = await odp.json().catch(() => null);

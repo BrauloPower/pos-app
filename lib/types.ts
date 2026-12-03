@@ -37,6 +37,7 @@ export interface DaneFirmy {
   bank_account: string;
   terms_url: string;
   privacy_url: string;
+  intervals_coach_id?: string;
 }
 
 export type WidocznoscModulu = { trener: boolean; zawodnik: boolean };

@@ -16,7 +16,7 @@ export default async function KontoZawodnika() {
   const { data } = await supabase.from("current_consents").select("*").eq("user_id", ja.id);
   const zgody = new Map(((data ?? []) as AktualnaZgoda[]).map((z) => [z.type, z.granted]));
   const { data: ap } = await supabase.from("athlete_profiles").select("intervals_athlete_id, last_sync_at, sync_error").eq("athlete_id", ja.id).maybeSingle();
-  const trenerIntervals = process.env.INTERVALS_COACH_ID ?? null;
+  const trenerIntervals = process.env.INTERVALS_COACH_ID || ustawienia.company.intervals_coach_id || null;
 
   return (
     <>
