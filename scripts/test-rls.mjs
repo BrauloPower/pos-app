@@ -97,6 +97,34 @@ try {
   const scPo = await motoryczny.from("profiles").select("id").in("id", [ids.zawodnik1, ids.zawodnik2]);
   sprawdz(scPo.data?.length === 2, "po przypisaniu trener motoryczny widzi obu zawodników");
 
+  // --- Etap 2: treningi, wellness, alerty, obciążenie
+  const dzien = new Date().toISOString().slice(0, 10);
+  await admin.from("activities").insert([
+    { id: `rls-a1-${sufiks}`, athlete_id: ids.zawodnik1, start_local: `${dzien}T08:00:00`, day: dzien, training_load: 100, moving_time: 3600 },
+    { id: `rls-a2-${sufiks}`, athlete_id: ids.zawodnik2, start_local: `${dzien}T08:00:00`, day: dzien, training_load: 80, moving_time: 3000 },
+  ]);
+  await admin.from("wellness").insert({ athlete_id: ids.zawodnik1, day: dzien, hrv: 60 });
+  await admin.from("alerts").insert([
+    { athlete_id: ids.zawodnik1, rule_key: "rpe", day: dzien, title: "RPE", dedupe_key: `rls-rpe-${sufiks}` },
+    { athlete_id: ids.zawodnik1, rule_key: "hrv_dev", day: dzien, title: "HRV", dedupe_key: `rls-hrv-${sufiks}` },
+  ]);
+  const z1Akt = await zawodnik1.from("activities").select("id");
+  sprawdz(z1Akt.data?.length === 1, "zawodnik widzi tylko swoje treningi");
+  const scAkt = await motoryczny.from("activities").select("id");
+  sprawdz((scAkt.data ?? []).length === 0, "trener motoryczny nie widzi szczegółów treningów");
+  const scWell = await motoryczny.from("wellness").select("day");
+  sprawdz((scWell.data ?? []).length === 0, "trener motoryczny nie widzi wellness");
+  const scAl = await motoryczny.from("alerts").select("rule_key").eq("athlete_id", ids.zawodnik1);
+  sprawdz((scAl.data ?? []).length === 1 && scAl.data[0].rule_key === "rpe", "trener motoryczny widzi tylko alerty treningowe (bez HRV)");
+  const scObc = await motoryczny.rpc("load_by_day", { p_from: dzien, p_to: dzien });
+  sprawdz((scObc.data ?? []).length === 2, "trener motoryczny widzi obciążenie przypisanych zawodników");
+  const z1Obc = await zawodnik1.rpc("load_by_day", { p_from: dzien, p_to: dzien });
+  sprawdz((z1Obc.data ?? []).length === 1, "zawodnik widzi tylko swoje obciążenie");
+  const z1Reg = await zawodnik1.from("alert_rules").update({ threshold: 1 }).eq("key", "rpe").select("key");
+  sprawdz((z1Reg.data ?? []).length === 0, "zawodnik nie zmienia progów alertów");
+  const trWell = await trener.from("wellness").select("day").eq("athlete_id", ids.zawodnik1);
+  sprawdz((trWell.data ?? []).length === 1, "trener główny widzi wellness");
+
   // --- Anonim
   const anon = createClient(url, anonKey, { auth: { persistSession: false } });
   const anProfile = await anon.from("profiles").select("id");

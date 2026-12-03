@@ -79,6 +79,11 @@ export default async function Zawodnicy() {
                       <Status p={z} />
                     </td>
                     <td className="px-2 py-[11px] text-right">
+                      {z.onboarded_at ? (
+                        <Link href={`/trener/raport/${z.id}`} className="text-sm font-semibold">
+                          Raport
+                        </Link>
+                      ) : null}
                       {z.is_active && !z.onboarded_at ? (
                         <form action={wyslijPonownie}>
                           <input type="hidden" name="user_id" value={z.id} />

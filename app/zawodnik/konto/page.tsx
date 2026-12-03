@@ -15,6 +15,8 @@ export default async function KontoZawodnika() {
   const supabase = await createClient();
   const { data } = await supabase.from("current_consents").select("*").eq("user_id", ja.id);
   const zgody = new Map(((data ?? []) as AktualnaZgoda[]).map((z) => [z.type, z.granted]));
+  const { data: ap } = await supabase.from("athlete_profiles").select("intervals_athlete_id, last_sync_at, sync_error").eq("athlete_id", ja.id).maybeSingle();
+  const trenerIntervals = process.env.INTERVALS_COACH_ID ?? null;
 
   return (
     <>
@@ -26,6 +28,44 @@ export default async function KontoZawodnika() {
           <p className="m-0 text-sm text-szary">Twój pakiet, płatności i faktury pojawią się tutaj (Etap 5).</p>
         </section>
       )}
+
+      <section id="intervals" className="karta flex scroll-mt-6 flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="naglowek text-lg">intervals.icu</h2>
+          <span className={`znaczek ${ap?.intervals_athlete_id ? "bg-[#E4F4EA] text-ok" : "bg-ostrzezenie-tlo text-ostrzezenie"}`}>
+            {ap?.intervals_athlete_id ? "połączono" : "nie połączono"}
+          </span>
+        </div>
+        {ap?.intervals_athlete_id ? (
+          <p className="m-0 text-sm text-szary">
+            Twoje treningi i wellness trafiają do trenera automatycznie.
+            {ap.last_sync_at ? ` Ostatnia synchronizacja: ${new Date(ap.last_sync_at).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "short", timeStyle: "short" })}.` : ""}
+          </p>
+        ) : (
+          <ol className="m-0 flex flex-col gap-2 pl-5 text-sm">
+            <li>
+              Załóż darmowe konto na{" "}
+              <a href="https://intervals.icu" target="_blank" rel="noreferrer" className="font-semibold">
+                intervals.icu
+              </a>{" "}
+              i połącz je z zegarkiem lub licznikiem (Garmin, Wahoo, Coros, Suunto…) w Settings › Connections. Nie łącz przez Stravę –
+              treningów ze Stravy trener nie zobaczy.
+            </li>
+            <li>
+              Wejdź w Settings › Coach / Followers i dodaj trenera
+              {trenerIntervals ? (
+                <>
+                  {" "}
+                  o identyfikatorze <strong className="font-mono">{trenerIntervals}</strong>
+                </>
+              ) : null}{" "}
+              jako <strong>Coach</strong>.
+            </li>
+            <li>Gdy trener potwierdzi połączenie, status tutaj zmieni się na „połączono”.</li>
+          </ol>
+        )}
+        {ap?.sync_error ? <p className="m-0 text-xs font-semibold text-ostrzezenie">{ap.sync_error}</p> : null}
+      </section>
 
       <section className="karta flex flex-col gap-3">
         <h2 className="naglowek text-lg">Moje dane</h2>

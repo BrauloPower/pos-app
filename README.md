@@ -14,6 +14,37 @@ Next.js (App Router, TypeScript, PWA) + Supabase (region UE). Zasady projektu: `
 
 Pozostałe ekrany są zaślepkami z numerem etapu, w którym powstaną.
 
+## Etap 2 – intervals.icu, raporty, alerty (gotowe)
+
+- połączenie kluczem API trenera, parowanie zawodników (po e-mailu lub nazwisku), instrukcja dla zawodnika w Konto,
+- synchronizacja: plan (kalendarz intervals.icu), treningi, wellness; pierwsze pobranie 8 tygodni, potem 3 dni wstecz,
+- realizacja treningu = % czasu w zakresach planu; realizacja interwałów; plan vs wykonanie,
+- alerty według progów (Ustawienia › Progi alertów) – alerty z wellness nigdy nie trafiają do trenera motorycznego,
+- pulpit: tabela zespołu, Sygnały (z zamykaniem), obciążenie zespołu; raport trenera (trening / tydzień); raport i plan zawodnika,
+- trener motoryczny: obciążenie poprzedniego tygodnia i zaplanowane, alerty treningowe – bez wellness i szczegółów,
+- zawodnik bez zgody na dane zdrowotne nie jest synchronizowany.
+
+### Zmienne w `.env.local` (Etap 2)
+
+| Zmienna | Skąd |
+| --- | --- |
+| `INTERVALS_API_KEY` | intervals.icu › Settings › Developer Settings |
+| `INTERVALS_COACH_ID` | to samo miejsce (np. `i281398`) |
+| `CRON_SECRET` | losowy ciąg – zabezpiecza `/api/cron/sync` |
+| `INTERVALS_WEBHOOK_SECRET` | losowy ciąg – wpisany też w intervals.icu, jeśli kiedyś zarejestrujemy aplikację z webhookami |
+
+### Jak przetestować Etap 2
+
+1. `npm run test:rls` – na końcu `WSZYSTKO OK` (sprawdza też treningi, wellness, alerty i obciążenie).
+2. `npm run dev` → **Ustawienia › intervals.icu › Wczytaj zawodników** – zobaczysz listę osób, które przyjęły Cię jako trenera. Sprawdź dopasowanie i **Zapisz powiązania**.
+3. **Synchronizuj teraz** – pierwsze pobranie trwa do kilku minut (8 tygodni danych).
+4. **Pulpit**: tabela zespołu, Sygnały, obciążenie. Kliknij zawodnika → raport: przełącz *Pojedynczy trening* / *Tydzień*.
+5. **Progi alertów**: zmień próg, zsynchronizuj ponownie – nowe alerty liczą się według nowych progów.
+6. Jako zawodnik (okno prywatne): Start, Raport, Plan, Konto › intervals.icu.
+7. Jako trener motoryczny: tylko obciążenie i alerty treningowe przypisanych zawodników.
+
+Synchronizacja automatyczna co 30 minut działa po wdrożeniu (harmonogram w Supabase wywołuje `/api/cron/sync`).
+
 ---
 
 ## Uruchomienie – krok po kroku (jednorazowo)

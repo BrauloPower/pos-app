@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLICZNE = ["/login", "/auth", "/offline.html"];
+const PUBLICZNE = ["/login", "/auth", "/offline.html", "/api/cron", "/api/intervals/webhook"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });

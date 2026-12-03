@@ -1,4 +1,8 @@
-import { requireOnboarded } from "@/lib/auth";
+import Link from "next/link";
+import { requireOnboarded, imieNazwisko } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { intervalsSkonfigurowane } from "@/lib/intervals/client";
+import { KartaIntervals } from "./KartaIntervals";
 import { getAppSettings } from "@/lib/settings";
 import { MODULY } from "@/lib/moduly";
 import { Logo } from "@/components/Logo";
@@ -25,6 +29,30 @@ const POLA: { k: keyof DaneFirmy; l: string; typ?: string; podp?: string }[] = [
 export default async function Ustawienia() {
   const ja = await requireOnboarded("head_coach");
   const { company, modules } = await getAppSettings();
+  const supabase = await createClient();
+  const [{ data: zaw }, { data: ostatni }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id, first_name, last_name, email, athlete_profiles(intervals_athlete_id, intervals_name, last_sync_at, sync_error)")
+      .eq("role", "athlete")
+      .eq("is_active", true)
+      .order("last_name"),
+    supabase.from("sync_log").select("finished_at").not("finished_at", "is", null).order("id", { ascending: false }).limit(1),
+  ]);
+  type Ap = { intervals_athlete_id: string | null; intervals_name: string | null; last_sync_at: string | null; sync_error: string | null };
+  const zawodnicyIntervals = (zaw ?? []).map((z) => {
+    const apRaw = (z as { athlete_profiles: Ap | Ap[] | null }).athlete_profiles;
+    const ap = Array.isArray(apRaw) ? apRaw[0] : apRaw;
+    return {
+      id: z.id as string,
+      nazwa: imieNazwisko(z as { first_name: string | null; last_name: string | null; email: string }),
+      email: z.email as string,
+      iid: ap?.intervals_athlete_id ?? null,
+      iname: ap?.intervals_name ?? null,
+      ostatnio: ap?.last_sync_at ?? null,
+      blad: ap?.sync_error ?? null,
+    };
+  });
 
   return (
     <>
@@ -48,6 +76,24 @@ export default async function Ustawienia() {
             </label>
           </div>
         </FormularzAkcji>
+      </section>
+
+      <section className="karta flex flex-col gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="naglowek">intervals.icu</h2>
+          <Link href="/trener/ustawienia/alerty" className="text-sm font-semibold">
+            Progi alertów i wskaźniki w raportach →
+          </Link>
+        </div>
+        <p className="m-0 text-sm text-szary">
+          Zawodnik musi w intervals.icu przyjąć Cię jako trenera (instrukcję widzi w aplikacji, w zakładce Konto). Potem wczytaj
+          listę, sprawdź dopasowanie i zapisz. Dane odświeżają się automatycznie co 30 minut po wdrożeniu aplikacji.
+        </p>
+        <KartaIntervals
+          skonfigurowane={intervalsSkonfigurowane()}
+          zawodnicy={zawodnicyIntervals}
+          ostatniaSynchronizacja={(ostatni?.[0]?.finished_at as string | undefined) ?? null}
+        />
       </section>
 
       <section className="karta flex flex-col gap-4">
