@@ -367,8 +367,8 @@ export function KalendarzTrenera({
                   }}
                   className="cursor-grab rounded-md border border-ramka bg-white px-1.5 py-1 hover:border-glowny"
                 >
-                  <span className="block truncate text-[12px] font-bold">{b.name}</span>
-                  <span className="block font-mono text-[11px] text-szary">
+                  <span className="block truncate text-[13px] font-bold">{b.name}</span>
+                  <span className="block font-mono text-[12px] font-semibold text-szary">
                     {SKROT_SPORTU[b.sport] ?? b.sport} · {czas(b.duration_secs)}
                     {b.tss_est ? ` · ${liczbaPL(b.tss_est)} TSS` : ""}
                   </span>
@@ -537,10 +537,14 @@ function Tydzien({
                 ))}
                 {inn.map((x) => (
                   <div key={x.id} className="rounded border border-dashed border-ramka bg-white px-1 py-0.5">
-                    <span className="block truncate text-[12px] leading-tight font-bold">{x.name}</span>
-                    <span className="flex flex-wrap items-center gap-1 font-mono text-[11px] text-szary">
-                      {czas(x.czas)}
-                      {x.tss ? ` · ${liczbaPL(x.tss)}` : ""}
+                    <span className="block truncate text-[14px] leading-tight font-bold">{x.name}</span>
+                    <span className="flex flex-wrap items-center gap-1 font-mono text-[13px] text-szary">
+                      <b className="text-atrament">{czas(x.czas)}</b>
+                      {x.tss ? (
+                        <>
+                          · <b className="text-atrament">{liczbaPL(x.tss)}</b> TSS
+                        </>
+                      ) : null}
                       {x.rodzaj === "intervals" ? (
                         <span className="rounded bg-blekit px-1 font-sans font-bold text-glowny">z intervals.icu</span>
                       ) : (
@@ -594,12 +598,17 @@ function Karta({ e, otworz, kopiuj, wytnij, usun }: { e: ElementPlanu; otworz: (
       <span className="absolute top-0 bottom-0 left-0 w-1 rounded-l" style={{ background: kolorStatusu(e) }} />
       <button type="button" onClick={otworz} className="block w-full text-left">
         <span className="flex items-baseline gap-1">
-          <span className="font-mono text-[10px] font-bold text-szary">{SKROT_SPORTU[e.sport] ?? ""}</span>
-          <span className="truncate text-[12px] leading-tight font-bold text-atrament">{e.name}</span>
+          <span className="font-mono text-[11px] font-bold text-szary">{SKROT_SPORTU[e.sport] ?? ""}</span>
+          <span className="truncate text-[14px] leading-tight font-bold text-atrament">{e.name}</span>
         </span>
-        <span className="block font-mono text-[11px] text-szary">
-          {czas(e.duration_secs)}
-          {e.tss_est ? ` · ${liczbaPL(e.tss_est)} TSS` : ""}
+        <span className="block font-mono text-[13px] text-szary">
+          <b className="text-atrament">{czas(e.duration_secs)}</b>
+          {e.tss_est ? (
+            <>
+              {" · "}
+              <b className="text-atrament">{liczbaPL(e.tss_est)}</b> TSS
+            </>
+          ) : null}
           {w && typeof w === "object" && <b className="text-ok"> · {w.realizacja !== null ? procent(w.realizacja) : "✓"}</b>}
           {w === "pominięty" && <b className="text-[#E04848]"> · pominięty</b>}
           {!w && e.wysylka === "zmieniony" && <b className="text-ostrzezenie"> · zmieniony</b>}
