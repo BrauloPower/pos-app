@@ -111,6 +111,8 @@ export function KartaIntervals({
                         <span className="font-semibold text-ok">
                           połączono{z.ostatnio ? ` · ${new Date(z.ostatnio).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "short", timeStyle: "short" })}` : ""}
                         </span>
+                      ) : parowanie.propozycje?.[z.id] ? (
+                        <span className="font-semibold text-ostrzezenie">znaleziony po imieniu i nazwisku – sprawdź i kliknij „Zapisz powiązania”</span>
                       ) : (
                         <span className="text-szary">czeka na zaproszenie w intervals.icu</span>
                       )}
