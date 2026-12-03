@@ -60,7 +60,7 @@ export async function zapros(_: StanZaproszen, fd: FormData): Promise<StanZapros
       continue;
     }
 
-    const { error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: `${adres}/auth/confirm` });
+    const { error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: `${adres}/auth/dolacz` });
     if (error) {
       await supabase.from("invitations").update({ status: "revoked" }).eq("id", zaproszenie.id);
       wyniki.push({ email, ok: false, info: "nie udało się wysłać e-maila" });
@@ -88,7 +88,7 @@ export async function wyslijPonownie(fd: FormData): Promise<void> {
   });
   await anon.auth.signInWithOtp({
     email: p.email,
-    options: { shouldCreateUser: false, emailRedirectTo: `${await adresAplikacji()}/auth/confirm` },
+    options: { shouldCreateUser: false, emailRedirectTo: `${await adresAplikacji()}/auth/dolacz` },
   });
 }
 

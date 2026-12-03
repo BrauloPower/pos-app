@@ -31,7 +31,7 @@ if (bladZaproszenia) {
   process.exit(1);
 }
 
-const { error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: `${site}/auth/confirm` });
+const { error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: `${site}/auth/dolacz` });
 if (error) {
   await admin.from("invitations").update({ status: "revoked" }).eq("email", email).eq("status", "pending");
   console.error("Nie udało się wysłać zaproszenia:", error.message);

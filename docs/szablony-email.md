@@ -1,6 +1,9 @@
 # Szablony e-maili Supabase (Authentication › Emails › Templates)
 
+Do użycia po podłączeniu własnego SMTP (Supabase bez SMTP nie pozwala edytować szablonów).
 Nazwę firmy wpisz ręcznie – szablony e-maili są ustawieniem Supabase, nie aplikacji.
+
+Uwaga: w szablonie zaproszenia link prowadzi do `/auth/confirm` (token_hash). Bez własnych szablonów zaproszenia trafiają na `/auth/dolacz` – oba warianty działają.
 
 ## Invite user
 

@@ -25,18 +25,10 @@ Pozostałe ekrany są zaślepkami z numerem etapu, w którym powstaną.
 3. **Authentication › URL Configuration**:
    - Site URL: `http://localhost:3000` (później Twoja domena),
    - Redirect URLs: dodaj `http://localhost:3000/**`.
-4. **Authentication › Emails › Templates** – w trzech szablonach podmień link na:
-
-   | Szablon | Link w treści |
-   | --- | --- |
-   | Invite user | `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite` |
-   | Magic Link | `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` |
-   | Reset Password | `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery` |
-
-   Gotowe polskie treści są w `docs/szablony-email.md`.
+4. **E-maile:** aplikacja działa z domyślnymi (angielskimi) szablonami Supabase. Polskie szablony z `docs/szablony-email.md` można ustawić dopiero po podłączeniu własnego serwera e-mail (Authentication › Emails › SMTP Settings) – Supabase blokuje edycję szablonów bez SMTP.
 5. **Project Settings › API**: skopiuj URL, `anon` key i `service_role` key.
 
-> Wbudowany serwer e-mail Supabase wysyła tylko kilka e-maili na godzinę. Na testy wystarczy, przed zaproszeniem całej grupy podłącz własny SMTP (Authentication › Emails › SMTP Settings).
+> Wbudowany serwer e-mail Supabase wysyła tylko kilka e-maili na godzinę i pisze po angielsku. Na testy wystarczy; przed zaproszeniem całej grupy podłącz własny SMTP (np. Resend lub skrzynkę firmową) i ustaw polskie szablony.
 
 ### 2. Projekt na komputerze
 
