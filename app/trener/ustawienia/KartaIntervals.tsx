@@ -62,6 +62,7 @@ export function KartaIntervals({
       {sync.blad && <Komunikat rodzaj="blad">{sync.blad}</Komunikat>}
       {sync.wynik && (
         <Komunikat rodzaj={sync.wynik.bledy.length ? "blad" : "ok"}>
+          {sync.wynik.polaczeni ? `Automatycznie połączeni (ten sam e-mail): ${sync.wynik.polaczeni}. ` : ""}
           Zawodnicy: {sync.wynik.zawodnicy}, treningi: {sync.wynik.aktywnosci}, przeanalizowane: {sync.wynik.przeanalizowane}, nowe alerty:{" "}
           {sync.wynik.alerty}, zapytania do API: {sync.wynik.zapytania}
           {sync.wynik.bledy.length ? ` · błędy: ${sync.wynik.bledy.join("; ")}` : ""}

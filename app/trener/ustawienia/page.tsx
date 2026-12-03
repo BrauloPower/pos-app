@@ -86,8 +86,9 @@ export default async function Ustawienia() {
           </Link>
         </div>
         <p className="m-0 text-sm text-szary">
-          Zawodnik musi w intervals.icu przyjąć Cię jako trenera (instrukcję widzi w aplikacji, w zakładce Konto). Potem wczytaj
-          listę, sprawdź dopasowanie i zapisz. Dane odświeżają się automatycznie co 30 minut po wdrożeniu aplikacji.
+          Zawodnik musi w intervals.icu przyjąć Cię jako trenera (instrukcję widzi w aplikacji, w zakładce Konto). Jeśli jego e-mail
+          w intervals.icu jest taki sam jak w zaproszeniu, aplikacja połączy go sama przy najbliższej synchronizacji. Pozostałych
+          połączysz ręcznie: wczytaj listę, sprawdź dopasowanie i zapisz. Dane odświeżają się automatycznie co 30 minut po wdrożeniu aplikacji.
         </p>
         <KartaIntervals
           skonfigurowane={intervalsSkonfigurowane()}

@@ -10,6 +10,7 @@ import { sprawdzAlerty } from "./alerty";
 type Json = Record<string, unknown>;
 
 export interface WynikSynchronizacji {
+  polaczeni: number;
   zawodnicy: number;
   aktywnosci: number;
   przeanalizowane: number;
@@ -146,11 +147,64 @@ export async function synchronizujZawodnika(
   return { aktywnosci: akt.length, przeanalizowane, alerty };
 }
 
+/**
+ * Automatyczne powiązanie: zawodnik w aplikacji bez konta intervals.icu, którego e-mail
+ * jest identyczny z e-mailem dokładnie jednego konta z listy trenera – łączymy bez pytania.
+ * Dopasowania po imieniu i nazwisku zatwierdza trener ręcznie (Ustawienia › intervals.icu).
+ */
+export async function polaczAutomatycznie(admin: SupabaseClient, klient: IntervalsClient): Promise<number> {
+  const { data: niepolaczeni } = await admin
+    .from("athlete_profiles")
+    .select("athlete_id, profiles!inner(email, is_active)")
+    .is("intervals_athlete_id", null)
+    .eq("profiles.is_active", true);
+  if (!niepolaczeni?.length) return 0;
+
+  const { data: polaczeni } = await admin.from("athlete_profiles").select("intervals_athlete_id").not("intervals_athlete_id", "is", null);
+  const zajete = new Set((polaczeni ?? []).map((p) => p.intervals_athlete_id as string));
+
+  const kandydaci = (await klient.zawodnicy()).filter((z) => !zajete.has(z.id));
+  const poEmailu = new Map<string, { id: string; name: string }[]>();
+  for (const z of kandydaci) {
+    try {
+      const p = await klient.profil(z.id);
+      const email = typeof p.email === "string" ? p.email.trim().toLowerCase() : "";
+      if (email) poEmailu.set(email, [...(poEmailu.get(email) ?? []), z]);
+    } catch {
+      // brak dostępu do profilu – zostaje ręczne powiązanie
+    }
+  }
+
+  let ile = 0;
+  for (const n of niepolaczeni) {
+    const prof = (Array.isArray(n.profiles) ? n.profiles[0] : n.profiles) as { email: string } | null;
+    const traf = prof ? poEmailu.get(prof.email.toLowerCase()) : undefined;
+    if (traf?.length !== 1) continue; // brak albo niejednoznaczne – decyduje trener
+    const { error } = await admin
+      .from("athlete_profiles")
+      .update({ intervals_athlete_id: traf[0].id, intervals_name: traf[0].name, intervals_linked_at: new Date().toISOString() })
+      .eq("athlete_id", n.athlete_id)
+      .is("intervals_athlete_id", null);
+    if (!error) ile++;
+  }
+  return ile;
+}
+
 /** Synchronizacja wszystkich (lub jednego) powiązanych zawodników. */
 export async function synchronizuj(opcje: { wyzwalacz: "manual" | "cron" | "webhook"; dni?: number; athleteId?: string; intervalsId?: string }): Promise<WynikSynchronizacji> {
   const admin = createAdminClient();
   const klient = klientIntervals();
   const { data: log } = await admin.from("sync_log").insert({ trigger: opcje.wyzwalacz }).select("id").single();
+
+  let polaczeni = 0;
+  const bledyPolaczenia: string[] = [];
+  if (!opcje.athleteId && !opcje.intervalsId) {
+    try {
+      polaczeni = await polaczAutomatycznie(admin, klient);
+    } catch (e) {
+      bledyPolaczenia.push(`automatyczne łączenie: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
 
   let q = admin
     .from("athlete_profiles")
@@ -161,7 +215,7 @@ export async function synchronizuj(opcje: { wyzwalacz: "manual" | "cron" | "webh
   if (opcje.intervalsId) q = q.eq("intervals_athlete_id", opcje.intervalsId);
   const { data: zawodnicy } = await q;
 
-  const wynik: WynikSynchronizacji = { zawodnicy: 0, aktywnosci: 0, przeanalizowane: 0, alerty: 0, zapytania: 0, bledy: [] };
+  const wynik: WynikSynchronizacji = { polaczeni, zawodnicy: 0, aktywnosci: 0, przeanalizowane: 0, alerty: 0, zapytania: 0, bledy: bledyPolaczenia };
   for (const z of zawodnicy ?? []) {
     // pierwsze pobranie: 8 tygodni wstecz
     const dni = opcje.dni ?? (z.last_sync_at ? 3 : 56);
