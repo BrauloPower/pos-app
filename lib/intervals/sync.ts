@@ -51,6 +51,17 @@ export async function analizujAktywnosc(
   }
   const interwaly = mapujInterwaly(szczegoly);
 
+  // Szczegóły treningu mają więcej pól niż lista (decoupling, EF, HRRc…) – uzupełniamy braki.
+  const pelne = mapujAktywnosc(szczegoly, akt.athlete_id as string);
+  const uzupelnienia: Record<string, unknown> = {};
+  if (pelne) {
+    for (const [k, v] of Object.entries(pelne)) {
+      if (v !== null && v !== undefined && !["id", "athlete_id", "start_local", "day"].includes(k)) uzupelnienia[k] = v;
+    }
+  }
+  const moce = (przebiegi.watts ?? []).filter((w) => Number.isFinite(w));
+  if (uzupelnienia.max_watts === undefined && moce.length) uzupelnienia.max_watts = Math.max(...moce);
+
   // Plan: sparowany w intervals.icu albo ten sam dzień i sport
   type PlanRow = { id: string; workout_doc: Json | null; sport?: string | null };
   let plan: PlanRow | null = null;
@@ -74,6 +85,7 @@ export async function analizujAktywnosc(
   await admin
     .from("activities")
     .update({
+      ...uzupelnienia,
       intervals: interwaly,
       plan_id: plan?.id ?? null,
       realization_pct: wynik?.realizacja_pct ?? null,

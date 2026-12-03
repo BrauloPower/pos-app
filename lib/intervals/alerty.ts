@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dodajDni, dzisiaj } from "@/lib/daty";
+import { SKALA_WELLNESS } from "@/lib/format-sport";
 
 // Sprawdza progi alertów dla zawodnika i zapisuje nowe alerty.
 // Każdy alert ma dedupe_key – raz zamknięty przez trenera nie wraca.
@@ -206,9 +207,13 @@ export async function sprawdzAlerty(admin: SupabaseClient, athleteId: string): P
     const pSub = prog("wellness_subjective");
     if (pSub !== undefined && pSub !== null) {
       const zle: string[] = [];
-      if ((num("sleep_quality") ?? 0) >= pSub) zle.push("słaba jakość snu");
-      if ((num("fatigue") ?? 0) >= pSub) zle.push("duże zmęczenie");
-      if ((num("soreness") ?? 0) >= pSub) zle.push("duża bolesność mięśni");
+      const opis = (k: string, nazwa: string) => {
+        const v = num(k);
+        if (v !== null && v >= pSub) zle.push(`${nazwa}: ${SKALA_WELLNESS[k]?.[v] ?? v}`);
+      };
+      opis("sleep_quality", "jakość snu");
+      opis("fatigue", "zmęczenie");
+      opis("soreness", "bolesność mięśni");
       if (zle.length) {
         alerty.push({
           athlete_id: athleteId,
