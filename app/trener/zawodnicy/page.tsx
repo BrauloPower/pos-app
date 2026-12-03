@@ -119,7 +119,14 @@ export default async function Zawodnicy() {
                   <Link href={`/trener/zawodnicy/${m.id}`} className="font-bold text-atrament no-underline">
                     {imieNazwisko(m)} <span className="text-xs font-normal text-szary">{m.email}</span>
                   </Link>
-                  <Status p={m} />
+                  <span className="flex items-center gap-3">
+                    {m.is_active && !m.onboarded_at ? (
+                      <button type="submit" formAction={wyslijPonownie} name="user_id" value={m.id} className="text-sm font-semibold text-glowny">
+                        Wyślij link ponownie
+                      </button>
+                    ) : null}
+                    <Status p={m} />
+                  </span>
                 </div>
                 {zawodnicy.length === 0 ? (
                   <p className="m-0 text-sm text-szary">Brak zawodników do przypisania.</p>
