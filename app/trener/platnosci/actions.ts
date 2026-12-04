@@ -44,29 +44,67 @@ export async function zapiszPozycje(_: Stan, fd: FormData): Promise<Stan> {
   return error ? { blad: "Nie udało się zapisać." } : { ok: id ? "Zapisano." : "Dodano do oferty." };
 }
 
-/* --------------------------- Plan rozliczeń --------------------------- */
+/* ------------------- Pakiety i usługi zawodnika ------------------- */
 
-export async function zapiszPlan(_: Stan, fd: FormData): Promise<Stan> {
+/** Pakiet miesięczny zawodnika (może mieć kilka). Opłaty naliczają się od razu za miesiące do bieżącego. */
+export async function zapiszPakietZawodnika(_: Stan, fd: FormData): Promise<Stan> {
   await requireRole("head_coach");
-  const athleteId = String(fd.get("athlete_id"));
+  const id = String(fd.get("id") ?? "");
   const od = String(fd.get("start_month") ?? "");
   const doM = String(fd.get("end_month") ?? "");
   const cena = String(fd.get("monthly_price") ?? "").trim();
+  const athleteId = String(fd.get("athlete_id") ?? "");
   const wiersz = {
-    athlete_id: athleteId,
-    package_id: String(fd.get("package_id") ?? "") || null,
+    item_id: String(fd.get("item_id") ?? ""),
     monthly_price: cena ? kwota(cena) : null,
-    start_month: MIESIAC.test(od) ? `${od}-01` : null,
+    start_month: MIESIAC.test(od) ? `${od}-01` : "",
     end_month: MIESIAC.test(doM) ? `${doM}-01` : null,
+    note: String(fd.get("note") ?? "").trim().slice(0, 300) || null,
     updated_at: new Date().toISOString(),
   };
-  if (wiersz.end_month && wiersz.start_month && wiersz.end_month < wiersz.start_month) return { blad: "Miesiąc końcowy jest przed początkowym." };
+  if (!wiersz.item_id || !wiersz.start_month) return { blad: "Wybierz pakiet i miesiąc rozpoczęcia." };
+  if (wiersz.end_month && wiersz.end_month < wiersz.start_month) return { blad: "Miesiąc końcowy jest przed początkowym." };
   const supabase = await createClient();
-  const { error } = await supabase.from("athlete_billing").upsert(wiersz, { onConflict: "athlete_id" });
-  if (error) return { blad: "Nie udało się zapisać planu." };
-  const ile = wiersz.package_id && wiersz.start_month ? await naliczAbonamenty(createAdminClient(), athleteId) : 0;
+  const { error } = id
+    ? await supabase.from("athlete_subscriptions").update(wiersz).eq("id", id)
+    : await supabase.from("athlete_subscriptions").insert({ ...wiersz, athlete_id: athleteId });
+  if (error) return { blad: "Nie udało się zapisać pakietu." };
+  const ile = await naliczAbonamenty(createAdminClient(), athleteId);
   odswiez();
   return { ok: ile ? `Zapisano. Naliczono opłaty: ${ile}.` : "Zapisano." };
+}
+
+export async function usunPakietZawodnika(id: string): Promise<Stan> {
+  await requireRole("head_coach");
+  const supabase = await createClient();
+  const { error } = await supabase.from("athlete_subscriptions").delete().eq("id", id);
+  odswiez();
+  return error ? { blad: "Nie udało się usunąć." } : { ok: "Usunięto pakiet (naliczone opłaty zostały)." };
+}
+
+/** Usługa / dodatek dla zawodnika – jednorazowa należność z pozycji oferty. */
+export async function dodajUsluge(_: Stan, fd: FormData): Promise<Stan> {
+  const ja = await requireRole("head_coach");
+  const athleteId = String(fd.get("athlete_id") ?? "");
+  const supabase = await createClient();
+  const { data: poz } = await supabase.from("offer_items").select("name, price").eq("id", String(fd.get("item_id") ?? "")).maybeSingle();
+  if (!poz) return { blad: "Wybierz usługę z oferty." };
+  const cena = String(fd.get("price") ?? "").trim() ? kwota(fd.get("price")) : Number(poz.price);
+  const termin = String(fd.get("due_date") ?? "");
+  if (!(cena > 0)) return { blad: "Podaj kwotę większą od zera." };
+  const opis = String(fd.get("title") ?? "").trim();
+  const { error } = await supabase.from("charges").insert({
+    athlete_id: athleteId,
+    kind: "zamowienie",
+    title: (opis || poz.name) as string,
+    amount: cena,
+    due_date: DZIEN.test(termin) ? termin : new Date().toISOString().slice(0, 10),
+    created_by: ja.id,
+  });
+  if (error) return { blad: "Nie udało się dodać usługi." };
+  after(() => powiadom([athleteId], "komunikaty", { title: "Nowa płatność", body: `${opis || poz.name} – ${kwotaPL(cena)}`, url: "/zawodnik/pakiet", tag: "platnosc" }));
+  odswiez();
+  return { ok: "Dodano usługę." };
 }
 
 /* ------------------------------ Należności ------------------------------ */
@@ -169,21 +207,19 @@ export async function decyzja(_: Stan, fd: FormData): Promise<Stan> {
         if (error) return { blad: "Nie udało się utworzyć płatności." };
       }
     } else if (o.item_id) {
-      // zmiana pakietu od wskazanego miesiąca (domyślnie następny)
-      const od = String(fd.get("od_miesiaca") ?? "");
-      const { data: plan } = await supabase.from("athlete_billing").select("start_month").eq("athlete_id", o.athlete_id).maybeSingle();
+      // zmiana pakietu: nowy pakiet od następnego miesiąca; dotychczasowe kończą się w bieżącym
       const dzis = new Date().toISOString().slice(0, 10);
-      const nastepny = pierwszyDzien(new Date(Date.UTC(Number(dzis.slice(0, 4)), Number(dzis.slice(5, 7)), 1)).toISOString().slice(0, 10));
-      await supabase.from("athlete_billing").upsert(
-        {
-          athlete_id: o.athlete_id,
-          package_id: o.item_id,
-          monthly_price: null,
-          start_month: plan?.start_month ?? (MIESIAC.test(od) ? `${od}-01` : nastepny),
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "athlete_id" }
-      );
+      const biezacy = pierwszyDzien(dzis);
+      const nastepny = new Date(Date.UTC(Number(dzis.slice(0, 4)), Number(dzis.slice(5, 7)), 1)).toISOString().slice(0, 10);
+      if (fd.get("zakoncz_stare") !== "nie") {
+        await supabase
+          .from("athlete_subscriptions")
+          .update({ end_month: biezacy, updated_at: new Date().toISOString() })
+          .eq("athlete_id", o.athlete_id)
+          .or(`end_month.is.null,end_month.gt.${biezacy}`)
+          .lte("start_month", biezacy);
+      }
+      await supabase.from("athlete_subscriptions").insert({ athlete_id: o.athlete_id, item_id: o.item_id, start_month: nastepny });
     }
   }
   await supabase

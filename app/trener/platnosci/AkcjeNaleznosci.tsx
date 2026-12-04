@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { anulujNaleznosc, cofnijWplate, faktura, rozlaczStripe } from "./actions";
+import { anulujNaleznosc, cofnijWplate, faktura, rozlaczStripe, usunPakietZawodnika } from "./actions";
 
 export function AkcjeNaleznosci({ id, status, faktura: maFakture, metoda }: { id: string; status: string; faktura: boolean; metoda: string | null }) {
   const [trwa, start] = useTransition();
@@ -42,6 +42,20 @@ export function RozlaczStripe() {
       onClick={() => confirm("Odłączyć Stripe? Zawodnicy nie będą mogli płacić online.") && start(async () => void (await rozlaczStripe()))}
     >
       odłącz Stripe
+    </button>
+  );
+}
+
+export function UsunPakiet({ id }: { id: string }) {
+  const [trwa, start] = useTransition();
+  return (
+    <button
+      type="button"
+      className="mt-1 text-[12px] font-bold text-ostrzezenie"
+      disabled={trwa}
+      onClick={() => confirm("Usunąć ten pakiet? Naliczone już opłaty zostaną (możesz je anulować w Należnościach).") && start(async () => void (await usunPakietZawodnika(id)))}
+    >
+      usuń pakiet
     </button>
   );
 }

@@ -19,8 +19,9 @@ export default async function Pakiet({ searchParams }: { searchParams: Promise<{
   const { oplacono } = await searchParams;
   const supabase = await createClient();
   const dzis = dzisiaj();
-  const [{ data: plan }, { data: otwarte }, { data: historia }, { data: pakiety }, { data: prosby }, online, zal] = await Promise.all([
-    supabase.from("athlete_billing").select("*, offer_items(name, description, price)").eq("athlete_id", ja.id).maybeSingle(),
+  const [{ data: plan }, { data: subs }, { data: otwarte }, { data: historia }, { data: pakiety }, { data: prosby }, online, zal] = await Promise.all([
+    supabase.from("athlete_billing").select("*").eq("athlete_id", ja.id).maybeSingle(),
+    supabase.from("athlete_subscriptions").select("id, item_id, monthly_price, start_month, end_month, offer_items(name, description, price)").eq("athlete_id", ja.id).order("start_month"),
     supabase.from("charges").select("id, title, amount, due_date").eq("athlete_id", ja.id).eq("status", "oczekuje").order("due_date"),
     supabase.from("charges").select("id, title, amount, paid_at, paid_method, invoice_url").eq("athlete_id", ja.id).eq("status", "oplacona").order("paid_at", { ascending: false }).limit(24),
     supabase.from("offer_items").select("id, name, price, description").eq("kind", "pakiet").order("sort"),
@@ -28,7 +29,8 @@ export default async function Pakiet({ searchParams }: { searchParams: Promise<{
     stripeSkonfigurowany(),
     zaleglosc(supabase, ja.id),
   ]);
-  const pakiet = plan?.offer_items as { name: string; description: string | null; price: number } | null;
+  const biezacy = `${dzis.slice(0, 7)}-01`;
+  const moje = (subs ?? []).filter((x) => !x.end_month || (x.end_month as string) >= biezacy);
   const faktura = (plan?.invoice ?? {}) as Record<string, string>;
 
   return (
@@ -45,20 +47,21 @@ export default async function Pakiet({ searchParams }: { searchParams: Promise<{
       )}
 
       <section className="karta flex flex-col gap-1">
-        <span className="etykieta">Twój pakiet</span>
-        {pakiet ? (
-          <>
-            <span className="text-lg font-extrabold">{pakiet.name}</span>
-            <span className="text-sm">
-              {kwotaPL(plan?.monthly_price ?? pakiet.price)} / miesiąc
-              {plan?.start_month ? ` · od ${nazwaMiesiaca(plan.start_month as string)}` : ""}
-              {plan?.end_month ? ` do ${nazwaMiesiaca(plan.end_month as string)}` : ""}
-            </span>
-            {pakiet.description && <p className="m-0 text-[13px] whitespace-pre-line text-szary">{pakiet.description}</p>}
-          </>
-        ) : (
-          <span className="text-sm text-szary">Trener nie przypisał jeszcze pakietu.</span>
-        )}
+        <span className="etykieta">{moje.length > 1 ? "Twoje pakiety" : "Twój pakiet"}</span>
+        {moje.length === 0 && <span className="text-sm text-szary">Trener nie przypisał jeszcze pakietu.</span>}
+        {moje.map((x) => {
+          const poz = x.offer_items as unknown as { name: string; description: string | null; price: number } | null;
+          return (
+            <div key={x.id as string} className="flex flex-col border-b border-linia py-1 last:border-0">
+              <span className="text-base font-extrabold">{poz?.name ?? "Pakiet"}</span>
+              <span className="text-sm">
+                {kwotaPL((x.monthly_price as number | null) ?? poz?.price)} / miesiąc · od {nazwaMiesiaca(x.start_month as string)}
+                {x.end_month ? ` do ${nazwaMiesiaca(x.end_month as string)}` : ""}
+              </span>
+              {poz?.description && <p className="m-0 text-[13px] whitespace-pre-line text-szary">{poz.description}</p>}
+            </div>
+          );
+        })}
         {plan?.auto_pay && plan.stripe_pm_label && (
           <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px]">
             <span className="znaczek bg-[#E4F4EA] text-ok">płatności automatyczne: {plan.stripe_pm_label as string}</span>
@@ -84,7 +87,7 @@ export default async function Pakiet({ searchParams }: { searchParams: Promise<{
               Wybierz pakiet…
             </option>
             {(pakiety ?? [])
-              .filter((p) => p.id !== plan?.package_id)
+              .filter((p) => !moje.some((m) => m.item_id === p.id))
               .map((p) => (
                 <option key={p.id as string} value={p.id as string}>
                   {p.name as string} – {kwotaPL(p.price as number)} / mies.

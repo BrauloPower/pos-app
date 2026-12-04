@@ -41,36 +41,36 @@ async function ustawienia(admin: SupabaseClient): Promise<UstawieniaPlatnosci> {
 }
 
 /**
- * Nalicza opłaty za pakiet: 1. dnia każdego miesiąca od miesiąca rozpoczęcia (do końcowego, jeśli wpisany),
- * nie dalej niż bieżący miesiąc. Miesiąc już naliczony (także anulowany przez trenera) nie wraca.
+ * Nalicza opłaty za pakiety: 1. dnia każdego miesiąca od miesiąca rozpoczęcia (do końcowego, jeśli wpisany),
+ * nie dalej niż bieżący miesiąc. Zawodnik może mieć kilka pakietów. Miesiąc już naliczony (także anulowany) nie wraca.
  */
 export async function naliczAbonamenty(admin: SupabaseClient = createAdminClient(), athleteId?: string): Promise<number> {
   let q = admin
-    .from("athlete_billing")
-    .select("athlete_id, monthly_price, start_month, end_month, offer_items(name, price), profiles!athlete_billing_athlete_id_fkey(is_active)")
-    .not("package_id", "is", null)
-    .not("start_month", "is", null);
+    .from("athlete_subscriptions")
+    .select("id, athlete_id, monthly_price, start_month, end_month, offer_items(name, price), profiles!athlete_subscriptions_athlete_id_fkey(is_active)");
   if (athleteId) q = q.eq("athlete_id", athleteId);
-  const { data: plany } = await q;
-  if (!plany?.length) return 0;
+  const { data: subs } = await q;
+  if (!subs?.length) return 0;
   const ust = await ustawienia(admin);
   const biezacy = pierwszyDzien(dzisiaj());
   let ile = 0;
+  const nowePerZawodnik = new Map<string, { tytuly: string[]; suma: number }>();
 
-  for (const p of plany) {
+  for (const p of subs) {
     const prof = (Array.isArray(p.profiles) ? p.profiles[0] : p.profiles) as { is_active?: boolean } | null;
     if (prof && prof.is_active === false) continue;
     const pakiet = (Array.isArray(p.offer_items) ? p.offer_items[0] : p.offer_items) as { name: string; price: number } | null;
     const kwota = Number(p.monthly_price ?? pakiet?.price ?? 0);
     if (!pakiet || !(kwota > 0)) continue;
     const koniec = p.end_month && (p.end_month as string) < biezacy ? (p.end_month as string) : biezacy;
-    const { data: istniejace } = await admin.from("charges").select("period_month").eq("athlete_id", p.athlete_id).eq("kind", "abonament");
+    const { data: istniejace } = await admin.from("charges").select("period_month").eq("subscription_id", p.id).eq("kind", "abonament");
     const sa = new Set((istniejace ?? []).map((x) => x.period_month as string));
     const nowe = [];
     for (let m = p.start_month as string; m <= koniec && nowe.length < 36; m = nastepnyMiesiac(m)) {
       if (sa.has(m)) continue;
       nowe.push({
         athlete_id: p.athlete_id,
+        subscription_id: p.id,
         kind: "abonament",
         period_month: m,
         title: `${pakiet.name} – ${nazwaMiesiaca(m)}`,
@@ -78,18 +78,17 @@ export async function naliczAbonamenty(admin: SupabaseClient = createAdminClient
         due_date: dodajDniData(m, Math.max(0, Math.min(28, ust.dni_na_zaplate ?? 0))),
       });
     }
-    if (nowe.length) {
-      const { data } = await admin.from("charges").insert(nowe).select("id");
-      ile += data?.length ?? 0;
-      if (data?.length) {
-        await powiadom([p.athlete_id as string], "komunikaty", {
-          title: "Nowa płatność",
-          body: `${nowe.map((n) => n.title).join(", ")} – ${kwotaPL(kwota * nowe.length)}`,
-          url: "/zawodnik/pakiet",
-          tag: "platnosc",
-        });
-      }
-    }
+    if (!nowe.length) continue;
+    const { data } = await admin.from("charges").insert(nowe).select("id");
+    if (!data?.length) continue;
+    ile += data.length;
+    const z = nowePerZawodnik.get(p.athlete_id as string) ?? { tytuly: [], suma: 0 };
+    z.tytuly.push(...nowe.map((n) => n.title));
+    z.suma += kwota * data.length;
+    nowePerZawodnik.set(p.athlete_id as string, z);
+  }
+  for (const [id, z] of nowePerZawodnik) {
+    await powiadom([id], "komunikaty", { title: "Nowa płatność", body: `${z.tytuly.join(", ")} – ${kwotaPL(z.suma)}`, url: "/zawodnik/pakiet", tag: "platnosc" });
   }
   return ile;
 }

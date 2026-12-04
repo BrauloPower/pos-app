@@ -6,14 +6,14 @@ import { dzisiaj } from "@/lib/daty";
 import { kwotaPL, nazwaMiesiaca } from "@/lib/platnosci";
 import { stripeSkonfigurowany, sekret } from "@/lib/stripe";
 import { FormularzAkcji } from "@/components/FormularzAkcji";
-import { decyzja, dodajNaleznosc, polaczStripe, wplataReczna, zapiszFakturowo, zapiszPlan, zapiszPozycje } from "./actions";
-import { AkcjeNaleznosci, RozlaczStripe } from "./AkcjeNaleznosci";
+import { decyzja, dodajNaleznosc, dodajUsluge, polaczStripe, wplataReczna, zapiszFakturowo, zapiszPakietZawodnika, zapiszPozycje } from "./actions";
+import { AkcjeNaleznosci, RozlaczStripe, UsunPakiet } from "./AkcjeNaleznosci";
 
 export const metadata = { title: "Płatności" };
 
 const ZAKLADKI = [
   ["naleznosci", "Należności"],
-  ["zawodnicy", "Pakiety zawodników"],
+  ["zawodnicy", "Pakiety i usługi zawodników"],
   ["prosby", "Prośby i zamówienia"],
   ["oferta", "Oferta"],
   ["ustawienia", "Stripe i faktury"],
@@ -35,7 +35,6 @@ export default async function Platnosci({ searchParams }: { searchParams: Promis
     supabase.from("orders").select("id").eq("status", "nowe"),
   ]);
   const nazwa = (id: string) => imieNazwisko(((zawodnicy ?? []).find((x) => x.id === id) ?? { first_name: null, last_name: null, email: "?" }) as never);
-  const pakiety = (oferta ?? []).filter((o) => o.kind === "pakiet");
 
   return (
     <>
@@ -52,7 +51,7 @@ export default async function Platnosci({ searchParams }: { searchParams: Promis
       {t === "naleznosci" && <Naleznosci s={s} z={z} dzis={dzis} poczMies={poczMies} zawodnicy={zawodnicy ?? []} nazwa={nazwa} />}
 
       {t === "zawodnicy" && (
-        <PlanyZawodnikow zawodnicy={zawodnicy ?? []} pakiety={pakiety} nazwa={nazwa} />
+        <PlanyZawodnikow zawodnicy={zawodnicy ?? []} oferta={oferta ?? []} nazwa={nazwa} />
       )}
 
       {t === "prosby" && <Prosby nazwa={nazwa} />}
@@ -297,69 +296,150 @@ async function Naleznosci({
 
 async function PlanyZawodnikow({
   zawodnicy,
-  pakiety,
+  oferta,
   nazwa,
 }: {
   zawodnicy: { id: string; first_name: string | null; last_name: string | null; email: string }[];
-  pakiety: Record<string, unknown>[];
+  oferta: Record<string, unknown>[];
   nazwa: (id: string) => string;
 }) {
   const supabase = await createClient();
-  const [{ data: plany }, { data: otwarte }] = await Promise.all([
-    supabase.from("athlete_billing").select("*"),
+  const [{ data: subs }, { data: plany }, { data: uslugi }, { data: otwarte }] = await Promise.all([
+    supabase.from("athlete_subscriptions").select("*, offer_items(name, price)").order("start_month"),
+    supabase.from("athlete_billing").select("athlete_id, auto_pay, stripe_pm_label, invoice"),
+    supabase.from("charges").select("id, athlete_id, title, amount, due_date, status").neq("kind", "abonament").order("due_date", { ascending: false }).limit(500),
     supabase.from("charges").select("athlete_id, amount, due_date").eq("status", "oczekuje"),
   ]);
   const dzis = dzisiaj();
+  const biezacy = `${dzis.slice(0, 7)}-01`;
+  const pakiety = oferta.filter((o) => o.kind === "pakiet");
+  const doUslug = oferta.filter((o) => o.kind !== "pakiet");
+  const OpcjePakietow = () => (
+    <>
+      <option value="">Pakiet…</option>
+      {pakiety.map((k) => (
+        <option key={k.id as string} value={k.id as string}>
+          {k.name as string} ({kwotaPL(k.price as number)}/mies.)
+        </option>
+      ))}
+    </>
+  );
+
   return (
     <>
       <p className="m-0 text-sm text-szary">
-        Wybierz pakiet i miesiące, za które naliczać opłatę. Opłata powstaje 1. dnia każdego miesiąca (od „Od miesiąca”, do „Do miesiąca” albo bez
-        końca). Cena pusta = cena pakietu.
+        Zawodnik może mieć kilka pakietów naraz. Opłata za każdy pakiet powstaje 1. dnia miesiąca – od „Od miesiąca” do „Do miesiąca” (puste = bez końca).
+        Usługi i dodatki to płatności jednorazowe.
       </p>
       <div className="grid gap-2 xl:grid-cols-2">
         {zawodnicy.map((zw) => {
-          const p = (plany ?? []).find((x) => x.athlete_id === zw.id);
-          const jego = (otwarte ?? []).filter((x) => x.athlete_id === zw.id);
-          const zal = jego.filter((x) => (x.due_date as string) < dzis);
+          const jego = (subs ?? []).filter((x) => x.athlete_id === zw.id);
+          const b = (plany ?? []).find((x) => x.athlete_id === zw.id);
+          const zal = (otwarte ?? []).filter((x) => x.athlete_id === zw.id && (x.due_date as string) < dzis);
+          const jegoUslugi = (uslugi ?? []).filter((x) => x.athlete_id === zw.id).slice(0, 8);
+          const faktura = (b?.invoice ?? {}) as Record<string, string>;
           return (
             <section key={zw.id} className="karta flex flex-col gap-2">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <Link href={`/trener/platnosci?t=naleznosci&s=wszystkie&z=${zw.id}`} className="font-extrabold">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-linia pb-1.5">
+                <Link href={`/trener/platnosci?t=naleznosci&s=wszystkie&z=${zw.id}`} className="text-base font-extrabold">
                   {nazwa(zw.id)}
                 </Link>
                 <span className="flex flex-wrap gap-1 text-[12px]">
                   {zal.length > 0 && (
                     <span className="znaczek bg-ostrzezenie-tlo text-ostrzezenie">zaległość {kwotaPL(zal.reduce((a, x) => a + Number(x.amount), 0))}</span>
                   )}
-                  {p?.auto_pay && p.stripe_pm_label && <span className="znaczek bg-[#E4F4EA] text-ok">automat: {p.stripe_pm_label as string}</span>}
-                  {p?.start_month && <span className="znaczek bg-blekit text-glowny">od {nazwaMiesiaca(p.start_month as string)}</span>}
+                  {b?.auto_pay && b.stripe_pm_label && <span className="znaczek bg-[#E4F4EA] text-ok">automat: {b.stripe_pm_label as string}</span>}
+                  {faktura.nip && <span className="znaczek bg-tlo text-szary">FV: {faktura.firma || "firma"} · NIP {faktura.nip}</span>}
                 </span>
               </div>
-              <FormularzAkcji akcja={zapiszPlan} przycisk="Zapisz i nalicz" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <input type="hidden" name="athlete_id" value={zw.id} />
-                <select name="package_id" className="pole col-span-2" defaultValue={(p?.package_id as string) ?? ""}>
-                  <option value="">— bez pakietu —</option>
-                  {pakiety.map((k) => (
-                    <option key={k.id as string} value={k.id as string}>
-                      {k.name as string} ({kwotaPL(k.price as number)})
-                    </option>
-                  ))}
-                </select>
-                <input name="monthly_price" className="pole col-span-2" inputMode="decimal" placeholder="cena indywidualna (zł)" defaultValue={(p?.monthly_price as number) ?? ""} />
-                <label className="col-span-2 flex flex-col gap-0.5">
-                  <span className="etykieta">Od miesiąca</span>
-                  <input name="start_month" type="month" className="pole" defaultValue={(p?.start_month as string)?.slice(0, 7) ?? ""} />
-                </label>
-                <label className="col-span-2 flex flex-col gap-0.5">
-                  <span className="etykieta">Do miesiąca (opcjonalnie)</span>
-                  <input name="end_month" type="month" className="pole" defaultValue={(p?.end_month as string)?.slice(0, 7) ?? ""} />
-                </label>
-              </FormularzAkcji>
-              {(p?.invoice as Record<string, string> | undefined)?.nip && (
-                <p className="m-0 text-[12px] text-szary">
-                  Faktura na: {(p!.invoice as Record<string, string>).firma} · NIP {(p!.invoice as Record<string, string>).nip}
-                </p>
-              )}
+
+              <span className="etykieta">Pakiety</span>
+              {jego.length === 0 && <p className="m-0 text-[13px] text-szary">Brak pakietów.</p>}
+              {jego.map((p) => {
+                const poz = p.offer_items as { name: string; price: number } | null;
+                const aktywny = (p.start_month as string) <= biezacy && (!p.end_month || (p.end_month as string) >= biezacy);
+                const przyszly = (p.start_month as string) > biezacy;
+                return (
+                  <details key={p.id as string} className={`rounded-md border px-2.5 py-1.5 ${aktywny ? "border-glowny bg-blekit/40" : "border-ramka"}`}>
+                    <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-2 text-sm">
+                      <b>{poz?.name ?? "pakiet usunięty z oferty"}</b>
+                      <span className="font-mono">{kwotaPL(p.monthly_price ?? poz?.price)}/mies.</span>
+                      <span className="text-[12px] text-szary">
+                        {nazwaMiesiaca(p.start_month as string)} – {p.end_month ? nazwaMiesiaca(p.end_month as string) : "bez końca"}
+                      </span>
+                      <span className={`znaczek ${aktywny ? "bg-[#E4F4EA] text-ok" : przyszly ? "bg-blekit text-glowny" : "bg-tlo text-szary"}`}>
+                        {aktywny ? "aktywny" : przyszly ? "od przyszłego mies." : "zakończony"}
+                      </span>
+                      <span className="ml-auto text-[12px] font-bold text-glowny">edytuj</span>
+                    </summary>
+                    {p.note && <p className="m-0 mt-1 text-[12px] text-szary">{p.note as string}</p>}
+                    <FormularzAkcji akcja={zapiszPakietZawodnika} przycisk="Zapisz" className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <input type="hidden" name="id" value={p.id as string} />
+                      <input type="hidden" name="athlete_id" value={zw.id} />
+                      <select name="item_id" className="pole col-span-2" defaultValue={p.item_id as string}>
+                        <OpcjePakietow />
+                      </select>
+                      <input name="monthly_price" className="pole col-span-2" inputMode="decimal" placeholder="cena indywidualna" defaultValue={(p.monthly_price as number) ?? ""} />
+                      <input name="start_month" type="month" className="pole col-span-2" defaultValue={(p.start_month as string).slice(0, 7)} aria-label="Od miesiąca" />
+                      <input name="end_month" type="month" className="pole col-span-2" defaultValue={(p.end_month as string | null)?.slice(0, 7) ?? ""} aria-label="Do miesiąca" />
+                      <input name="note" className="pole col-span-2 sm:col-span-4" placeholder="notatka (np. rabat rodzinny)" defaultValue={(p.note as string) ?? ""} />
+                    </FormularzAkcji>
+                    <UsunPakiet id={p.id as string} />
+                  </details>
+                );
+              })}
+              <details className="rounded-md border border-dashed border-ramka px-2.5 py-1.5">
+                <summary className="cursor-pointer text-sm font-bold text-glowny">+ dodaj pakiet</summary>
+                <FormularzAkcji akcja={zapiszPakietZawodnika} przycisk="Dodaj i nalicz" className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <input type="hidden" name="athlete_id" value={zw.id} />
+                  <select name="item_id" className="pole col-span-2" required defaultValue="">
+                    <OpcjePakietow />
+                  </select>
+                  <input name="monthly_price" className="pole col-span-2" inputMode="decimal" placeholder="cena indywidualna (opcjonalnie)" />
+                  <label className="col-span-2 flex flex-col gap-0.5">
+                    <span className="etykieta">Od miesiąca</span>
+                    <input name="start_month" type="month" className="pole" defaultValue={biezacy.slice(0, 7)} required />
+                  </label>
+                  <label className="col-span-2 flex flex-col gap-0.5">
+                    <span className="etykieta">Do miesiąca (opcjonalnie)</span>
+                    <input name="end_month" type="month" className="pole" />
+                  </label>
+                  <input name="note" className="pole col-span-2 sm:col-span-4" placeholder="notatka (opcjonalnie)" />
+                </FormularzAkcji>
+              </details>
+
+              <span className="etykieta mt-1">Usługi i dodatki</span>
+              {jegoUslugi.length === 0 && <p className="m-0 text-[13px] text-szary">Brak.</p>}
+              <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-[13px]">
+                {jegoUslugi.map((u) => (
+                  <li key={u.id as string} className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="flex-1">{u.title as string}</span>
+                    <b className="font-mono">{kwotaPL(u.amount as number)}</b>
+                    <span
+                      className={`znaczek ${u.status === "oplacona" ? "bg-[#E4F4EA] text-ok" : u.status === "anulowana" ? "bg-tlo text-szary" : (u.due_date as string) < dzis ? "bg-ostrzezenie-tlo text-ostrzezenie" : "bg-blekit text-glowny"}`}
+                    >
+                      {u.status === "oplacona" ? "opłacona" : u.status === "anulowana" ? "anulowana" : (u.due_date as string) < dzis ? "zaległa" : "do zapłaty"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <details className="rounded-md border border-dashed border-ramka px-2.5 py-1.5">
+                <summary className="cursor-pointer text-sm font-bold text-glowny">+ dodaj usługę / dodatek</summary>
+                <FormularzAkcji akcja={dodajUsluge} przycisk="Dodaj" className="mt-2 grid grid-cols-2 gap-2">
+                  <input type="hidden" name="athlete_id" value={zw.id} />
+                  <select name="item_id" className="pole col-span-2" required defaultValue="">
+                    <option value="">Usługa z oferty…</option>
+                    {doUslug.map((k) => (
+                      <option key={k.id as string} value={k.id as string}>
+                        {k.name as string} ({kwotaPL(k.price as number)})
+                      </option>
+                    ))}
+                  </select>
+                  <input name="title" className="pole col-span-2" placeholder="opis na płatności (opcjonalnie, np. termin wyjazdu)" />
+                  <input name="price" className="pole" inputMode="decimal" placeholder="kwota (puste = z oferty)" />
+                  <input name="due_date" type="date" className="pole" defaultValue={dzis} />
+                </FormularzAkcji>
+              </details>
             </section>
           );
         })}
