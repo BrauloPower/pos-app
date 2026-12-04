@@ -23,7 +23,7 @@ export interface WynikSynchronizacji {
 
 const DNI_ANALIZY = 14; // starsze treningi analizujemy dopiero przy otwarciu raportu
 
-async function zgody(admin: SupabaseClient, athleteId: string) {
+export async function zgody(admin: SupabaseClient, athleteId: string) {
   const { data } = await admin.from("current_consents").select("type, granted").eq("user_id", athleteId);
   const m = new Map((data ?? []).map((z) => [z.type as string, z.granted as boolean]));
   return { zdrowie: m.get("health_data") === true, cykl: m.get("cycle_phase") === true };

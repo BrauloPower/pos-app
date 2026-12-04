@@ -114,6 +114,31 @@ export class IntervalsClient {
     return wynik;
   }
 
+  /** Sama moc co 1 s od startu (przerwy w zapisie = 0). Pusta tablica, gdy plik nie ma mocy. */
+  async mocCoSekunde(activityId: string): Promise<number[]> {
+    const dane = await this.get<unknown>(`/activity/${encodeURIComponent(activityId)}/streams.json`, { types: "time,watts" });
+    let czas: number[] = [];
+    let moc: number[] = [];
+    if (Array.isArray(dane)) {
+      for (const s of dane as Json[]) {
+        if (s.type === "time" && Array.isArray(s.data)) czas = s.data as number[];
+        if (s.type === "watts" && Array.isArray(s.data)) moc = s.data as number[];
+      }
+    }
+    if (!moc.length) return [];
+    if (czas.length !== moc.length) czas = moc.map((_, i) => i);
+    const t0 = czas[0] ?? 0;
+    const n = Math.min(Math.round((czas[czas.length - 1] ?? 0) - t0) + 1, 20 * 3600);
+    if (n <= 0) return [];
+    const wynik = new Array<number>(n).fill(0);
+    for (let i = 0; i < moc.length; i++) {
+      const k = Math.round(czas[i] - t0);
+      const w = moc[i];
+      if (k >= 0 && k < n && typeof w === "number" && Number.isFinite(w)) wynik[k] = Math.max(0, Math.min(2500, Math.round(w)));
+    }
+    return wynik;
+  }
+
   wellness(id: string, oldest: string, newest: string) {
     return this.get<Json[]>(`/athlete/${encodeURIComponent(id)}/wellness`, { oldest, newest });
   }
