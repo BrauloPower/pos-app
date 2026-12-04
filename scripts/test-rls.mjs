@@ -234,6 +234,38 @@ try {
   sprawdz(!!z1Vapid.error, "klucze push są niedostępne dla użytkowników");
   await admin.from("chat_groups").delete().eq("id", grId);
 
+  // --- Etap 5: płatności
+  const pak = await trener.from("offer_items").insert({ kind: "pakiet", name: `RLS ${sufiks}`, price: 300 }).select("id").single();
+  sprawdz(!pak.error, "trener główny dodaje pakiet do oferty");
+  const z1Of = await zawodnik1.from("offer_items").select("id").eq("id", pak.data?.id);
+  sprawdz(z1Of.data?.length === 1, "zawodnik widzi aktywną ofertę");
+  const scOf = await motoryczny.from("offer_items").select("id");
+  sprawdz((scOf.data ?? []).length === 0, "trener motoryczny nie widzi oferty ani płatności");
+  const z1OfDod = await zawodnik1.from("offer_items").insert({ kind: "dodatek", name: "x", price: 1 });
+  sprawdz(!!z1OfDod.error, "zawodnik nie zmienia oferty");
+  const nal = await trener.from("charges").insert({ athlete_id: ids.zawodnik1, title: "Test", amount: 300, due_date: "2026-01-01" }).select("id").single();
+  sprawdz(!nal.error, "trener główny dodaje należność");
+  const z1Nal = await zawodnik1.from("charges").select("id");
+  const z2Nal = await zawodnik2.from("charges").select("id");
+  sprawdz(z1Nal.data?.length === 1 && (z2Nal.data ?? []).length === 0, "należność widzi tylko jej zawodnik");
+  const z1Opl = await zawodnik1.from("charges").update({ status: "oplacona" }).eq("id", nal.data?.id).select("id");
+  sprawdz((z1Opl.data ?? []).length === 0, "zawodnik nie oznaczy sam należności jako opłaconej");
+  const zal = await zawodnik1.rpc("zaleglosc", { p_athlete: ids.zawodnik1 });
+  sprawdz(Number(zal.data?.[0]?.kwota) === 300, "zawodnik widzi swoją zaległość");
+  const zalObcy = await zawodnik2.rpc("zaleglosc", { p_athlete: ids.zawodnik1 });
+  sprawdz(Number(zalObcy.data?.[0]?.kwota ?? 0) === 0, "zawodnik nie sprawdzi cudzej zaległości");
+  await trener.from("athlete_billing").upsert({ athlete_id: ids.zawodnik1, package_id: pak.data?.id, monthly_price: 250 });
+  await zawodnik1.from("athlete_billing").update({ monthly_price: 1, invoice: { nip: "1234567890" } }).eq("athlete_id", ids.zawodnik1);
+  const plan = await admin.from("athlete_billing").select("monthly_price, invoice").eq("athlete_id", ids.zawodnik1).single();
+  sprawdz(Number(plan.data?.monthly_price) === 250 && plan.data?.invoice?.nip === "1234567890", "zawodnik zmienia tylko dane do faktury, nie cenę");
+  const pros = await zawodnik1.from("orders").insert({ athlete_id: ids.zawodnik1, kind: "zamowienie", item_name: "x", status: "zaakceptowane" });
+  sprawdz(!!pros.error, "zawodnik nie zatwierdza sam swoich zamówień");
+  const sek = await zawodnik1.rpc("sekret_aplikacji", { p_nazwa: "stripe_secret_key" });
+  sprawdz(!!sek.error, "klucze Stripe są niedostępne dla użytkowników");
+  await admin.from("charges").delete().eq("athlete_id", ids.zawodnik1);
+  await admin.from("athlete_billing").delete().eq("athlete_id", ids.zawodnik1);
+  await admin.from("offer_items").delete().eq("id", pak.data?.id);
+
   // --- Anonim
   const anon = createClient(url, anonKey, { auth: { persistSession: false } });
   const anProfile = await anon.from("profiles").select("id");

@@ -83,6 +83,25 @@ Synchronizacja automatyczna co 30 minut działa po wdrożeniu (harmonogram w Sup
 5. Konto / Ustawienia → „Włącz powiadomienia na tym urządzeniu” → „Wyślij próbne”.
 6. `npm run test:rls` – testy dostępu z Etapu 4.
 
+## Etap 5 – Płatności (gotowe)
+
+- **Oferta** (Płatności → Oferta): pakiety (miesięczne), dodatki, usługi / wyjazdy – nazwy, opisy i ceny edytujesz w panelu.
+- **Pakiety zawodników**: pakiet, cena indywidualna, miesiąc „od” i opcjonalnie „do”. Opłata za pakiet powstaje 1. dnia każdego miesiąca (harmonogram co 30 min, idempotentnie), termin = 1. dzień + ustawiona liczba dni.
+- **Należności**: lista z filtrami, wpłata ręczna (przelew / gotówka) zdejmuje zaległość, anulowanie, cofnięcie wpłaty ręcznej, ręczne należności.
+- **Stripe**: klucz wklejasz w Płatności → Stripe i faktury; aplikacja zapisuje go w Supabase Vault i sama rejestruje webhook. Zawodnik płaci w Stripe Checkout (karta, Apple Pay, Google Pay, BLIK, P24 – wg metod włączonych w Stripe), może zapamiętać kartę do płatności automatycznych.
+- **Zaległości**: okno przy każdym uruchomieniu aplikacji; po miesiącu od terminu aplikacja zawodnika pokazuje tylko płatności.
+- **Prośby i zamówienia**: zawodnik „Poproś o zmianę” pakietu i „Zamów” dodatek – trener dostaje powiadomienie, zatwierdza (powstaje płatność / zmienia się pakiet) albo odrzuca.
+- **Faktury**: Fakturowo.pl przez API (przycisk „FV” przy należności); wysyłka do KSeF w Fakturowo. Dane do faktury uzupełnia zawodnik w zakładce Pakiet.
+
+### Jak przetestować Etap 5
+
+1. Płatności → Stripe i faktury → wklej `sk_test_…` z Power of Science sandbox → „Połącz”.
+2. Oferta → dodaj pakiet (np. 300 zł) i dodatek. Pakiety zawodników → zawodnik testowy, pakiet, „Od miesiąca” = bieżący → „Zapisz i nalicz”.
+3. Jako zawodnik: Pakiet → „Zapłać online” → karta testowa 4242 4242 4242 4242 (dowolna przyszła data, dowolne CVC) → po powrocie należność „opłacona”.
+4. Wpłata ręczna: dodaj należność z terminem w przeszłości → u zawodnika okno zaległości; termin sprzed ponad miesiąca → blokada; „Zapisz wpłatę” zdejmuje blokadę.
+5. Oferty → „Zamów” → u trenera Prośby i zamówienia → „Zatwierdź” → u zawodnika nowa płatność.
+6. `npm run test:rls` – testy dostępu z Etapu 5.
+
 ## Uruchomienie – krok po kroku (jednorazowo)
 
 ### 1. Supabase

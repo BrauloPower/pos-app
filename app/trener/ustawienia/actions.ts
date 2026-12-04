@@ -8,7 +8,7 @@ import type { DaneFirmy } from "@/lib/types";
 
 export type StanUstawien = { blad?: string; ok?: string };
 
-const POLA_FIRMY: Exclude<keyof DaneFirmy, "weekly_note_tags" | "file_categories">[] = [
+const POLA_FIRMY: Exclude<keyof DaneFirmy, "weekly_note_tags" | "file_categories" | "platnosci">[] = [
   "name",
   "short_name",
   "app_description",

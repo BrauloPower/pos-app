@@ -40,6 +40,16 @@ export interface DaneFirmy {
   intervals_coach_id?: string;
   weekly_note_tags?: string[];
   file_categories?: string[];
+  platnosci?: UstawieniaPlatnosci;
+}
+
+/** Ustawienia płatności (bez sekretów – te są w Supabase Vault). */
+export interface UstawieniaPlatnosci {
+  dni_na_zaplate?: number; // termin od 1. dnia miesiąca (0 = płatne 1.)
+  fakturowo_url?: string; // adres API z konta Fakturowo (domyślnie https://www.fakturowo.pl/api)
+  fakturowo_rodzaj?: number; // 0 = Faktura VAT, 6 = Rachunek, 12 = Faktura uproszczona…
+  fakturowo_vat?: string; // 23, 8, zw, np…
+  stripe_webhook_url?: string; // zarejestrowany adres webhooka (informacyjnie)
 }
 
 export type WidocznoscModulu = { trener: boolean; zawodnik: boolean };

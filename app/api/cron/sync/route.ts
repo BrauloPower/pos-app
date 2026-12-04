@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { synchronizuj } from "@/lib/intervals/sync";
+import { naliczAbonamenty, platnosciAutomatyczne } from "@/lib/platnosci";
 
 export const maxDuration = 300;
 
@@ -21,7 +22,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ blad: "Brak uprawnień" }, { status: 401 });
   }
   const wynik = await synchronizuj({ wyzwalacz: "cron" });
-  return NextResponse.json(wynik);
+  // Płatności: naliczenie opłat za pakiet (1. dnia miesiąca) i płatności automatyczne – błędy nie psują synchronizacji
+  let naliczone = 0;
+  let pobrane = 0;
+  try {
+    naliczone = await naliczAbonamenty();
+    pobrane = await platnosciAutomatyczne();
+  } catch {}
+  return NextResponse.json({ ...wynik, platnosci: { naliczone, pobrane } });
 }
 
 export const POST = GET;

@@ -14,7 +14,7 @@ import { wgrajLogo, zapiszFirme, zapiszModuly, zapiszMojProfil, zapiszTagiNotatk
 
 export const metadata = { title: "Ustawienia" };
 
-const POLA: { k: keyof DaneFirmy; l: string; typ?: string; podp?: string }[] = [
+const POLA: { k: Exclude<keyof DaneFirmy, "weekly_note_tags" | "file_categories" | "platnosci">; l: string; typ?: string; podp?: string }[] = [
   { k: "name", l: "Pełna nazwa (w aplikacji)" },
   { k: "short_name", l: "Krótka nazwa", podp: "Pod ikoną na telefonie i w menu" },
   { k: "app_description", l: "Opis na ekranie logowania" },
