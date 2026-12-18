@@ -1,0 +1,632 @@
+#!/usr/bin/env python3
+"""Generuje statyczne strony www.powerofscience.pl do katalogu public/.
+Uruchom: python3 build.py  (bez zależności zewnętrznych).
+Wygląd: ciemny motyw premium (style.css + main.js). Treści: wersja strony przygotowana wcześniej na czacie."""
+from pathlib import Path
+import json
+import os
+
+OUT = Path(__file__).parent / "public"
+SITE = "https://www.powerofscience.pl"
+TEL = "+48 536 225 567"
+TEL_FIT = "+48 608 223 379"
+# Ogólny adres e-mail ustawia właściciel strony w zmiennej środowiskowej POS_MAIL (pusty = pomijamy go).
+MAIL = os.environ.get("POS_MAIL", "")
+MAIL_FIT = "fitting@powerofscience.pl"
+ADR = "ul. Kustronia 12, 43-300 Bielsko-Biała"
+FB = "https://www.facebook.com/postrainingcentre/"
+IG = "https://www.instagram.com/powerofscience.pl/"
+TOUR = "https://tour.peleton.cc"
+PLACE = "ChIJRXuUrR2fFkcRI0dgLbJAyyk"
+G_READ = f"https://www.google.com/maps/place/?q=place_id:{PLACE}"
+G_ADD = f"https://search.google.com/local/writereview?placeid={PLACE}"
+G_EMBED = "https://maps.google.com/maps?q=ul.+Kustronia+12,+43-300+Bielsko-Bia%C5%82a&z=16&output=embed"
+
+AR = '<span class="ar">→</span>'
+EXT = '<span class="ar">↗</span>'
+
+
+def tel(n):
+    return f'<a href="tel:{n.replace(" ", "")}">{n}</a>'
+
+
+def img(name, alt, cls="", eager=False):
+    load = 'fetchpriority="high"' if eager else 'loading="lazy"'
+    return (f'<img src="/assets/img/{name}.webp" srcset="/assets/img/{name}-sm.webp 900w, /assets/img/{name}.webp 2000w" '
+            f'sizes="(max-width:900px) 100vw, 60vw" alt="{alt}" {load} decoding="async"{f" class={cls!r}" if cls else ""}>')
+
+
+NAV = [
+    ("Diagnostyka", [("/badania-wydolnosciowe", "Badania wydolnościowe", "NIRS, MOXY i ergospirometria PNOE"),
+                     ("/bikefitting", "Bikefitting", "Fizjoterapeuta sportowy, Gebiomized, ok. 3 h"),
+                     ("/tlenoterapia-hiperbaryczna", "Tlenoterapia hiperbaryczna", "Komora hiperbaryczna, sesja 60 min")]),
+    ("Trening", [("/opiekatrenerska", "Opieka trenerska", "Michał Brauliński, TrainingPeaks i WKO5"),
+                 ("/treningmotoryczny", "Trening motoryczny", "Siła, moc i odporność na kontuzje"),
+                 (TOUR, "Wyjazdy: Peleton Tour ↗", "Majorka, Calpe, Pireneje, Alpy, Tajwan")]),
+]
+
+
+def header(active):
+    dd = ""
+    for name, items in NAV:
+        links = "".join(f'<a href="{u}"{" rel=noopener" if u.startswith("http") else ""}><b>{t}</b><span>{d}</span></a>' for u, t, d in items)
+        dd += f'<div class="dd"><button>{name} ▾</button><div class="dd-m">{links}</div></div>'
+    simple = [("/kadra", "Kadra"), ("/oferta", "Cennik"), ("/kontakt", "Kontakt")]
+    s = "".join(f'<a href="{u}"{" class=on" if u == active else ""}>{t}</a>' for u, t in simple)
+    mob = "".join(f'<a href="{u}">{t}</a>' for _, items in NAV for u, t, _ in items) + "".join(f'<a href="{u}">{t}</a>' for u, t in simple)
+    return f'''<a class="skip" href="#main">Przejdź do treści</a><header class="hdr"><div class="wrap">
+<a class="logo" href="/"><img src="/assets/img/logo.png" alt="Power of Science" width="42" height="42"><span>Power of Science<small>Performance Lab</small></span></a>
+<nav class="nav">{dd}{s}</nav>
+<a class="btn btn-p" href="/kontakt">Umów wizytę {AR}</a>
+<button class="burger" aria-label="Menu"><i></i><i></i></button></div></header>
+<nav class="mnav">{mob}<a class="btn btn-p" href="/kontakt">Umów wizytę</a></nav>'''
+
+
+mail_li = f'<li><a href="mailto:{MAIL}">{MAIL}</a></li>' if MAIL else ""
+FOOTER = f'''<footer class="ftr"><div class="wrap">
+<div class="ftr-g">
+<div><a class="logo" href="/"><img src="/assets/img/logo.png" alt="" width="42" height="42"><span>Power of Science<small>Performance Lab</small></span></a>
+<p style="margin-top:20px;font-size:15px;max-width:340px">Studio fizjologii sportu dla kolarzy, triathlonistów i biegaczy. Bielsko-Biała i cała Polska online.</p>
+<a class="gbadge" href="{G_READ}" rel="noopener"><b>4,9</b><span class="stars">★★★★★</span><small>41 opinii w Google</small></a></div>
+<div><h5>Usługi</h5><ul><li><a href="/bikefitting">Bikefitting</a></li><li><a href="/badania-wydolnosciowe">Badania wydolnościowe</a></li><li><a href="/opiekatrenerska">Opieka trenerska</a></li><li><a href="/treningmotoryczny">Trening motoryczny</a></li><li><a href="/tlenoterapia-hiperbaryczna">Tlenoterapia hiperbaryczna</a></li><li><a href="{TOUR}" rel="noopener">Wyjazdy: Peleton Tour ↗</a></li></ul></div>
+<div><h5>Firma</h5><ul><li><a href="/kadra">Kadra</a></li><li><a href="/oferta">Cennik</a></li><li><a href="/kontakt">Kontakt</a></li><li><a href="{FB}" rel="noopener">Facebook</a> · <a href="{IG}" rel="noopener">Instagram</a></li></ul></div>
+<div><h5>Kontakt</h5><ul><li>{ADR}</li><li>{tel(TEL_FIT)}</li><li>{tel(TEL)}</li>{mail_li}<li><a href="mailto:{MAIL_FIT}">{MAIL_FIT}</a></li></ul></div>
+</div>
+<div class="big">POWER OF SCIENCE</div>
+<div class="ftr-b"><span>© 2026 Power of Science Performance Lab</span><span>Bikefitting · Badania · Treningi · Bielsko-Biała</span><span><a href="/polityka-prywatnosci">Polityka prywatności</a></span></div>
+</div></footer><div class="lb"><img alt=""></div>'''
+
+LD = {
+    "@context": "https://schema.org", "@type": "SportsActivityLocation",
+    "name": "Power of Science Performance Lab", "url": SITE, "telephone": TEL, **({"email": MAIL} if MAIL else {}),
+    "image": SITE + "/assets/img/og.jpg", "logo": SITE + "/assets/img/logo.png",
+    "address": {"@type": "PostalAddress", "streetAddress": "ul. Kustronia 12", "postalCode": "43-300",
+                "addressLocality": "Bielsko-Biała", "addressCountry": "PL"},
+    "aggregateRating": {"@type": "AggregateRating", "ratingValue": "4.9", "reviewCount": "41"},
+    "areaServed": ["Bielsko-Biała", "Śląsk", "Małopolska", "Polska"], "sameAs": [FB, IG],
+}
+
+
+def page(path, title, desc, body, faqs=None):
+    canon = SITE + path
+    ld = [LD] if path == "/" else []
+    if faqs:
+        ld.append({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faqs]})
+    lds = "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in ld)
+    html = f'''<!doctype html><html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title><meta name="description" content="{desc}">
+<link rel="canonical" href="{canon}"><meta name="theme-color" content="#07090c">
+<meta property="og:type" content="website"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
+<meta property="og:url" content="{canon}"><meta property="og:image" content="{SITE}/assets/img/og.jpg"><meta property="og:locale" content="pl_PL">
+<link rel="icon" href="/favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">{lds}</head><body>
+{header(path)}<main id="main">{body}</main>{FOOTER}<script src="/assets/main.js" defer></script></body></html>'''
+    f = OUT / ("index.html" if path == "/" else path.strip("/") + ".html")
+    f.write_text(html, encoding="utf-8")
+
+
+def phero(crumb, h1, lead, im, cta=("Umów wizytę", "/kontakt"), cta2=("Zobacz cennik", "/oferta"), meta=None, extra=""):
+    m = ""
+    if meta:
+        m = '<div class="hero-meta rv d3">' + "".join(f"<div><b>{a}</b>{b}</div>" for a, b in meta) + "</div>"
+    return f'''<section class="hero phero"><div class="hero-bg">{img(im, "", eager=True)}</div><div class="wrap">
+<div class="crumbs rv"><a href="/">Strona główna</a> / {crumb}</div><span class="eyebrow rv">{crumb} · Bielsko-Biała</span><h1 class="rv d1">{h1}</h1><p class="lead rv d2">{lead}</p>
+<div class="hero-cta rv d3"><a class="btn btn-p" href="{cta[1]}">{cta[0]} {AR}</a><a class="btn btn-g" href="{cta2[1]}">{cta2[0]}</a></div>{extra}{m}</div></section>'''
+
+
+STATS = '''<section class="sec sec-s"><div class="wrap"><div class="stats">
+<div class="stat rv"><b data-count="10" data-suf="+">10+</b><span>lat doświadczenia na rynku</span></div>
+<div class="stat rv d1"><b data-count="600" data-suf="+">600+</b><span>zadowolonych klientów</span></div>
+<div class="stat rv d2"><b data-count="4.9" data-dec="1" data-suf="★">4,9★</b><span>ocena w Google, 41 opinii</span></div>
+<div class="stat rv d3"><b data-count="10" data-suf="+">10+</b><span>usług dla sportowców</span></div></div></div></section>'''
+
+
+def head(eyebrow, h2, p=""):
+    return f'''<div class="sec-h"><div><span class="eyebrow rv">{eyebrow}</span><h2 class="rv d1">{h2}</h2></div>{f'<p class="rv d2">{p}</p>' if p else ""}</div>'''
+
+
+def checks(items):
+    return '<ul class="checks rv d2">' + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
+
+
+def steps(items, title="Wizyta", h2="Jak to wygląda krok po kroku"):
+    s = "".join(f'<div class="step rv{f" d{i % 4}" if i % 4 else ""}"><h4>{t}</h4><p>{d}</p></div>' for i, (t, d) in enumerate(items))
+    return f'<section class="sec sec-t"><div class="wrap">{head(title, h2)}<div class="steps n{len(items)}">{s}</div></div></section>'
+
+
+def forwho(h2, items, im, alt):
+    return f'''<section class="sec sec-t"><div class="wrap"><div class="split">
+<div class="media rv">{img(im, alt)}</div>
+<div><span class="eyebrow rv">Dla kogo</span><h2 class="rv d1">{h2}</h2>{checks(items)}
+<a class="btn btn-p rv d3" href="/kontakt">Umów wizytę {AR}</a></div></div></div></section>'''
+
+
+def faq(items):
+    d = "".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in items)
+    return f'''<section class="sec sec-t"><div class="wrap"><div class="faqw"><div><span class="eyebrow rv">FAQ</span><h2 class="rv d1">Najczęstsze<br>pytania</h2>
+<p class="rv d2">Nie ma tu Twojego pytania? Zadzwoń: {tel(TEL_FIT)}</p></div><div class="faq rv">{d}</div></div></div></section>'''
+
+
+REVIEWS = f'''<section class="sec sec-t"><div class="wrap"><div class="rev rv">
+<div class="rev-l"><span class="eyebrow">Opinie</span><h2>Co mówią<br>klienci</h2></div>
+<div class="rev-r"><div class="rev-score"><b>4,9</b><div><span class="stars big-s">★★★★★</span><small>na podstawie 41 opinii w Google</small></div></div>
+<div class="hero-cta"><a class="btn btn-p" href="{G_READ}" rel="noopener">Czytaj opinie w Google {EXT}</a><a class="btn btn-g" href="{G_ADD}" rel="noopener">Dodaj opinię</a></div></div>
+</div></div></section>'''
+
+
+def cta(h, p, im="hero-kolarz", btn="Umów wizytę", mail=None):
+    m = mail if mail is not None else MAIL
+    ml = f'<a class="btn btn-g" href="mailto:{m}">Napisz: {m}</a>' if m else ""
+    return f'''<section class="sec sec-t"><div class="wrap"><div class="cta rv">{img(im, "")}
+<span class="eyebrow">Zacznij teraz</span><h2>{h}</h2><p>{p}</p>
+<div class="hero-cta"><a class="btn btn-p" href="/kontakt">{btn} {AR}</a><a class="btn btn-g" href="tel:{TEL_FIT.replace(" ", "")}">Zadzwoń {TEL_FIT}</a>{ml}</div></div></div></section>'''
+
+
+def plan(name, desc, price, unit, items, hl=False, badge="", href="/kontakt?usluga=Opieka+trenerska"):
+    li = "".join(f"<li>{i}</li>" for i in items)
+    b = f'<span class="bdg">{badge}</span>' if badge else ""
+    return f'''<div class="plan{' hl' if hl else ''} rv">{b}<h4>{name}</h4><p class="pd">{desc}</p>
+<div class="pr">{price} <small>{unit}</small></div><ul>{li}</ul><a class="btn {'btn-p' if hl else 'btn-g'}" href="{href}">Wybieram {AR}</a></div>'''
+
+
+def prow(t, s, v):
+    return f'<div class="prow"><div><b>{t}</b><span>{s}</span></div><div class="v">{v}</div></div>'
+
+
+COACH_PLANS = (
+    plan("Premium", "Kolarstwo / triathlon", "600", "zł / mies.",
+         ["Plan na TrainingPeaks i analiza w WKO5", "Analiza treningów i wyścigów", "Nieograniczony kontakt z trenerem", "Analiza badań i doradztwo sprzętowe", "Treningi grupowe i rabaty"])
+    + plan("Premium Plus", "Kolarstwo / triathlon · opieka dwóch trenerów", "850", "zł / mies.",
+           ["Wszystko z Premium", "Miesięczny plan siłowy z instruktażem", "Raz w miesiącu trening indywidualny z trenerem przygotowania motorycznego"], hl=True, badge="Dwóch trenerów")
+    + plan("Premium Gold", "Kolarstwo / triathlon · opieka dwóch trenerów", "1600", "zł / mies.",
+           ["Wszystko z Premium Plus", "Trening motoryczny dwa razy w miesiącu", "Dwa treningi kolarskie lub szybkościowe za skuterem w miesiącu", "Trzy badania wydolnościowe w roku"])
+)
+
+# ================================================================ STRONA GŁÓWNA
+SERVICES = [
+    ("/bikefitting", "regulacja", "Bikefitting", "Pozycja bez bólu, z mocą i aerodynamiką. Pełny fitting trwa około 3 godzin i prowadzi go fizjoterapeuta sportowy.", "od 750 zł"),
+    ("/badania-wydolnosciowe", "badanie-spiro", "Badania wydolnościowe", "NIRS, MOXY i ergospirometria PNOE. Progi, limitery i kierunek treningu.", "450 zł"),
+    ("/opiekatrenerska", "grupa-szosa", "Opieka trenerska", "Plan na TrainingPeaks, analiza w WKO5 i stały kontakt z trenerem Michałem Braulińskim.", "od 600 zł / mies."),
+    ("/treningmotoryczny", "gym", "Trening motoryczny", "Siła, moc i odporność na kontuzje, ułożone pod Twój sport i cele.", "od 150 zł"),
+    ("/tlenoterapia-hiperbaryczna", "studio-1", "Tlenoterapia hiperbaryczna", "Sesje w komorze hiperbarycznej w tym samym studiu.", "130 zł / 60 min"),
+    (TOUR, "alpy", "Peleton Tour", "Wyjazdy rowerowe po Europie i Azji w 2027: Majorka, Calpe, Pireneje, Alpy i Tajwan.", "terminy 2027"),
+]
+svc = "".join(
+    f'<a class="svc rv{f" d{i % 3}" if i % 3 else ""}" href="{u}"{" rel=noopener" if u.startswith("http") else ""}>{img(im, t)}'
+    f'<span class="num">0{i + 1}</span><div class="svc-b"><h3>{t}</h3><p>{d}</p><div class="svc-f"><span class="price">{p}</span><span class="go">{"↗" if u.startswith("http") else "→"}</span></div></div></a>'
+    for i, (u, im, t, d, p) in enumerate(SERVICES))
+
+PATHS = [
+    ("kolarz", "Kolarz", "Chcesz jechać szybciej i dłużej",
+     ["Ustawienie roweru pod moc, komfort i aerodynamikę.", "Progi i limitery z NIRS oraz ergospirometrii.", "Plan w TrainingPeaks, analiza w WKO5, stały kontakt z trenerem."],
+     [("Bikefitting", "/bikefitting"), ("Badanie wydolnościowe", "/badania-wydolnosciowe"), ("Opieka trenerska", "/opiekatrenerska")], "fitting"),
+    ("tri", "Triathlonista", "Trzy dyscypliny, jeden plan",
+     ["Pozycja na rowerze do jazdy na czas dopasowana do biegu, który ma po niej nastąpić.", "Plan obejmujący pływanie, rower i bieg.", "Regeneracja, która pozwala utrzymać objętość."],
+     [("Bikefitting TT", "/bikefitting"), ("Opieka trenerska", "/opiekatrenerska"), ("Tlenoterapia", "/tlenoterapia-hiperbaryczna")], "grupa-studio"),
+    ("bieg", "Biegacz", "Więcej mocy, mniej kontuzji",
+     ["Znasz swoje strefy i wiesz, jak je trenować.", "Siła i stabilizacja, które chronią stawy i wydłużają krok.", "Plan dopasowany do startów i do życia poza treningiem."],
+     [("Badanie wydolnościowe", "/badania-wydolnosciowe"), ("Trening motoryczny", "/treningmotoryczny"), ("Opieka trenerska", "/opiekatrenerska")], "biegacz-maska"),
+    ("inne", "Inne dyscypliny", "Każdy sport ma swoje wymagania",
+     ["Badanie wydolnościowe pokazuje progi i limitery także w pływaniu, narciarstwie, sportach walki i zespołowych.", "Trening motoryczny buduje siłę, moc i odporność na kontuzje pod Twój sport.", "Plan i stały kontakt z trenerem, na miejscu lub zdalnie."],
+     [("Badanie wydolnościowe", "/badania-wydolnosciowe"), ("Trening motoryczny", "/treningmotoryczny"), ("Opieka trenerska", "/opiekatrenerska")], "shoes"),
+]
+p_tabs = "".join(f'<button{" class=on" if i == 0 else ""} data-t="p-{k}">{n}</button>' for i, (k, n, *_) in enumerate(PATHS))
+p_panels = "".join(
+    f'''<div class="tpanel{" on" if i == 0 else ""}" id="p-{k}"><div class="path"><div class="path-t"><h3>{h}</h3>
+<ul class="checks">{"".join(f"<li>{x}</li>" for x in li)}</ul><span class="small-h">Polecamy na start</span>
+<div class="chips">{"".join(f'<a class="chip" href="{u}">{t} →</a>' for t, u in rec)}</div></div>
+<div class="path-i">{img(im, "")}</div></div></div>''' for i, (k, n, h, li, rec, im) in enumerate(PATHS))
+
+S_BF, S_BAD, S_OT, S_TM = "bf", "bad", "ot", "tm"
+SNAME = {S_BF: "Bikefitting", S_BAD: "Badania", S_OT: "Opieka trenerska", S_TM: "Trening motoryczny"}
+DISC = [
+    ("Kolarstwo szosowe", "Od młodzika po masters. Pozycja, moc i plan na sezon.", [S_BF, S_BAD, S_OT, S_TM]),
+    ("Kolarstwo MTB", "Wydolność, siła i regeneracja dla zawodników MTB.", [S_BF, S_BAD, S_OT, S_TM]),
+    ("Kolarstwo torowe", "Praca z zawodnikami, wśród których jest mistrz Polski elity.", [S_BAD, S_OT, S_TM]),
+    ("Triathlon", "Trzy dyscypliny w jednym planie, z pozycją TT dopasowaną do biegu.", [S_BF, S_BAD, S_OT, S_TM]),
+    ("Bieganie", "Strefy, siła i stabilizacja, które chronią stawy i wydłużają krok.", [S_BAD, S_OT, S_TM]),
+    ("Piłka nożna", "Diagnostyka wydolnościowa i trening pod wymagania gry.", [S_BAD, S_OT, S_TM]),
+    ("Wioślarstwo", "Badania wydolnościowe i planowanie obciążeń dla wioślarzy.", [S_BAD, S_OT]),
+    ("Sporty motorowe", "Diagnostyka wydolnościowa i przygotowanie sprawnościowe zawodników.", [S_BAD, S_OT, S_TM]),
+    ("Pływanie", "Progi, technika siłowa i plan obciążeń dla pływaków.", [S_BAD, S_OT, S_TM]),
+    ("Narciarstwo biegowe i skitury", "Wydolność tlenowa, siła nóg i przygotowanie do sezonu zimowego.", [S_BAD, S_OT, S_TM]),
+    ("Biegi górskie i ultra", "Strefy, ekonomia biegu i odporność na kontuzje na długich dystansach.", [S_BAD, S_OT, S_TM]),
+    ("Sporty walki", "Moc, szybkość i wydolność oparte na pomiarach.", [S_BAD, S_OT, S_TM]),
+    ("Siatkówka i koszykówka", "Przygotowanie motoryczne i diagnostyka dla sportów zespołowych.", [S_BAD, S_TM]),
+    ("Wspinaczka", "Siła, stabilizacja i prewencja urazów.", [S_BAD, S_TM]),
+    ("Crossfit i sporty siłowe", "Moc, wydolność i technika ruchu pod kontrolą trenera.", [S_BAD, S_OT, S_TM]),
+    ("Narciarstwo alpejskie", "Siła i stabilizacja nóg oraz przygotowanie do sezonu.", [S_BAD, S_TM]),
+]
+d_filters = '<button class="on" data-f="all">Wszystkie</button>' + "".join(f'<button data-f="{k}">{v}</button>' for k, v in SNAME.items())
+d_cards = "".join(
+    f'<div class="disc" data-s="{" ".join(s)}"><span class="num">{i + 1:02d}</span><h4>{t}</h4><p>{d}</p>'
+    f'<div class="tags">{"".join(f"<span>{SNAME[x]}</span>" for x in s)}</div></div>' for i, (t, d, s) in enumerate(DISC))
+
+TEAM_SHORT = [("MB", "Michał Brauliński", "Trener i fizjolog, Mistrz Świata Masters"),
+              ("MP", "Maciej Potucha", "Bikefitter i trener przygotowania motorycznego"),
+              ("ZF", "Zuzanna Froń", "Masażystka, fizjoterapia, wyjazdy")]
+team_mini = "".join(f'<a class="tm rv{f" d{i}" if i else ""}" href="/kadra"><span class="av">{a}</span><div><b>{n}</b><span>{r}</span></div><span class="go">→</span></a>'
+                    for i, (a, n, r) in enumerate(TEAM_SHORT))
+
+home = f'''
+<section class="hero"><div class="hero-bg">{img("hero-kolarz", "Kolarz podczas badania wydolnościowego w terenie", eager=True)}</div>
+<div class="wrap"><span class="eyebrow rv">Power of Science Performance Lab</span>
+<h1 class="rv d1 h1s">Studio treningowo-diagnostyczne <span class="grad">dla sportowców w Bielsku-Białej</span></h1>
+<p class="lead rv d2">Performance Lab to miejsce, w którym diagnostyka spotyka trening. Badania wydolnościowe, bikefitting, opieka trenerska, trening motoryczny i regeneracja w jednym studiu. Prowadzą je trenerzy, którzy sami ścigali się na najwyższym poziomie.</p>
+<div class="hero-cta rv d3"><a class="btn btn-p" href="/kontakt">Umów wizytę {AR}</a><a class="btn btn-g" href="#uslugi">Zobacz usługi</a></div>
+<div class="hero-meta rv d3"><div><b>NIRS · MOXY · PNOE</b>trzy pomiary w jednym badaniu</div><div><b>~3 h</b>pełny bikefitting, bez pośpiechu</div><div><b>4,9 ★</b>41 opinii w Google</div></div></div>
+<div class="scroll-ind">Przewiń</div></section>
+
+<div class="mq"><div class="mq-t">{"".join(f"<span>{w}</span>" for w in ["Kolarstwo szosowe", "Triathlon", "Bieganie", "MTB", "Pływanie", "Badania NIRS", "Bikefitting", "Trening motoryczny", "Tlenoterapia"] * 2)}</div></div>
+
+{STATS}
+
+<section class="sec sec-t" id="uslugi"><div class="wrap">
+{head("Usługi", "Wszystko, czego<br>potrzebuje zawodnik", "Od ustawienia roweru, przez badania, po plan treningowy i regenerację. Wybierz jedną usługę albo połącz kilka.")}
+<div class="svcs">{svc}</div></div></section>
+
+<section class="sec sec-t"><div class="wrap"><div class="quiz rv">
+<span class="eyebrow">Od czego zacząć?</span><h2 style="font-size:clamp(30px,3.6vw,48px)">Powiedz, czego szukasz.<br>Podpowiemy pierwszy krok.</h2>
+<div class="q-opts"><button data-k="wynik">Chcę poprawić wynik na zawodach</button><button data-k="bol">Coś mnie boli na rowerze</button><button data-k="start">Chcę poznać swoje progi i strefy</button><button data-k="sila">Brakuje mi siły i stabilizacji</button><button data-k="regen">Szukam regeneracji</button><button data-k="wyjazd">Szukam wyjazdu rowerowego</button></div>
+<div class="q-res"><h4></h4><p></p><a class="btn btn-p" href="#">Zobacz szczegóły {AR}</a></div></div></div></section>
+
+<section class="sec sec-t"><div class="wrap">
+{head("Dla kogo", "Znajdź swoją<br>drogę", "Wybierz, kim jesteś. Pokażemy, od czego warto zacząć.")}
+<div class="tabset rv"><div class="tabs">{p_tabs}</div>{p_panels}</div></div></section>
+
+<section class="sec sec-t"><div class="wrap"><div class="split">
+<div class="media rv">{img("event", "Spotkanie społeczności Power of Science Team przed ścianką sponsorów")}<div class="tag"><b>Power of Science Team</b>spotkania i zgrupowania zespołu</div></div>
+<div><span class="eyebrow rv">Dlaczego POS</span><h2 class="rv d1">Nauka i praktyka w jednym zespole.</h2>
+<ul class="why rv d2">
+<li><b>Pomiar zamiast zgadywania.</b> NIRS, ergospirometria, analiza wideo Dartfish i maty tensometryczne Gebiomized.</li>
+<li><b>Wykształcenie z AWF.</b> Cała kadra to wychowankowie Akademii Wychowania Fizycznego, z wiedzą z fizjologii, biomechaniki i przygotowania motorycznego.</li>
+<li><b>Trenerzy z peletonu.</b> Mistrz Świata Masters w jeździe na czas i kolarz elity w zespole.</li>
+<li><b>Jedno studio, pełny proces.</b> Badanie, ustawienie roweru, trening motoryczny i plan treningowy bez biegania po różnych miejscach.</li>
+<li><b>Stały dialog.</b> Kontakt telefoniczny, mailowy, WhatsApp i Messenger, bez limitów.</li></ul>
+<a class="btn btn-g rv d3" href="/kadra">Poznaj kadrę {AR}</a></div></div></div></section>
+
+<section class="sec sec-t"><div class="wrap">
+{head("Jak zaczynamy", "Trzy kroki do<br>lepszej formy")}
+<div class="steps n3"><div class="step rv"><h4>Kontakt</h4><p>Dzwonisz, piszesz albo wypełniasz formularz. Ustalamy, czego potrzebujesz i jaki ma być cel sezonu.</p></div>
+<div class="step rv d1"><h4>Pomiary i rozmowa</h4><p>Badanie wydolnościowe, bikefitting albo konsultacja. Zbieramy dane, które pokazują, nad czym pracować w pierwszej kolejności.</p></div>
+<div class="step rv d2"><h4>Plan i działanie</h4><p>Dostajesz plan i wsparcie trenera. Trenujesz na miejscu lub zdalnie, a my analizujemy efekty.</p></div></div></div></section>
+
+<section class="sec sec-t"><div class="wrap">
+{head("Kadra", "Ludzie, którzy<br>to przejechali", "Cała nasza kadra to wychowankowie AWF. Do tego doświadczenie z krajowych i światowych startów.")}
+<div class="tms">{team_mini}</div>
+<div class="gal mt">
+<figure class="w rv">{img("grupa-szosa", "Trening grupowy na szosie")}</figure><figure class="t rv d1">{img("fitting", "Kolarz na stanowisku do bikefittingu")}</figure><figure class="rv d2">{img("nirs-moxy", "Czujnik NIRS Moxy na udzie")}</figure>
+<figure class="rv">{img("wkladki", "Wkładki FootBalance")}</figure><figure class="rv d1">{img("zespol", "Zawodnicy Power of Science")}</figure><figure class="w rv d2">{img("alpy", "Wyjazd rowerowy w Alpy")}</figure></div></div></section>
+
+{REVIEWS}
+
+<section class="sec sec-t"><div class="wrap">
+{head("Dyscypliny", "Sporty, którymi<br>się zajmujemy", "Pracujemy ze sportowcami wielu dyscyplin. Wybierz usługę, a pokażemy, gdzie sprawdza się najlepiej.")}
+<div class="dfilt rv">{d_filters}</div><div class="discs">{d_cards}</div></div></section>
+
+<section class="sec sec-t"><div class="wrap"><div class="split">
+<div><span class="eyebrow rv">Dojazd i kontakt</span><h2 class="rv d1">Studio w Bielsku-Białej</h2>
+<div class="ci rv d2"><div><span>Power of Science Performance Lab</span><b>{ADR}</b></div><div><span>Telefon</span>{tel(TEL_FIT)}<br>{tel(TEL)}</div></div>
+<div class="hero-cta rv d3" style="margin-top:34px"><a class="btn btn-p" href="/kontakt">Umów wizytę {AR}</a><a class="btn btn-g" href="{G_READ}" rel="noopener">Otwórz w Mapach Google {EXT}</a></div></div>
+<div class="map rv" style="margin:0;height:460px"><iframe title="Mapa dojazdu do studia" loading="lazy" src="{G_EMBED}"></iframe></div></div></div></section>
+
+{cta("Gotowy na następny poziom?", "Napisz lub zadzwoń. Dobierzemy usługę i termin.")}
+'''
+page("/", "Power of Science Performance Lab | Bikefitting i badania | Bielsko-Biała",
+     "Studio treningowo-diagnostyczne w Bielsku-Białej: bikefitting, badania wydolnościowe NIRS i PNOE, opieka trenerska, trening motoryczny, tlenoterapia. 4,9★ w Google.", home)
+
+# ================================================================ BIKEFITTING
+BF_FAQ = [
+    ("Ile trwa pełny bikefitting?", "Pakiet Premium trwa około 3 godzin. Konsultacja z drobnymi korektami trwa około godziny, a dobór siodła na matach Gebiomized około 1,5 godziny."),
+    ("Ile kosztuje bikefitting?", "Rower szosowy, MTB lub e-bike to 750 zł, rower triathlonowy lub do jazdy na czas 850 zł. Drugi lub trzeci rower przy tym samym fittingu kosztuje 400 zł."),
+    ("Czy bikefitting jest tylko dla zawodników?", "Nie. Pracujemy zarówno z kolarzami i triathlonistami startującymi w zawodach, jak i z osobami jeżdżącymi rekreacyjnie."),
+    ("Co dostanę po wizycie?", "Raport PDF z wymiarami roweru oraz zestaw ćwiczeń do wykonywania w domu."),
+    ("Czy mogę dobrać rower przed zakupem?", "Tak. Dla osób planujących zakup dobieramy rozmiar i ramę oraz komponenty jeszcze przed kupnem roweru."),
+    ("Czy wkładki można zrobić na miejscu?", "Tak. Oceniamy stopę i możemy wykonać spersonalizowane wkładki FootBalance w trakcie wizyty."),
+]
+bf = phero("Bikefitting", 'Rower ustawiony<br><span class="grad">pod Ciebie</span>',
+           "Kompleksowy bikefitting prowadzi fizjoterapeuta sportowy na profesjonalnym sprzęcie. Ustawiamy pozycję po wywiadzie i badaniu zdolności motorycznych, żeby jazda była wygodna, wydajna i aerodynamiczna.",
+           "fitting", cta=("Umów się na bikefitting", "/kontakt?usluga=Bikefitting"), cta2=("Zobacz ceny", "#ceny"),
+           meta=[("ok. 3 h", "pełny bikefitting"), ("od 750 zł", "szosa · MTB · e-bike"), ("Raport PDF", "wymiary roweru i ćwiczenia")],
+           extra=f'<p class="rv d3 hero-note">Rezerwacje: {tel(TEL_FIT)} · {tel(TEL)} · <a href="mailto:{MAIL_FIT}">{MAIL_FIT}</a></p>') + STATS + f'''
+<section class="sec sec-t" id="ceny"><div class="wrap">{head("Cennik", "Wybierz<br>pakiet", "Kompletny bikefitting to około 3 godziny pracy. Są też krótsze usługi, jeśli potrzebujesz tylko korekty, siodła albo wkładek.")}
+<div class="pcards">
+<a class="pc hl rv" href="/kontakt?usluga=Bikefitting"><span class="k">Szosa · MTB · e-bike</span><b>750 zł</b><span>Pełny bikefitting, pakiet Premium, ok. 3 h</span></a>
+<a class="pc rv d1" href="/kontakt?usluga=Bikefitting"><span class="k">Triathlon · jazda na czas</span><b>850 zł</b><span>Pełny bikefitting z pozycją aerodynamiczną, ok. 3 h</span></a>
+<a class="pc rv d2" href="/kontakt?usluga=Bikefitting"><span class="k">2. lub 3. rower</span><b>400 zł</b><span>Dodatkowy rower przy tym samym fittingu (szosa, MTB, e-bike)</span></a>
+<a class="pc rv" href="/kontakt?usluga=Bikefitting"><span class="k">Konsultacja</span><b>300 zł</b><span>Drobne korekty, ok. 1 h</span></a>
+<a class="pc rv d1" href="/kontakt?usluga=Bikefitting"><span class="k">Dobór siodła</span><b>400 zł</b><span>Maty tensometryczne Gebiomized, ok. 1,5 h</span></a>
+<a class="pc rv d2" href="/kontakt?usluga=Bikefitting"><span class="k">Wkładki FootBalance</span><b>400 zł</b><span>Indywidualne wkładki wykonane na miejscu</span></a></div></div></section>
+''' + steps([("Wywiad i ocena", "Zaczynamy od wywiadu fizjoterapeutycznego i oceny zdolności motorycznych. Dopiero potem dotykamy roweru."),
+             ("Pomiary ciała", "Biomechanika i pomiary antropometryczne pokazują, jakie pozycje są dla Ciebie realne."),
+             ("Buty i bloki", "Ustawiamy bloki, dobieramy obuwie i w razie potrzeby podkładki pod bloki."),
+             ("Analiza wideo", "Nagrywamy pozycję w Dartfish i na ekranie porównujemy ją z założeniami."),
+             ("Siodło i komponenty", "Siodło dobieramy na matach Gebiomized i możemy wypożyczyć je do testów. Ustawiamy też komponenty."),
+             ("Raport i ćwiczenia", "Dostajesz raport PDF z wymiarami roweru i ćwiczenia do domu.")],
+            "Jak wygląda wizyta", "Sześć kroków do<br>idealnej pozycji") + f'''
+<section class="sec sec-t"><div class="wrap"><div class="split">
+<div class="vid rv"><video controls preload="none" playsinline poster="/assets/img/bikefitting-poster.jpg"><source src="/assets/bikefitting.mp4" type="video/mp4"></video></div>
+<div><span class="eyebrow rv">Zobacz, jak pracujemy</span><h2 class="rv d1">Od oceny<br>do siodła</h2>
+<p class="rv d2">Wywiad i badanie fizjoterapeutyczne, skan stopy, dobór wkładek, a potem ustawienie roweru. Cała wizyta w jednym miejscu, z jednym zespołem.</p>
+<p class="rv d2" style="color:var(--mut);font-size:15px">Film pokazuje wybrane etapy wizyty w naszym studiu w Bielsku-Białej.</p></div></div></div></section>
+<section class="sec sec-t"><div class="wrap"><div class="split rev">
+<div class="media rv">{img("regulacja", "Ustawianie siodła podczas bikefittingu na ścianie z niebieską siatką")}<div class="tag"><b>Pakiet Premium</b>ok. 3 h, fizjoterapeuta sportowy</div></div>
+<div><span class="eyebrow rv">Pakiet Premium</span><h2 class="rv d1">Co obejmuje bikefitting</h2>
+{checks(["Ocena zdolności motorycznych, biomechaniki i pomiary antropometryczne", "Ustawienie bloków, dobór obuwia i ewentualne podkładki pod bloki", "Analiza wideo pozycji",
+         "Dobór siodła na matach Gebiomized, z możliwością wypożyczenia siodła do testów", "Dobór i ustawienie komponentów", "Dla planujących zakup: rozmiar, rama i komponenty przed kupnem roweru",
+         "Konsultacja wkładek, ocena stopy i możliwość wykonania wkładek FootBalance na miejscu", "Raport PDF z wymiarami roweru i ćwiczenia do domu"])}</div></div></div></section>
+<section class="sec sec-t"><div class="wrap">{head("Siodło i stopa", "Nacisk widać<br>na mapie", "Maty Gebiomized pokazują, jak naprawdę siedzisz. Na tej podstawie dobieramy siodło i ustawiamy pozycję tak, żeby odciążyć newralgiczne miejsca.")}
+<div class="duo"><figure class="rv"><div class="wh">{img("siodlo", "Mapa rozkładu nacisku na siodle z maty Gebiomized")}</div><figcaption>Mapa nacisku na siodle z maty Gebiomized</figcaption></figure>
+<figure class="rv d1"><div>{img("wkladki", "Wkładki FootBalance Custom Insoles w pudełkach")}</div><figcaption>Stopa to fundament pozycji, dlatego oceniamy ją osobno. Gdy jest potrzeba, wykonujemy na miejscu spersonalizowane wkładki FootBalance.</figcaption></figure></div></div></section>
+<section class="sec sec-t"><div class="wrap"><div class="gear rv"><span class="eyebrow">Sprzęt i metody</span><h2>Czym mierzymy</h2>
+<div class="logos">{"".join(f"<span>{x}</span>" for x in ["Gebiomized", "FootBalance", "BikeFit", "Dartfish", "Wahoo"])}</div>
+<p>Dla kolarzy i triathlonistów startujących w zawodach oraz dla osób jeżdżących rekreacyjnie. Cel jest ten sam: jazda bez dolegliwości, z komfortem, mocą i dobrą aerodynamiką.</p></div></div></section>
+''' + faq(BF_FAQ) + REVIEWS + cta("Umów bikefitting", "Zadzwoń lub napisz, a ustalimy termin i rodzaj roweru.", "regulacja", "Formularz kontaktowy", mail=MAIL_FIT)
+page("/bikefitting", "Bikefitting Bielsko-Biała | od 750 zł | Power of Science",
+     "Bikefitting w Bielsku-Białej z fizjoterapeutą sportowym: maty Gebiomized, analiza wideo Dartfish, wkładki FootBalance, raport PDF. Od 750 zł, ok. 3 h.", bf, BF_FAQ)
+
+# ================================================================ BADANIA
+BW_FAQ = [
+    ("Ile kosztuje badanie wydolnościowe w Bielsku-Białej?", "Kompleksowa ocena wydolnościowa kosztuje 450 zł. Badanie wykonujemy na rowerze własnym lub stacjonarnym."),
+    ("Co mierzy badanie wydolnościowe w Power of Science?", "Mierzymy m.in. SmO₂, tHb, tętno (HR), wentylację minutową (V'E), pochłanianie tlenu (VO₂), wydalanie dwutlenku węgla (VCO₂), częstość oddechów (BF) i współczynnik wymiany oddechowej (RER)."),
+    ("Jakimi metodami wykonujecie badania?", "Łączymy trzy metody: NIRS (spektroskopia bliskiej podczerwieni), MOXY (pomiar natlenienia mięśni w czasie rzeczywistym) i PNOE (ergospirometria, czyli analiza wymiany gazowej)."),
+    ("Czym badanie różni się od testu mleczanowego?", "Parametry rejestrujemy w sposób ciągły przez cały wysiłek, co daje pełniejszy obraz niż pojedyncze pomiary stężenia mleczanów we krwi."),
+    ("Czy badanie jest tylko dla kolarzy?", "Nie. Badamy sportowców dyscyplin wytrzymałościowych oraz siłowo-szybkościowych, indywidualnych i drużynowych, w tym biegaczy i triathlonistów."),
+    ("Co dostaję po badaniu?", "Poznajesz swoje progi metaboliczne, zapotrzebowanie na tlen, ograniczenia oraz priorytety treningowe, czyli konkretny kierunek dalszej pracy."),
+    ("Czy można wykonać badanie poza laboratorium?", "Tak. Możemy wykonywać badania terenowe. Szczegóły ustalamy przy rezerwacji terminu."),
+]
+PARAMS = [("SmO₂", "saturacja mięśniowa"), ("tHb", "hemoglobina całkowita"), ("HR", "tętno"), ("V'E", "wentylacja minutowa"),
+          ("VO₂", "pochłanianie tlenu"), ("VCO₂", "wydalanie CO₂"), ("BF", "częstość oddechów"), ("RER", "wymiana oddechowa")]
+bw = phero("Badania wydolnościowe", 'Wydolność<br><span class="grad">w liczbach</span>',
+           "Badania wydolnościowe są podstawą do odpowiedniego zaplanowania programu treningowego. Dla sportowców indywidualnych i drużynowych, w dyscyplinach wytrzymałościowych i siłowo-szybkościowych.",
+           "badanie-spiro", cta=("Umów badanie", "/kontakt?usluga=Badanie+wydolno%C5%9Bciowe"), cta2=("Poznaj metody", "#metody"),
+           meta=[("SmO₂ · VO₂ · RER", "dane zamiast domysłów"), ("3 metody", "NIRS, MOXY i PNOE"), ("450 zł", "kompleksowa ocena")]) + STATS + f'''
+<section class="sec sec-t" id="metody"><div class="wrap">{head("Metody", "Trzy metody,<br>jedno badanie")}
+<div class="feats">
+<div class="feat rv"><div class="ic">NIRS</div><h4>NIRS</h4><p>Spektroskopia bliskiej podczerwieni. Jako jedyni w Polsce używamy tej metody w badaniach.</p></div>
+<div class="feat rv d1"><div class="ic">O₂</div><h4>MOXY</h4><p>Pomiar natlenienia mięśni w czasie rzeczywistym.</p></div>
+<div class="feat rv d2"><div class="ic">VO₂</div><h4>PNOE</h4><p>Ergospirometria, czyli analiza wymiany gazowej podczas wysiłku.</p></div></div></div></section>
+<section class="sec sec-t"><div class="wrap"><div class="split">
+<div><span class="eyebrow rv">Co mierzymy</span><h2 class="rv d1">Parametry, które coś znaczą</h2>
+<div class="params rv d2">{"".join(f'<div><b>{a}</b><span>{b}</span></div>' for a, b in PARAMS)}</div>
+<p class="rv d2">SmO₂ to procent hemoglobiny i mioglobiny transportujących tlen w naczyniach włosowatych i tkance mięśniowej. tHb to całkowita zawartość hemoglobiny i mioglobiny w tkance.</p></div>
+<div class="media rv">{img("nirs-moxy", "Czujnik NIRS Moxy na mięśniu")}<div class="tag"><b>NIRS + MOXY</b>natlenienie mięśnia na żywo</div></div></div></div></section>
+<section class="sec sec-t"><div class="wrap"><div class="split rev">
+<div><span class="eyebrow rv">Co dają wyniki</span><h2 class="rv d1">Konkretny kierunek treningu</h2>
+{checks(["Progi metaboliczne", "Zapotrzebowanie na tlen i sposób jego wykorzystania", "Ograniczenia zawodnika, czyli to, co hamuje wynik", "Priorytety: nad jakim treningiem pracować w pierwszej kolejności"])}</div>
+<div class="media rv">{img("badanie-teren", "Badanie wydolnościowe w terenie")}<div class="tag"><b>Badania terenowe</b>także poza laboratorium</div></div></div></div></section>
+<section class="sec sec-t"><div class="wrap">{head("Zalety", "Dlaczego<br>ta metoda")}
+<div class="feats">
+<div class="feat rv"><div class="ic">01</div><h4>Badania terenowe</h4><p>Możemy badać także poza laboratorium.</p></div>
+<div class="feat rv d1"><div class="ic">02</div><h4>Ciągła rejestracja</h4><p>Parametry zapisujemy przez cały czas wysiłku.</p></div>
+<div class="feat rv d2"><div class="ic">03</div><h4>Przewaga nad mleczanami</h4><p>Pomiar ciągły daje pełniejszy obraz niż badanie stężenia mleczanów we krwi.</p></div></div>
+<div class="pbar rv"><div><span class="k">Kompleksowa ocena wydolnościowa</span><b>450 zł</b><span>Na rowerze własnym lub stacjonarnym</span></div><a class="btn btn-p" href="/kontakt?usluga=Badanie+wydolno%C5%9Bciowe">Umów badanie {AR}</a></div></div></section>
+''' + forwho("Dla kogo są badania wydolnościowe w Bielsku-Białej",
+             ["Kolarze szosowi, MTB i triathloniści, którzy chcą poznać swoje progi i zaplanować trening na podstawie danych.",
+              "Biegacze oraz sportowcy dyscyplin wytrzymałościowych i siłowo-szybkościowych, indywidualnych i drużynowych.",
+              "Amatorzy z celem startowym, którzy zaczynają pracę z trenerem i potrzebują punktu odniesienia.",
+              "Zawodnicy, którzy chcą wiedzieć, co ogranicza ich wynik i nad czym pracować w pierwszej kolejności."], "biegacz-maska", "Badanie wydolnościowe biegacza") + steps(
+    [("Kontakt i termin", "Dzwonisz, piszesz albo wypełniasz formularz. Ustalamy termin w studiu przy ul. Kustronia 12 w Bielsku-Białej. Badania terenowe też są możliwe."),
+     ("Przygotowanie", "Podpowiadamy, jak przygotować się do badania, jaki sprzęt zabrać i na czym najlepiej testować: na rowerze własnym lub stacjonarnym."),
+     ("Test wysiłkowy", "W trakcie wysiłku rejestrujemy natlenienie mięśni (NIRS, MOXY) oraz wymianę gazową (ergospirometria PNOE). Parametry zapisujemy przez cały czas testu."),
+     ("Omówienie wyników", "Pokazujemy progi metaboliczne, zapotrzebowanie na tlen i sposób jego wykorzystania oraz ograniczenia zawodnika."),
+     ("Kierunek treningu", "Ustalamy priorytety: nad jakim treningiem pracować w pierwszej kolejności. Na tej podstawie można zbudować plan treningowy, także w ramach opieki trenerskiej.")],
+    "Wizyta", "Jak wygląda badanie krok po kroku") + faq(BW_FAQ) + REVIEWS + cta("Umów badanie wydolnościowe", "Napisz lub zadzwoń. Podpowiemy, jak przygotować się do badania.", "badanie-teren", "Formularz kontaktowy")
+page("/badania-wydolnosciowe", "Badania wydolnościowe Bielsko-Biała | NIRS i PNOE | Power of Science",
+     "Badania wydolnościowe w Bielsku-Białej: NIRS, MOXY i ergospirometria PNOE. Progi metaboliczne, limitery i kierunek treningu. 450 zł.", bw, BW_FAQ)
+
+# ================================================================ OPIEKA TRENERSKA
+OT_FAQ = [
+    ("Ile kosztuje opieka trenerska?", "Pakiety dla kolarzy i triathlonistów kosztują: Premium 600 zł miesięcznie, Premium Plus 850 zł, a Premium Gold 1600 zł. W Premium Plus i Premium Gold zawodnikiem opiekuje się dwóch trenerów: Michał Brauliński i Maciej Potucha."),
+    ("Czy opieka trenerska działa online?", "Tak. Pracujemy na miejscu w Bielsku-Białej oraz zdalnie, z zawodnikami z całej Polski."),
+    ("Co obejmuje pakiet Premium?", "Plan na TrainingPeaks i analizę w WKO5, analizę treningów i wyścigów, nieograniczony kontakt z trenerem, analizę badań, doradztwo sprzętowe, treningi grupowe i rabaty."),
+    ("Czy trener pracuje z początkującymi?", "Tak. Przyjmujemy zarówno początkujących amatorów, jak i zawodowców. Najważniejsze są chęci i ambicja rozwoju."),
+    ("Jak kontaktuję się z trenerem?", "Osobiście, telefonicznie, mailowo oraz przez WhatsApp i Messenger, bez ograniczeń."),
+    ("Jakie narzędzia wykorzystujecie w planowaniu treningu?", "Plany prowadzimy na TrainingPeaks, a dane analizujemy w WKO5. Trener ma też wgląd w wyniki badań wydolnościowych."),
+    ("Czy dostanę rabat na inne usługi?", "Tak. Podopieczni mają rabaty 20–50% na inne usługi firmy oraz rabaty u partnerów sprzętowych."),
+    ("Jak zacząć współpracę?", "Napisz lub zadzwoń, a omówimy cele i dostępność. Po wstępnej weryfikacji umawiamy spotkanie osobiste lub online."),
+]
+ot = phero("Opieka trenerska", 'Trener Michał Brauliński<br><span class="grad">i Twój plan na sezon</span>',
+           "Michał Brauliński prowadzi kolarzy i triathlonistów od młodzika po masters. Łączy wiedzę fizjologa z praktyką trenera: plan na TrainingPeaks, analiza w WKO5 i stały kontakt, na miejscu i zdalnie.",
+           "grupa-szosa", cta=("Zacznij współpracę", "/kontakt?usluga=Opieka+trenerska"), cta2=("Zobacz pakiety", "#pakiety"),
+           meta=[("13 lat", "doświadczenia trenerskiego i w diagnostyce"), ("1000+", "przebadanych sportowców w 12 lat"), ("AWF Warszawa", "kierunek trenerski"), ("UCI · TP · WKO5", "ukończone kursy")]) + STATS + f'''
+<section class="sec sec-t"><div class="wrap"><div class="split">
+<div class="coach rv"><span class="av">MB</span><b>Michał Brauliński</b><span>Główny trener, fizjolog</span><span class="ach">Mistrz Świata Masters ITT · Sarajewo 2021</span></div>
+<div><span class="eyebrow rv">O trenerze</span><h2 class="rv d1">Kto będzie Cię prowadził</h2>
+<p class="rv d2">Michał Brauliński jest trenerem kolarstwa i triathlonu oraz fizjologiem. Ma 13 lat doświadczenia trenerskiego i w diagnostyce wydolnościowej. Pracował w Centrum Diagnostyki Diagnostix i w Progres Lab, a przez ostatnie 12 lat przebadał ponad 1000 sportowców.</p>
+<p class="rv d2">Współpracował treningowo i diagnostycznie ze sportowcami wielu dyscyplin: kolarstwa, triathlonu, biegania, piłki nożnej, wioślarstwa i sportów motorowych. Nie boi się wyzwań.</p>
+<p class="rv d2">Jego podopieczni to triathloniści oraz kolarze szosowi i MTB, od kategorii młodzika, przez juniora i elitę, po mastersów i amatorów. Wygrywali wiele wyścigów i zawodów, m.in. mistrz Polski elity na torze, mistrzowie Polski Masters i medaliści mistrzostw świata Masters.</p>
+<p class="rv d2">Publikuje teksty treningowe i badawcze w ogólnopolskich magazynach sportowych.</p>
+<a class="btn btn-g rv d3" href="/kadra" style="margin-top:30px">Cała kadra {AR}</a></div></div></div></section>
+<section class="sec sec-t"><div class="wrap">{head("Zakres opieki", "Co<br>dostajesz")}
+<div class="gets">{"".join(f'<div class="get rv{f" d{i % 4}" if i % 4 else ""}"><span>{i + 1:02d}</span><p>{t}</p></div>' for i, t in enumerate([
+    "Plany treningowe i edukacja treningowa", "Nieograniczony kontakt z trenerem: osobiście, telefonicznie, mailowo, WhatsApp i Messenger",
+    "Kontrola badań morfologicznych, konsultacje dotyczące suplementacji i diety", "Wsparcie mentalne",
+    "Treningi indywidualne i spotkania, np. na rowerze lub na siłowni na miejscu", "Analiza badań wydolnościowych i krwi",
+    "Plany siłowe układane z trenerem przygotowania motorycznego", "Rabaty 20–50% na inne usługi firmy oraz rabaty u partnerów sprzętowych"]))}</div>
+<div class="gal mt"><figure class="w rv">{img("event", "Spotkanie zawodników Power of Science Team ze sponsorami")}</figure><figure class="rv d1">{img("shoes", "Analiza ruchu i ustawienia nóg zawodnika")}</figure><figure class="rv d2">{img("siodlo", "Mapa rozkładu nacisku na siodle")}</figure></div></div></section>
+<section class="sec sec-t" id="pakiety"><div class="wrap">{head("Pakiety", "Wybierz<br>poziom wsparcia", "Każdy pakiet zawiera opiekę trenerską bez ograniczeń. Droższe dodają treningi indywidualne i diagnostykę.")}
+<div class="plans">{COACH_PLANS}</div></div></section>
+<section class="sec sec-t"><div class="wrap"><div class="split rev">
+<div class="media rv">{img("gym", "Analiza ruchu na sali treningowej")}<div class="tag"><b>Drugi trener</b>w pakietach Premium Plus i Gold</div></div>
+<div><span class="eyebrow rv">Drugi trener</span><h2 class="rv d1">Maciej Potucha</h2>
+<p class="rv d2">Trener przygotowania motorycznego i bikefitter. Absolwent AWF Katowice (wychowanie fizyczne, gimnastyka korekcyjna i wady postawy), certyfikowany trener personalny, instruktor kulturystyki i trójboju siłowego. Odpowiada za plany siłowe i treningi motoryczne podopiecznych.</p>
+<a class="btn btn-g rv d3" href="/kadra" style="margin-top:30px">O Macieju {AR}</a></div></div></div></section>
+''' + forwho("Dla kogo jest opieka trenerska",
+             ["Kolarze szosowi i MTB oraz triathloniści, od początkujących amatorów po zawodowców.", "Zawodnicy, którzy chcą pracować z trenerem na miejscu w Bielsku-Białej albo zdalnie, w całej Polsce.",
+              "Osoby, które szukają stałej relacji z trenerem, a nie gotowego planu z internetu.", "Sportowcy chcący połączyć trening z badaniami wydolnościowymi, bikefittingiem i treningiem motorycznym."], "zespol", "Zawodnicy Power of Science") + steps(
+    [("Kontakt", "Piszesz lub dzwonisz i opowiadasz o celach, doświadczeniu oraz dostępności czasowej."),
+     ("Wstępna weryfikacja", "Omawiamy Twoją sytuację i dobieramy pakiet. Opieka działa także online, w całej Polsce."),
+     ("Spotkanie lub rozmowa online", "Umawiamy spotkanie osobiste w Bielsku-Białej albo rozmowę online. Analizujemy dotychczasowe wyniki i badania."),
+     ("Plan i stały kontakt", "Dostajesz plan na TrainingPeaks, a trener analizuje Twoje treningi i wyścigi w WKO5. Kontakt z trenerem jest bez ograniczeń.")],
+    "Wizyta", "Jak zaczyna się współpraca z trenerem") + faq(OT_FAQ) + REVIEWS + cta("Zacznij trenować z Michałem", "Napisz lub zadzwoń, a omówimy cele i dostępność. Po wstępnej rozmowie umawiamy spotkanie osobiste lub online.", "alpy", "Formularz kontaktowy")
+page("/opiekatrenerska", "Michał Brauliński: trener kolarski i triathlonowy | Power of Science",
+     "Opieka trenerska dla kolarzy i triathlonistów: Michał Brauliński, plan na TrainingPeaks, analiza WKO5, kontakt bez ograniczeń. Pakiety od 600 zł/mies., online w całej Polsce.", ot, OT_FAQ)
+
+# ================================================================ TRENING MOTORYCZNY
+TM_FAQ = [
+    ("Ile kosztuje trening motoryczny w Bielsku-Białej?", "Trening indywidualny kosztuje 150 zł, a dla dwóch osób 200 zł. Pakiet plan + 2 treningi to 400 zł miesięcznie, a pakiet 10 treningów kosztuje 1200 zł."),
+    ("Ile trwa jeden trening?", "Trening indywidualny trwa od 1 do 1,5 godziny."),
+    ("Czy trening motoryczny jest tylko dla sportowców?", "Nie. Pomaga także w rehabilitacji, powrocie do sprawności po urazach, zdrowiu i kondycji ogólnej, osobom starszym oraz dzieciom i młodzieży."),
+    ("Jak trening motoryczny pomaga kolarzom i biegaczom?", "U kolarzy poprawia technikę pedałowania, siłę maksymalną i moc oraz zmniejsza ryzyko urazów. U biegaczy poprawia technikę i ekonomikę biegu oraz zmniejsza ryzyko tendinopatii i dolegliwości pleców."),
+    ("Czy trening motoryczny zmniejsza ryzyko kontuzji?", "Tak, zwiększa odporność tkanek i stabilność stawów, dlatego działa także jako profilaktyka kontuzji."),
+    ("Co zawiera pakiet plan + 2 treningi?", "Pakiet za 400 zł miesięcznie obejmuje plan treningowy oraz dwa treningi indywidualne w miesiącu."),
+    ("Jak się zapisać na trening motoryczny?", f"Zadzwoń pod numer {TEL_FIT}, napisz do nas albo wypełnij formularz kontaktowy. Umówimy termin w studiu przy ul. Kustronia 12."),
+]
+tm = phero("Trening motoryczny", 'Siła, która<br><span class="grad">jedzie na rowerze</span>',
+           "Rozwijamy siłę, moc, szybkość, wytrzymałość, koordynację i elastyczność. Trening dobieramy do Twoich potrzeb i celów, a przy okazji działa jak profilaktyka kontuzji.",
+           "gym", cta=(f"Zapisz się: {TEL_FIT}", f"tel:{TEL_FIT.replace(' ', '')}"), cta2=("Zobacz ceny", "#ceny"),
+           meta=[("od 150 zł", "trening indywidualny"), ("1–1,5 h", "jeden trening"), ("400 zł / mies.", "plan + 2 treningi")]) + STATS + f'''
+<section class="sec sec-t"><div class="wrap"><div class="split">
+<div><span class="eyebrow rv">Korzyści</span><h2 class="rv d1">Po co trening motoryczny</h2>
+{checks(["Mniej kontuzji dzięki większej odporności tkanek i stabilności stawów", "Lepszy metabolizm, w tym gospodarka glikemiczna i mobilizacja kwasów tłuszczowych",
+         "Lepsze wyniki w kolarstwie, bieganiu i pływaniu, bo siła przekłada się na moc", "Lepsza sylwetka i postawa ciała", "Mocniejsze kości i mniejsze ryzyko złamań"])}</div>
+<div class="media rv">{img("studio-2", "Sala treningu motorycznego w studiu")}</div></div></div></section>
+<section class="sec sec-t"><div class="wrap">{head("W Twoim sporcie", "Efekt<br>na trasie")}
+<div class="feats">
+<div class="feat rv"><div class="ic">01</div><h4>Kolarstwo</h4><p>Lepsza technika pedałowania, siła maksymalna, wyższe waty, większy komfort jazdy i mniej urazów.</p></div>
+<div class="feat rv d1"><div class="ic">02</div><h4>Bieganie</h4><p>Większa wytrzymałość i szybkość, lepsza technika i ekonomika biegu, mniej tendinopatii i dolegliwości pleców.</p></div>
+<div class="feat rv d2"><div class="ic">03</div><h4>Pływanie</h4><p>Lepsza ruchomość odcinka piersiowego i stawów barkowych oraz siła mięśni wokół nich.</p></div></div></div></section>
+<section class="sec sec-t" id="ceny"><div class="wrap">{head("Oferta", "Wybierz<br>formę treningu")}
+<div class="pcards">
+<a class="pc rv" href="/kontakt?usluga=Trening+motoryczny"><span class="k">Trening indywidualny</span><b>150 zł</b><span>1–1,5 h dla jednej osoby. Dla dwóch osób 200 zł.</span></a>
+<a class="pc hl rv d1" href="/kontakt?usluga=Trening+motoryczny"><span class="k">Plan + 2 treningi</span><b>400 zł <small>/ mies.</small></b><span>Plan treningowy i dwa treningi indywidualne w miesiącu</span></a>
+<a class="pc rv d2" href="/kontakt?usluga=Trening+motoryczny"><span class="k">Pakiet 10 treningów</span><b>1200 zł</b><span>Dziesięć treningów indywidualnych</span></a></div></div></section>
+<section class="sec sec-t"><div class="wrap"><div class="split rev">
+<div class="media rv">{img("shoes", "Analiza osi nóg biegacza z zaznaczonymi punktami pomiarowymi")}</div>
+<div><span class="eyebrow rv">Dla każdego</span><h2 class="rv d1">Nie tylko dla zawodników</h2>
+<p class="rv d2">Trening motoryczny pomaga w sporcie, rehabilitacji i powrocie do sprawności po urazach, ale też w zdrowiu i kondycji ogólnej. Wspiera osoby starsze w utrzymaniu masy mięśniowej i mineralizacji kości, a dzieci i młodzież w nauce podstawowych umiejętności ruchowych.</p></div></div></div></section>
+''' + forwho("Dla kogo jest trening motoryczny w Bielsku-Białej",
+             ["Kolarze, biegacze i triathloniści, którzy chcą jechać i biec mocniej, a przy tym rzadziej łapać kontuzje.", "Amatorzy, którzy chcą poprawić sylwetkę, postawę i ogólną sprawność.",
+              "Osoby wracające do sprawności po urazach oraz seniorzy dbający o masę mięśniową i mineralizację kości.", "Dzieci i młodzież, które uczą się podstawowych umiejętności ruchowych."], "grupa-studio", "Zawodnicy przed studiem") + steps(
+    [("Rozmowa o celach", "Zapisujesz się telefonicznie lub piszesz do nas. Ustalamy, czego potrzebujesz: wyniku w sporcie, zdrowia czy powrotu do formy."),
+     ("Ocena i plan", "Trener przygotowania motorycznego dobiera ćwiczenia i obciążenia do Twojego sportu, poziomu i celów."),
+     ("Treningi w studiu", "Trenujesz indywidualnie w Power of Science w Bielsku-Białej. Jeden trening trwa 1–1,5 godziny."),
+     ("Kontrola postępów", "Na bieżąco korygujemy plan, a siłę łączymy z treningiem sportowym, tak aby przekładała się na wynik na trasie.")],
+    "Wizyta", "Jak wygląda współpraca krok po kroku") + faq(TM_FAQ) + REVIEWS + cta("Zacznij trenować siłę", "Zapisz się telefonicznie lub napisz do nas.", "gym", "Formularz kontaktowy")
+page("/treningmotoryczny", "Trening motoryczny Bielsko-Biała | od 150 zł | Power of Science",
+     "Trening motoryczny w Bielsku-Białej dla kolarzy, biegaczy i triathlonistów: siła, moc, profilaktyka kontuzji. Od 150 zł, pakiet 10 treningów 1200 zł.", tm, TM_FAQ)
+
+# ================================================================ TLENOTERAPIA
+TL_FAQ = [
+    ("Ile kosztuje tlenoterapia hiperbaryczna w Bielsku-Białej?", "Pojedyncza sesja trwająca 60 minut kosztuje 130 zł."),
+    ("Na czym polega tlenoterapia hiperbaryczna?", "Polega na oddychaniu tlenem w warunkach podwyższonego ciśnienia, w komorze hiperbarycznej."),
+    ("Ile trwa jedna sesja?", "Jedna sesja trwa 60 minut."),
+    ("Czy są pakiety sesji?", "Tak. Pakiety kilku sesji ustalamy indywidualnie. Napisz lub zadzwoń, a podamy aktualną ofertę i wolne terminy."),
+    ("Czy przed sesją trzeba się skontaktować?", "Tak. Przed pierwszą sesją skontaktuj się z nami, aby omówić swoją sytuację. Informacje na stronie mają charakter ogólny."),
+    ("Czy tlenoterapię można łączyć z innymi usługami?", "Tak. Sesję możesz połączyć w jednej wizycie z badaniem wydolnościowym, bikefittingiem lub treningiem motorycznym, bo wszystkie usługi mamy w jednym studiu w Bielsku-Białej."),
+    ("Jak umówić sesję tlenoterapii?", f"Zadzwoń pod numer {TEL_FIT} lub {TEL}, napisz do nas albo użyj formularza kontaktowego. Podamy wolne terminy i omówimy Twoją sytuację przed pierwszą sesją."),
+    ("Gdzie odbywają się sesje?", "Sesje odbywają się w studiu Power of Science Performance Lab przy ul. Kustronia 12 w Bielsku-Białej."),
+]
+tl = phero("Tlenoterapia hiperbaryczna", 'Tlen pod<br><span class="grad">ciśnieniem</span>',
+           "Sesje tlenoterapii w komorze hiperbarycznej w studiu Power of Science. Tlenoterapia hiperbaryczna polega na oddychaniu tlenem w warunkach podwyższonego ciśnienia.",
+           "studio-1", cta=("Zapytaj o termin", "/kontakt?usluga=Tlenoterapia+hiperbaryczna"), cta2=(f"Zadzwoń {TEL}", f"tel:{TEL.replace(' ', '')}"),
+           meta=[("O₂", "komora hiperbaryczna"), ("60 min", "jedna sesja"), ("130 zł", "pojedyncza sesja")]) + STATS + f'''
+<section class="sec sec-t"><div class="wrap"><div class="split">
+<div><span class="eyebrow rv">O usłudze</span><h2 class="rv d1">Tlenoterapia hiperbaryczna w studiu Power of Science</h2>
+<p class="rv d2">Tlenoterapia hiperbaryczna polega na oddychaniu tlenem w warunkach podwyższonego ciśnienia, w komorze hiperbarycznej. W naszym studiu w Bielsku-Białej pojedyncza sesja trwa 60 minut i kosztuje 130 zł.</p>
+<p class="rv d2">Tlenoterapię mamy w jednym miejscu z badaniami wydolnościowymi, bikefittingiem, treningiem motorycznym i opieką trenerską. Dzięki temu możesz zadbać o regenerację tam, gdzie trenujesz, i łatwo połączyć kilka usług w jednej wizycie.</p></div>
+<div class="pstack rv"><div class="pc hl"><span class="k">Pojedyncza sesja</span><b>130 zł</b><span>Sesja tlenoterapii w komorze hiperbarycznej, 60 minut</span></div>
+<div class="pc"><span class="k">Pakiety sesji</span><b style="font-size:30px">indywidualnie</b><span>Pakiety kilku sesji ustalamy indywidualnie. Napisz lub zadzwoń, a podamy aktualną ofertę i wolne terminy.</span></div>
+<p class="note">Informacje na tej stronie mają charakter ogólny i nie zastępują porady lekarza. Przed pierwszą sesją skontaktuj się z nami, aby omówić swoją sytuację.</p></div></div></div></section>
+''' + forwho("Dla kogo jest tlenoterapia hiperbaryczna w Bielsku-Białej",
+             ["Sportowcy i aktywni amatorzy, którzy chcą włączyć sesje w komorze hiperbarycznej do swojej rutyny regeneracyjnej.",
+              "Osoby, które chcą skorzystać z tlenoterapii w jednym miejscu z badaniami, treningiem i opieką trenerską.",
+              "Każdy, kto przed pierwszą sesją chce omówić swoją sytuację z naszym zespołem."], "budynek", "Budynek studia Power of Science") + steps(
+    [("Kontakt i rozmowa", "Dzwonisz lub piszesz. Przed pierwszą sesją omawiamy Twoją sytuację i ustalamy termin."),
+     ("Sesja w komorze", "Oddychasz tlenem w warunkach podwyższonego ciśnienia. Pojedyncza sesja trwa 60 minut."),
+     ("Kolejne sesje", "Jeśli planujesz więcej sesji, ustalamy pakiet indywidualnie i podajemy aktualną ofertę oraz wolne terminy.")],
+    "Wizyta", "Jak wygląda sesja krok po kroku") + faq(TL_FAQ) + REVIEWS + cta("Umów sesję", "Zadzwoń lub napisz, a ustalimy termin.", "studio-1", "Formularz kontaktowy")
+page("/tlenoterapia-hiperbaryczna", "Tlenoterapia hiperbaryczna Bielsko-Biała | 130 zł | Power of Science",
+     "Tlenoterapia hiperbaryczna w Bielsku-Białej: sesja 60 min w komorze hiperbarycznej za 130 zł, pakiety ustalane indywidualnie. Studio Power of Science.", tl, TL_FAQ)
+
+# ================================================================ CENNIK
+of = f'''<section class="hero phero" style="min-height:60svh"><div class="hero-bg">{img("studio-2", "", eager=True)}</div><div class="wrap">
+<div class="crumbs rv"><a href="/">Strona główna</a> / Cennik</div><h1 class="rv d1">Jasne <span class="grad">ceny</span></h1><p class="lead rv d2">Wszystkie usługi w jednym miejscu. Pytania o pakiety, rabaty i terminy kieruj do nas telefonicznie lub mailowo.</p>
+<div class="hero-cta rv d3"><a class="btn btn-p" href="/kontakt">Umów wizytę {AR}</a></div></div></section>
+<section class="sec" style="padding-top:60px"><div class="wrap"><div class="tabset">
+<div class="tabs rv"><button class="on" data-t="t1">Bikefitting</button><button data-t="t2">Opieka trenerska</button><button data-t="t3">Treningi indywidualne</button><button data-t="t4">Badania i terapia</button></div>
+<div class="tpanel on" id="t1"><div class="plist">
+{prow("Pełny bikefitting", "ok. 3 h, rower szosowy, MTB lub e-bike", "750 zł")}
+{prow("Pełny bikefitting, triathlon lub jazda na czas", "ok. 3 h", "850 zł")}
+{prow("Drugi lub trzeci rower przy tym samym fittingu", "szosa, MTB, e-bike", "400 zł")}
+{prow("Konsultacja bikefittingowa z drobnymi korektami", "ok. 1 h", "300 zł")}
+{prow("Indywidualne wkładki FootBalance", "wykonane na miejscu", "400 zł")}
+{prow("Dobór siodła na matach tensometrycznych Gebiomized", "ok. 1,5 h", "400 zł")}</div></div>
+<div class="tpanel" id="t2"><div class="plans">{COACH_PLANS}</div></div>
+<div class="tpanel" id="t3"><div class="plist">
+{prow("Trening kolarski z trenerem", "1,5–2 h, 1 osoba (2 osoby: 300 zł)", "250 zł")}
+{prow("Trening kolarski za skuterem", "1–1,5 h, 1 osoba (2 osoby: 250 zł)", "200 zł")}
+{prow("Trening motoryczny lub siłowy", "1–1,5 h, 1 osoba (2 osoby: 200 zł)", "150 zł")}
+{prow("Przygotowanie motoryczne kolarstwo i triathlon", "plan miesięczny i 2 sesje indywidualne", "400 zł / mies.")}
+{prow("Pakiet 10 treningów motorycznych", "", "1200 zł")}</div></div>
+<div class="tpanel" id="t4"><div class="plist">
+{prow("Kompleksowa ocena wydolnościowa", "na rowerze własnym lub stacjonarnym", "450 zł")}
+{prow("Tlenoterapia hiperbaryczna", "sesja 60 min w komorze hiperbarycznej", "130 zł")}</div></div>
+<p class="mt rv" style="color:var(--mut)">Podopieczni opieki trenerskiej mają rabaty 20–50% na inne usługi firmy. Pakiety tlenoterapii ustalamy indywidualnie.</p>
+</div></div></section>''' + cta("Masz pytania o ofertę?", "Zadzwoń lub napisz. Pomożemy dobrać usługę.")
+page("/oferta", "Cennik usług | Power of Science Bielsko-Biała",
+     "Cennik: bikefitting od 750 zł, badanie wydolnościowe 450 zł, opieka trenerska od 600 zł/mies., trening motoryczny od 150 zł, tlenoterapia 130 zł.", of)
+
+# ================================================================ KADRA
+TEAM = [
+    ("MB", "Trener i fizjolog", "Michał Brauliński", "AWF Warszawa, kierunek trenerski", "kolarstwo i triathlon, diagnostyka wydolnościowa",
+     "Absolwent AWF Warszawa, kierunek trenerski. Trener kolarstwa i triathlonu. Ma 13 lat doświadczenia trenerskiego i w diagnostyce wydolnościowej.",
+     ["Współpracował treningowo i diagnostycznie ze sportowcami wielu dyscyplin: kolarstwa, triathlonu, biegania, piłki nożnej, wioślarstwa i sportów motorowych. W ciągu ostatnich 12 lat przebadał ponad 1000 sportowców. Nie boi się wyzwań.",
+      "Ukończył też kursy UCI, TrainingPeaks, WKO5 oraz z diagnostyki wydolnościowej.",
+      "Specjalizuje się w badaniach wydolnościowych w sportach wytrzymałościowych. Pracował w Centrum Diagnostyki Diagnostix i w Progres Lab.",
+      "Mistrz Świata Masters w jeździe indywidualnej na czas (kategoria 19–34 lata, Sarajewo 2021). Były kolarz elity, reprezentował m.in. Voster Cycling Team, BSA Pro Tour, Legię Warszawa i Sante Whistle BSA.",
+      "Jego podopieczni to triathloniści oraz kolarze szosowi i MTB, od kategorii młodzika, przez juniora i elitę, po mastersów i amatorów. Jego zawodnicy wygrywali wiele wyścigów i zawodów, m.in. mistrz Polski elity na torze, mistrzowie Polski Masters oraz medaliści mistrzostw świata Masters. Publikuje teksty treningowe i badawcze w ogólnopolskich magazynach sportowych."]),
+    ("MP", "Bikefitter i trener przygotowania motorycznego", "Maciej Potucha", "AWF Katowice, wychowanie fizyczne (gimnastyka korekcyjna i wady postawy)", "bikefitting, przygotowanie motoryczne",
+     "Absolwent AWF Katowice, wychowanie fizyczne, ze specjalizacją w gimnastyce korekcyjnej i wadach postawy. Certyfikowany trener personalny, instruktor kulturystyki i trójboju siłowego.",
+     ["Ukończył kursy z treningu funkcjonalnego, techniki przysiadu, kształtowania siły i mocy oraz suplementacji. Wcześniej trenował piłkę nożną i trójbój siłowy.",
+      "Obecnie ściga się w Elicie w klubie Power of Science RK Exclusive Doors. Wygrywał m.in. Starachowicką Strzałę, Europa Starachowice Race i Rurę na Kocierz."]),
+    ("ZF", "Masażystka, współpraca przy wyjazdach", "Zuzanna Froń", "AWF Katowice, fizjoterapia (ostatni rok studiów)", "masaż i regeneracja",
+     "Masażystka i studentka ostatniego roku fizjoterapii na AWF w Katowicach. Wcześniej ścigała się w kategorii U-23, więc zna kolarstwo także od strony zawodniczki.",
+     ["Na wyjazdach prowadzi bufety i ogarnia organizację. Dba o regenerację uczestników i o dobrą atmosferę w całej ekipie."]),
+]
+team = "".join(
+    f'''<div class="mem rv{f" d{i}" if i else ""}"><div class="ph">{a}</div><div class="bd"><div class="rl">{r}</div><h4>{n}</h4>
+<dl><dt>Wykształcenie</dt><dd>{e}</dd><dt>Specjalizacja</dt><dd>{s}</dd></dl><p>{b}</p>
+<details class="bio"><summary>Pełny biogram</summary>{"".join(f"<p>{x}</p>" for x in more)}</details></div></div>'''
+    for i, (a, r, n, e, s, b, more) in enumerate(TEAM))
+kd = f'''<section class="hero phero" style="min-height:66svh"><div class="hero-bg">{img("zespol", "", eager=True)}</div><div class="wrap">
+<div class="crumbs rv"><a href="/">Strona główna</a> / Kadra</div><span class="eyebrow rv">Kadra</span><h1 class="rv d1">Ludzie, którzy<br><span class="grad">to przejechali</span></h1>
+<p class="lead rv d2">Cała nasza kadra to wychowankowie Akademii Wychowania Fizycznego, z szeroką wiedzą z fizjologii, biomechaniki i przygotowania motorycznego. Do tego doświadczenie z krajowych i światowych startów.</p></div></section>
+{STATS}<section class="sec sec-t"><div class="wrap"><div class="team">{team}</div></div></section>''' + REVIEWS + cta("Poznajmy się", "Napisz lub zadzwoń. Opowiedz nam o swoich celach.")
+page("/kadra", "Kadra trenerska | Power of Science Bielsko-Biała",
+     "Kadra Power of Science: Michał Brauliński (trener i fizjolog, Mistrz Świata Masters), Maciej Potucha (bikefitter, trener motoryczny), Zuzanna Froń (masaż i regeneracja).", kd)
+
+# ================================================================ KONTAKT
+opts = "".join(f"<option>{o}</option>" for o in ["Bikefitting", "Opieka trenerska", "Badanie wydolnościowe", "Trening motoryczny", "Tlenoterapia hiperbaryczna", "Peleton Tour", "Inne"])
+kt = f'''<section class="hero phero" style="min-height:60svh"><div class="hero-bg">{img("budynek", "", eager=True)}</div><div class="wrap">
+<div class="crumbs rv"><a href="/">Strona główna</a> / Kontakt</div><span class="eyebrow rv">Kontakt</span><h1 class="rv d1">Porozmawiajmy o<br><span class="grad">Twoim celu</span></h1><p class="lead rv d2">Napisz, zadzwoń lub wpadnij do studia w Bielsku-Białej. Odpowiadamy na pytania o usługi, terminy i ceny.</p></div></section>
+<section class="sec" style="padding-top:60px"><div class="wrap"><div class="ct">
+<div class="ci rv"><div><span>Studio</span><b>Power of Science Performance Lab</b><br><b style="font-size:17px;color:#c4ccd6">{ADR}</b><br><a class="acc" style="font-size:15px" href="{G_READ}" rel="noopener">Otwórz w Mapach Google ↗</a></div>
+<div><span>Bikefitting</span><a href="mailto:{MAIL_FIT}">{MAIL_FIT}</a><br>{tel(TEL_FIT)} · {tel(TEL)}</div>
+<div><span>Pozostałe usługi</span>{f'<a href="mailto:{MAIL}">{MAIL}</a><br>' if MAIL else ""}{tel(TEL)}</div>
+<div><span>Social media</span><a href="{FB}" rel="noopener">Facebook</a> · <a href="{IG}" rel="noopener">Instagram</a></div></div>
+<form class="f rv d1" data-mail="{MAIL or MAIL_FIT}" data-mailf="{MAIL_FIT}"><input class="hp" name="www" tabindex="-1" autocomplete="off" aria-hidden="true">
+<label>Imię i nazwisko<input name="imie" required autocomplete="name"></label><label>Telefon (opcjonalnie)<input name="tel" type="tel" autocomplete="tel"></label>
+<label class="full">E-mail<input name="email" type="email" required autocomplete="email"></label>
+<label class="full">Czego dotyczy zapytanie<select name="usluga">{opts}</select></label>
+<label class="full">Wiadomość<textarea name="msg" placeholder="Twoje cele, dyscyplina, preferowany termin…"></textarea></label>
+<label class="full cons"><input type="checkbox" required>Wyrażam zgodę na kontakt w sprawie mojego zapytania. Administratorem danych jest Power of Science Performance Lab.</label>
+<button class="btn btn-p full" style="justify-content:center">Przygotuj wiadomość {AR}</button>
+<p class="full" style="font-size:13px;color:var(--mut)">Przycisk otworzy Twój program pocztowy z gotową wiadomością do nas.</p></form></div>
+<div class="map rv"><iframe title="Mapa dojazdu do studia" loading="lazy" src="{G_EMBED}"></iframe></div></div></section>'''
+page("/kontakt", "Kontakt i rezerwacja | Power of Science Bielsko-Biała", f"Power of Science Performance Lab, {ADR}. Tel. {TEL_FIT}, {TEL}. Umów bikefitting, badanie wydolnościowe lub konsultację trenerską.", kt)
+
+page("/polityka-prywatnosci", "Polityka prywatności | Power of Science", "Polityka prywatności Power of Science Performance Lab.",
+     '<section class="sec" style="padding-top:160px"><div class="wrap" style="max-width:820px"><h1 style="font-size:56px;margin-bottom:30px">Polityka prywatności</h1><p>Treść polityki prywatności zostanie uzupełniona przed publikacją strony na domenie powerofscience.pl.</p></div></section>')
+
+page("/404", "Nie znaleziono strony | Power of Science", "Strona nie istnieje.",
+     f'<section class="sec" style="padding-top:200px;min-height:80vh"><div class="wrap"><span class="eyebrow">404</span><h1>Tej strony<br>nie ma na trasie.</h1><p class="lead mt">Wróć na <a class="acc" href="/">stronę główną</a> lub zobacz <a class="acc" href="/oferta">cennik</a>.</p></div></section>')
+
+urls = ["/", "/bikefitting", "/badania-wydolnosciowe", "/opiekatrenerska", "/treningmotoryczny", "/tlenoterapia-hiperbaryczna", "/kadra", "/oferta", "/kontakt"]
+(OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+                                 "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
+print("OK", len(list(OUT.glob("*.html"))), "stron")

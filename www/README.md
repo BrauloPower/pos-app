@@ -1,18 +1,11 @@
-# Nowa strona www.powerofscience.pl
+# Strona www.powerofscience.pl
 
-Strona statyczna (HTML/CSS/JS) przygotowana wcześniej na czacie („Power of Science – podgląd nowej strony”),
-oddzielna od aplikacji Next.js. Hosting: Cloudflare Workers ze statycznymi plikami (`wrangler.toml`).
-
-- `public/` – cała strona: podstrony w `<nazwa>/index.html`, zdjęcia i wideo w `assets/`.
-- `public/_redirects` – przekierowania 301 ze starych adresów strony na Wix.
-- `public/_headers` – `X-Robots-Tag: noindex` na czas podglądu. Usuń przed przeniesieniem domeny.
-
-Wdrożenie (z komputera z Node.js):
+Statyczna strona generowana skryptem `build.py` (Python 3, bez zależności) do katalogu `public/`.
+Wygląd: `public/assets/style.css` i `public/assets/main.js`. Treści i ceny: w `build.py`.
 
     cd www
-    npx wrangler login     # raz, logowanie do Cloudflare w przeglądarce
-    npx wrangler deploy
+    POS_MAIL=adres@domena python3 build.py   # ogólny e-mail kontaktowy (bez zmiennej pole jest pomijane)
+    npx wrangler deploy                        # podgląd: https://pos-www.snowy-wood-a7a8.workers.dev
 
-Podgląd: https://pos-www.snowy-wood-a7a8.workers.dev
-
-Do uzupełnienia: adresy e-mail (w plikach jest „[adres e-mail]”), opinie Google (`/api/reviews`), zdjęcia kadry.
+- `public/_redirects` – przekierowania 301 ze starych adresów Wix.
+- `public/_headers` – `noindex` na czas podglądu (usunąć przy przenosinach domeny).
