@@ -1,14 +1,18 @@
 # Nowa strona www.powerofscience.pl
 
-Statyczna strona (HTML/CSS/JS, bez frameworka), oddzielna od aplikacji Next.js.
+Strona statyczna (HTML/CSS/JS) przygotowana wcześniej na czacie („Power of Science – podgląd nowej strony”),
+oddzielna od aplikacji Next.js. Hosting: Cloudflare Workers ze statycznymi plikami (`wrangler.toml`).
 
-- `build.py` – generuje wszystkie podstrony do `public/` (`python3 build.py`).
-  Adres e-mail kontaktowy podaj w zmiennej `POS_MAIL` (np. `POS_MAIL=... python3 build.py`).
-- `public/` – gotowa strona: podstrony, `assets/` (CSS, JS, czcionki, zdjęcia), `_redirects` (301 ze starych adresów Wix), `sitemap.xml`.
-- `make_worker.py` + `worker_kv.js` – podgląd na Cloudflare Workers (`pos-www`): strony w KV `pos-www-site`,
-  zdjęcia pobierane z obecnej strony Wix, czcionki z jsDelivr.
+- `public/` – cała strona: podstrony w `<nazwa>/index.html`, zdjęcia i wideo w `assets/`.
+- `public/_redirects` – przekierowania 301 ze starych adresów strony na Wix.
+- `public/_headers` – `X-Robots-Tag: noindex` na czas podglądu. Usuń przed przeniesieniem domeny.
 
-Podgląd: https://pos-www.snowy-wood-a7a8.workers.dev (noindex – Google go nie indeksuje).
+Wdrożenie (z komputera z Node.js):
 
-Przed przeniesieniem na domenę: zdjęcia z `public/assets/img` zamiast Wix, `robots.txt` na Allow + sitemap,
-zdjęcia kadry, polityka prywatności, formularz wysyłający e-mail po stronie serwera.
+    cd www
+    npx wrangler login     # raz, logowanie do Cloudflare w przeglądarce
+    npx wrangler deploy
+
+Podgląd: https://pos-www.snowy-wood-a7a8.workers.dev
+
+Do uzupełnienia: adresy e-mail (w plikach jest „[adres e-mail]”), opinie Google (`/api/reviews`), zdjęcia kadry.
