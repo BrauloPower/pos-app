@@ -17,3 +17,5 @@ supabase/.branches/
 .DS_Store
 npm-debug.log*
 .vercel
+www/.kv
+www/worker.js
