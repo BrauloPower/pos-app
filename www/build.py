@@ -187,12 +187,12 @@ COACH_PLANS = (
 
 # ================================================================ STRONA GŁÓWNA
 SERVICES = [
-    ("/bikefitting", "regulacja", "Bikefitting", "Pozycja bez bólu, z mocą i aerodynamiką. Pełny fitting trwa około 3 godzin i prowadzi go fizjoterapeuta sportowy.", "od 750 zł"),
-    ("/badania-wydolnosciowe", "badanie-spiro", "Badania wydolnościowe", "NIRS, MOXY i ergospirometria PNOE. Progi, limitery i kierunek treningu.", "450 zł"),
-    ("/opiekatrenerska", "grupa-szosa", "Opieka trenerska", "Plan na TrainingPeaks, analiza w WKO5 i stały kontakt z trenerem Michałem Braulińskim.", "od 600 zł / mies."),
+    ("/bikefitting", "fit-lab", "Bikefitting", "Pozycja bez bólu, z mocą i aerodynamiką. Pełny fitting trwa około 3 godzin i prowadzi go fizjoterapeuta sportowy.", "od 750 zł"),
+    ("/badania-wydolnosciowe", "badanie-maska", "Badania wydolnościowe", "NIRS, MOXY i ergospirometria PNOE. Progi, limitery i kierunek treningu.", "450 zł"),
+    ("/opiekatrenerska", "grupa-gory", "Opieka trenerska", "Plan na TrainingPeaks, analiza w WKO5 i stały kontakt z trenerem Michałem Braulińskim.", "od 600 zł / mies."),
     ("/treningmotoryczny", "gym", "Trening motoryczny", "Siła, moc i odporność na kontuzje, ułożone pod Twój sport i cele.", "od 150 zł"),
-    ("/tlenoterapia-hiperbaryczna", "studio-1", "Tlenoterapia hiperbaryczna", "Sesje w komorze hiperbarycznej w tym samym studiu.", "130 zł / 60 min"),
-    (TOUR, "alpy", "Peleton Tour", "Wyjazdy rowerowe po Europie i Azji w 2027: Majorka, Calpe, Pireneje, Alpy i Tajwan.", "terminy 2027"),
+    ("/tlenoterapia-hiperbaryczna", "tlen-komora", "Tlenoterapia hiperbaryczna", "Sesje w komorze hiperbarycznej w tym samym studiu.", "130 zł / 60 min"),
+    (TOUR, "alpy-grupa", "Peleton Tour", "Wyjazdy rowerowe po Europie i Azji w 2027: Majorka, Calpe, Pireneje, Alpy i Tajwan.", "terminy 2027"),
 ]
 svc = "".join(
     f'<a class="svc rv{f" d{i % 3}" if i % 3 else ""}" href="{u}"{" rel=noopener" if u.startswith("http") else ""}>{img(im, t)}'
@@ -202,10 +202,10 @@ svc = "".join(
 PATHS = [
     ("kolarz", "Kolarz", "Chcesz jechać szybciej i dłużej",
      ["Ustawienie roweru pod moc, komfort i aerodynamikę.", "Progi i limitery z NIRS oraz ergospirometrii.", "Plan w TrainingPeaks, analiza w WKO5, stały kontakt z trenerem."],
-     [("Bikefitting", "/bikefitting"), ("Badanie wydolnościowe", "/badania-wydolnosciowe"), ("Opieka trenerska", "/opiekatrenerska")], "fitting"),
+     [("Bikefitting", "/bikefitting"), ("Badanie wydolnościowe", "/badania-wydolnosciowe"), ("Opieka trenerska", "/opiekatrenerska")], "fit-kamera"),
     ("tri", "Triathlonista", "Trzy dyscypliny, jeden plan",
      ["Pozycja na rowerze do jazdy na czas dopasowana do biegu, który ma po niej nastąpić.", "Plan obejmujący pływanie, rower i bieg.", "Regeneracja, która pozwala utrzymać objętość."],
-     [("Bikefitting TT", "/bikefitting"), ("Opieka trenerska", "/opiekatrenerska"), ("Tlenoterapia", "/tlenoterapia-hiperbaryczna")], "grupa-studio"),
+     [("Bikefitting TT", "/bikefitting"), ("Opieka trenerska", "/opiekatrenerska"), ("Tlenoterapia", "/tlenoterapia-hiperbaryczna")], "studio-trenazery"),
     ("bieg", "Biegacz", "Więcej mocy, mniej kontuzji",
      ["Znasz swoje strefy i wiesz, jak je trenować.", "Siła i stabilizacja, które chronią stawy i wydłużają krok.", "Plan dopasowany do startów i do życia poza treningiem."],
      [("Badanie wydolnościowe", "/badania-wydolnosciowe"), ("Trening motoryczny", "/treningmotoryczny"), ("Opieka trenerska", "/opiekatrenerska")], "biegacz-maska"),
@@ -252,7 +252,7 @@ team_mini = "".join(f'<a class="tm rv{f" d{i}" if i else ""}" href="/kadra"><spa
                     for i, (a, n, r) in enumerate(TEAM_SHORT))
 
 home = f'''
-<section class="hero"><div class="hero-bg">{img("hero-kolarz", "Kolarz podczas badania wydolnościowego w terenie", eager=True)}</div>
+<section class="hero hero-dark"><div class="hero-bg">{img("badanie-maska", "Zawodnik podczas badania wydolnościowego z maską do ergospirometrii", eager=True)}</div>
 <div class="wrap"><span class="eyebrow rv">Power of Science Performance Lab</span>
 <h1 class="rv d1 h1s">Studio treningowo-diagnostyczne <span class="grad">dla sportowców w Bielsku-Białej</span></h1>
 <p class="lead rv d2">Performance Lab to miejsce, w którym diagnostyka spotyka trening. Badania wydolnościowe, bikefitting, opieka trenerska, trening motoryczny i regeneracja w jednym studiu. Prowadzą je trenerzy, którzy sami ścigali się na najwyższym poziomie.</p>
@@ -298,8 +298,8 @@ home = f'''
 {head("Kadra", "Ludzie, którzy<br>to przejechali", "Cała nasza kadra to wychowankowie AWF. Do tego doświadczenie z krajowych i światowych startów.")}
 <div class="tms">{team_mini}</div>
 <div class="gal mt">
-<figure class="w rv">{img("grupa-szosa", "Trening grupowy na szosie")}</figure><figure class="t rv d1">{img("fitting", "Kolarz na stanowisku do bikefittingu")}</figure><figure class="rv d2">{img("nirs-moxy", "Czujnik NIRS Moxy na udzie")}</figure>
-<figure class="rv">{img("wkladki", "Wkładki FootBalance")}</figure><figure class="rv d1">{img("zespol", "Zawodnicy Power of Science")}</figure><figure class="w rv d2">{img("alpy", "Wyjazd rowerowy w Alpy")}</figure></div></div></section>
+<figure class="w rv">{img("grupa-gory", "Trening grupowy w górach")}</figure><figure class="t rv d1">{img("fit-pomiar", "Pomiar roweru podczas bikefittingu")}</figure><figure class="rv d2">{img("nirs-moxy", "Czujnik NIRS Moxy na udzie")}</figure>
+<figure class="rv">{img("studio-wnetrze", "Wnętrze studia Power of Science Performance Lab")}</figure><figure class="rv d1">{img("studio-trenazery", "Trening grupowy na trenażerach w studiu")}</figure><figure class="w rv d2">{img("alpy-grupa", "Wyjazd rowerowy w Alpy")}</figure></div></div></section>
 
 {REVIEWS}
 
@@ -329,7 +329,7 @@ BF_FAQ = [
 ]
 bf = phero("Bikefitting", 'Rower ustawiony<br><span class="grad">pod Ciebie</span>',
            "Kompleksowy bikefitting prowadzi fizjoterapeuta sportowy na profesjonalnym sprzęcie. Ustawiamy pozycję po wywiadzie i badaniu zdolności motorycznych, żeby jazda była wygodna, wydajna i aerodynamiczna.",
-           "fitting", cta=("Umów się na bikefitting", "/kontakt?usluga=Bikefitting"), cta2=("Zobacz ceny", "#ceny"),
+           "fit-lab", cta=("Umów się na bikefitting", "/kontakt?usluga=Bikefitting"), cta2=("Zobacz ceny", "#ceny"),
            meta=[("ok. 3 h", "pełny bikefitting"), ("od 750 zł", "szosa · MTB · e-bike"), ("Raport PDF", "wymiary roweru i ćwiczenia")],
            extra=f'<p class="rv d3 hero-note">Rezerwacje: {tel(TEL_FIT)} · {tel(TEL)} · <a href="mailto:{MAIL_FIT}">{MAIL_FIT}</a></p>') + STATS + f'''
 <section class="sec sec-t" id="ceny"><div class="wrap">{head("Cennik", "Wybierz<br>pakiet", "Kompletny bikefitting to około 3 godziny pracy. Są też krótsze usługi, jeśli potrzebujesz tylko korekty, siodła albo wkładek.")}
@@ -353,18 +353,20 @@ bf = phero("Bikefitting", 'Rower ustawiony<br><span class="grad">pod Ciebie</spa
 <p class="rv d2">Wywiad i badanie fizjoterapeutyczne, skan stopy, dobór wkładek, a potem ustawienie roweru. Cała wizyta w jednym miejscu, z jednym zespołem.</p>
 <p class="rv d2" style="color:var(--mut);font-size:15px">Film pokazuje wybrane etapy wizyty w naszym studiu w Bielsku-Białej.</p></div></div></div></section>
 <section class="sec sec-t"><div class="wrap"><div class="split rev">
-<div class="media rv">{img("regulacja", "Ustawianie siodła podczas bikefittingu na ścianie z niebieską siatką")}<div class="tag"><b>Pakiet Premium</b>ok. 3 h, fizjoterapeuta sportowy</div></div>
+<div class="media rv">{img("fit-siodlo", "Fizjoterapeuta sprawdza siodło podczas bikefittingu")}<div class="tag"><b>Pakiet Premium</b>ok. 3 h, fizjoterapeuta sportowy</div></div>
 <div><span class="eyebrow rv">Pakiet Premium</span><h2 class="rv d1">Co obejmuje bikefitting</h2>
 {checks(["Ocena zdolności motorycznych, biomechaniki i pomiary antropometryczne", "Ustawienie bloków, dobór obuwia i ewentualne podkładki pod bloki", "Analiza wideo pozycji",
          "Dobór siodła na matach Gebiomized, z możliwością wypożyczenia siodła do testów", "Dobór i ustawienie komponentów", "Dla planujących zakup: rozmiar, rama i komponenty przed kupnem roweru",
          "Konsultacja wkładek, ocena stopy i możliwość wykonania wkładek FootBalance na miejscu", "Raport PDF z wymiarami roweru i ćwiczenia do domu"])}</div></div></div></section>
 <section class="sec sec-t"><div class="wrap">{head("Siodło i stopa", "Nacisk widać<br>na mapie", "Maty Gebiomized pokazują, jak naprawdę siedzisz. Na tej podstawie dobieramy siodło i ustawiamy pozycję tak, żeby odciążyć newralgiczne miejsca.")}
 <div class="duo"><figure class="rv"><div class="wh">{img("siodlo", "Mapa rozkładu nacisku na siodle z maty Gebiomized")}</div><figcaption>Mapa nacisku na siodle z maty Gebiomized</figcaption></figure>
-<figure class="rv d1"><div>{img("wkladki", "Wkładki FootBalance Custom Insoles w pudełkach")}</div><figcaption>Stopa to fundament pozycji, dlatego oceniamy ją osobno. Gdy jest potrzeba, wykonujemy na miejscu spersonalizowane wkładki FootBalance.</figcaption></figure></div></div></section>
+<figure class="rv d1"><div>{img("fit-wkladki", "Dobór wkładek FootBalance w studiu")}</div><figcaption>Stopa to fundament pozycji, dlatego oceniamy ją osobno. Gdy jest potrzeba, wykonujemy na miejscu spersonalizowane wkładki FootBalance.</figcaption></figure></div></div></section>
+<section class="sec sec-t"><div class="wrap"><div class="gal">
+<figure class="t rv">{img("fit-kamera", "Nagrywanie pozycji do analizy wideo")}</figure><figure class="w rv d1">{img("fit-lab", "Ustawianie roweru w Performance Lab")}</figure><figure class="rv d2">{img("fit-pomiar", "Pomiar roweru")}</figure><figure class="w rv">{img("regulacja", "Regulacja siodła")}</figure><figure class="rv d1">{img("fit-siodlo", "Kontrola siodła")}</figure></div></div></section>
 <section class="sec sec-t"><div class="wrap"><div class="gear rv"><span class="eyebrow">Sprzęt i metody</span><h2>Czym mierzymy</h2>
 <div class="logos">{"".join(f"<span>{x}</span>" for x in ["Gebiomized", "FootBalance", "BikeFit", "Dartfish", "Wahoo"])}</div>
 <p>Dla kolarzy i triathlonistów startujących w zawodach oraz dla osób jeżdżących rekreacyjnie. Cel jest ten sam: jazda bez dolegliwości, z komfortem, mocą i dobrą aerodynamiką.</p></div></div></section>
-''' + faq(BF_FAQ) + REVIEWS + cta("Umów bikefitting", "Zadzwoń lub napisz, a ustalimy termin i rodzaj roweru.", "regulacja", "Formularz kontaktowy", mail=MAIL_FIT)
+''' + faq(BF_FAQ) + REVIEWS + cta("Umów bikefitting", "Zadzwoń lub napisz, a ustalimy termin i rodzaj roweru.", "fit-pomiar", "Formularz kontaktowy", mail=MAIL_FIT)
 page("/bikefitting", "Bikefitting Bielsko-Biała | od 750 zł | Power of Science",
      "Bikefitting w Bielsku-Białej z fizjoterapeutą sportowym: maty Gebiomized, analiza wideo Dartfish, wkładki FootBalance, raport PDF. Od 750 zł, ok. 3 h.", bf, BF_FAQ)
 
@@ -382,7 +384,7 @@ PARAMS = [("SmO₂", "saturacja mięśniowa"), ("tHb", "hemoglobina całkowita")
           ("VO₂", "pochłanianie tlenu"), ("VCO₂", "wydalanie CO₂"), ("BF", "częstość oddechów"), ("RER", "wymiana oddechowa")]
 bw = phero("Badania wydolnościowe", 'Wydolność<br><span class="grad">w liczbach</span>',
            "Badania wydolnościowe są podstawą do odpowiedniego zaplanowania programu treningowego. Dla sportowców indywidualnych i drużynowych, w dyscyplinach wytrzymałościowych i siłowo-szybkościowych.",
-           "badanie-spiro", cta=("Umów badanie", "/kontakt?usluga=Badanie+wydolno%C5%9Bciowe"), cta2=("Poznaj metody", "#metody"),
+           "badanie-maska", cta=("Umów badanie", "/kontakt?usluga=Badanie+wydolno%C5%9Bciowe"), cta2=("Poznaj metody", "#metody"),
            meta=[("SmO₂ · VO₂ · RER", "dane zamiast domysłów"), ("3 metody", "NIRS, MOXY i PNOE"), ("450 zł", "kompleksowa ocena")]) + STATS + f'''
 <section class="sec sec-t" id="metody"><div class="wrap">{head("Metody", "Trzy metody,<br>jedno badanie")}
 <div class="feats">
@@ -431,7 +433,7 @@ OT_FAQ = [
 ]
 ot = phero("Opieka trenerska", 'Trener Michał Brauliński<br><span class="grad">i Twój plan na sezon</span>',
            "Michał Brauliński prowadzi kolarzy i triathlonistów od młodzika po masters. Łączy wiedzę fizjologa z praktyką trenera: plan na TrainingPeaks, analiza w WKO5 i stały kontakt, na miejscu i zdalnie.",
-           "grupa-szosa", cta=("Zacznij współpracę", "/kontakt?usluga=Opieka+trenerska"), cta2=("Zobacz pakiety", "#pakiety"),
+           "grupa-gory", cta=("Zacznij współpracę", "/kontakt?usluga=Opieka+trenerska"), cta2=("Zobacz pakiety", "#pakiety"),
            meta=[("13 lat", "doświadczenia trenerskiego i w diagnostyce"), ("1000+", "przebadanych sportowców w 12 lat"), ("AWF Warszawa", "kierunek trenerski"), ("UCI · TP · WKO5", "ukończone kursy")]) + STATS + f'''
 <section class="sec sec-t"><div class="wrap"><div class="split">
 <div class="coach rv"><span class="av">MB</span><b>Michał Brauliński</b><span>Główny trener, fizjolog</span><span class="ach">Mistrz Świata Masters ITT · Sarajewo 2021</span></div>
@@ -457,12 +459,12 @@ ot = phero("Opieka trenerska", 'Trener Michał Brauliński<br><span class="grad"
 <a class="btn btn-g rv d3" href="/kadra" style="margin-top:30px">O Macieju {AR}</a></div></div></div></section>
 ''' + forwho("Dla kogo jest opieka trenerska",
              ["Kolarze szosowi i MTB oraz triathloniści, od początkujących amatorów po zawodowców.", "Zawodnicy, którzy chcą pracować z trenerem na miejscu w Bielsku-Białej albo zdalnie, w całej Polsce.",
-              "Osoby, które szukają stałej relacji z trenerem, a nie gotowego planu z internetu.", "Sportowcy chcący połączyć trening z badaniami wydolnościowymi, bikefittingiem i treningiem motorycznym."], "zespol", "Zawodnicy Power of Science") + steps(
+              "Osoby, które szukają stałej relacji z trenerem, a nie gotowego planu z internetu.", "Sportowcy chcący połączyć trening z badaniami wydolnościowymi, bikefittingiem i treningiem motorycznym."], "studio-trenazery", "Trening grupowy na trenażerach w studiu") + steps(
     [("Kontakt", "Piszesz lub dzwonisz i opowiadasz o celach, doświadczeniu oraz dostępności czasowej."),
      ("Wstępna weryfikacja", "Omawiamy Twoją sytuację i dobieramy pakiet. Opieka działa także online, w całej Polsce."),
      ("Spotkanie lub rozmowa online", "Umawiamy spotkanie osobiste w Bielsku-Białej albo rozmowę online. Analizujemy dotychczasowe wyniki i badania."),
      ("Plan i stały kontakt", "Dostajesz plan na TrainingPeaks, a trener analizuje Twoje treningi i wyścigi w WKO5. Kontakt z trenerem jest bez ograniczeń.")],
-    "Wizyta", "Jak zaczyna się współpraca z trenerem") + faq(OT_FAQ) + REVIEWS + cta("Zacznij trenować z Michałem", "Napisz lub zadzwoń, a omówimy cele i dostępność. Po wstępnej rozmowie umawiamy spotkanie osobiste lub online.", "alpy", "Formularz kontaktowy")
+    "Wizyta", "Jak zaczyna się współpraca z trenerem") + faq(OT_FAQ) + REVIEWS + cta("Zacznij trenować z Michałem", "Napisz lub zadzwoń, a omówimy cele i dostępność. Po wstępnej rozmowie umawiamy spotkanie osobiste lub online.", "alpy-grupa", "Formularz kontaktowy")
 page("/opiekatrenerska", "Michał Brauliński: trener kolarski i triathlonowy | Power of Science",
      "Opieka trenerska dla kolarzy i triathlonistów: Michał Brauliński, plan na TrainingPeaks, analiza WKO5, kontakt bez ograniczeń. Pakiety od 600 zł/mies., online w całej Polsce.", ot, OT_FAQ)
 
@@ -523,7 +525,7 @@ TL_FAQ = [
 ]
 tl = phero("Tlenoterapia hiperbaryczna", 'Tlen pod<br><span class="grad">ciśnieniem</span>',
            "Sesje tlenoterapii w komorze hiperbarycznej w studiu Power of Science. Tlenoterapia hiperbaryczna polega na oddychaniu tlenem w warunkach podwyższonego ciśnienia.",
-           "studio-1", cta=("Zapytaj o termin", "/kontakt?usluga=Tlenoterapia+hiperbaryczna"), cta2=(f"Zadzwoń {TEL}", f"tel:{TEL.replace(' ', '')}"),
+           "tlen-komora", cta=("Zapytaj o termin", "/kontakt?usluga=Tlenoterapia+hiperbaryczna"), cta2=(f"Zadzwoń {TEL}", f"tel:{TEL.replace(' ', '')}"),
            meta=[("O₂", "komora hiperbaryczna"), ("60 min", "jedna sesja"), ("130 zł", "pojedyncza sesja")]) + STATS + f'''
 <section class="sec sec-t"><div class="wrap"><div class="split">
 <div><span class="eyebrow rv">O usłudze</span><h2 class="rv d1">Tlenoterapia hiperbaryczna w studiu Power of Science</h2>
@@ -535,16 +537,16 @@ tl = phero("Tlenoterapia hiperbaryczna", 'Tlen pod<br><span class="grad">ciśnie
 ''' + forwho("Dla kogo jest tlenoterapia hiperbaryczna w Bielsku-Białej",
              ["Sportowcy i aktywni amatorzy, którzy chcą włączyć sesje w komorze hiperbarycznej do swojej rutyny regeneracyjnej.",
               "Osoby, które chcą skorzystać z tlenoterapii w jednym miejscu z badaniami, treningiem i opieką trenerską.",
-              "Każdy, kto przed pierwszą sesją chce omówić swoją sytuację z naszym zespołem."], "budynek", "Budynek studia Power of Science") + steps(
+              "Każdy, kto przed pierwszą sesją chce omówić swoją sytuację z naszym zespołem."], "studio-wnetrze", "Wnętrze studia Power of Science") + steps(
     [("Kontakt i rozmowa", "Dzwonisz lub piszesz. Przed pierwszą sesją omawiamy Twoją sytuację i ustalamy termin."),
      ("Sesja w komorze", "Oddychasz tlenem w warunkach podwyższonego ciśnienia. Pojedyncza sesja trwa 60 minut."),
      ("Kolejne sesje", "Jeśli planujesz więcej sesji, ustalamy pakiet indywidualnie i podajemy aktualną ofertę oraz wolne terminy.")],
-    "Wizyta", "Jak wygląda sesja krok po kroku") + faq(TL_FAQ) + REVIEWS + cta("Umów sesję", "Zadzwoń lub napisz, a ustalimy termin.", "studio-1", "Formularz kontaktowy")
+    "Wizyta", "Jak wygląda sesja krok po kroku") + faq(TL_FAQ) + REVIEWS + cta("Umów sesję", "Zadzwoń lub napisz, a ustalimy termin.", "tlen-komora", "Formularz kontaktowy")
 page("/tlenoterapia-hiperbaryczna", "Tlenoterapia hiperbaryczna Bielsko-Biała | 130 zł | Power of Science",
      "Tlenoterapia hiperbaryczna w Bielsku-Białej: sesja 60 min w komorze hiperbarycznej za 130 zł, pakiety ustalane indywidualnie. Studio Power of Science.", tl, TL_FAQ)
 
 # ================================================================ CENNIK
-of = f'''<section class="hero phero" style="min-height:60svh"><div class="hero-bg">{img("studio-2", "", eager=True)}</div><div class="wrap">
+of = f'''<section class="hero phero" style="min-height:60svh"><div class="hero-bg">{img("studio-wnetrze", "", eager=True)}</div><div class="wrap">
 <div class="crumbs rv"><a href="/">Strona główna</a> / Cennik</div><h1 class="rv d1">Jasne <span class="grad">ceny</span></h1><p class="lead rv d2">Wszystkie usługi w jednym miejscu. Pytania o pakiety, rabaty i terminy kieruj do nas telefonicznie lub mailowo.</p>
 <div class="hero-cta rv d3"><a class="btn btn-p" href="/kontakt">Umów wizytę {AR}</a></div></div></section>
 <section class="sec" style="padding-top:60px"><div class="wrap"><div class="tabset">
@@ -602,7 +604,7 @@ page("/kadra", "Kadra trenerska | Power of Science Bielsko-Biała",
 
 # ================================================================ KONTAKT
 opts = "".join(f"<option>{o}</option>" for o in ["Bikefitting", "Opieka trenerska", "Badanie wydolnościowe", "Trening motoryczny", "Tlenoterapia hiperbaryczna", "Peleton Tour", "Inne"])
-kt = f'''<section class="hero phero" style="min-height:60svh"><div class="hero-bg">{img("budynek", "", eager=True)}</div><div class="wrap">
+kt = f'''<section class="hero phero" style="min-height:60svh"><div class="hero-bg">{img("budynek-bikestore", "", eager=True)}</div><div class="wrap">
 <div class="crumbs rv"><a href="/">Strona główna</a> / Kontakt</div><span class="eyebrow rv">Kontakt</span><h1 class="rv d1">Porozmawiajmy o<br><span class="grad">Twoim celu</span></h1><p class="lead rv d2">Napisz, zadzwoń lub wpadnij do studia w Bielsku-Białej. Odpowiadamy na pytania o usługi, terminy i ceny.</p></div></section>
 <section class="sec" style="padding-top:60px"><div class="wrap"><div class="ct">
 <div class="ci rv"><div><span>Studio</span><b>Power of Science Performance Lab</b><br><b style="font-size:17px;color:#c4ccd6">{ADR}</b><br><a class="acc" style="font-size:15px" href="{G_READ}" rel="noopener">Otwórz w Mapach Google ↗</a></div>
