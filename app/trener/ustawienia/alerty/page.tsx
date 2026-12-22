@@ -44,7 +44,7 @@ export default async function ProgiAlertow() {
               </thead>
               <tbody>
                 {((reguly ?? []) as Regula[]).map((r) => {
-                  const wellness = ["hrv_dev", "weight_dev", "sleep", "wellness_subjective", "decoupling"].includes(r.key);
+                  const wellness = ["hrv_dev", "weight_dev", "sleep", "wellness_subjective", "decoupling", "feedback_prompt"].includes(r.key);
                   return (
                     <tr key={r.key} className="border-b border-linia">
                       <td className="p-2">
