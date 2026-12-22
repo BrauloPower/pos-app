@@ -10,6 +10,7 @@ import { Schodki } from "@/components/plan/Schodki";
 import { czas, czasGodz, liczbaPL, procent } from "@/lib/format-sport";
 import { dataPL, dniTygodnia, dodajDni, krotkiDzien, numerTygodnia, poniedzialek, roznicaDni } from "@/lib/daty";
 import { kadencjaTekst, kadencjaTreningu, parsujKroki, SPORTY } from "@/lib/plan/kroki";
+import type { ProgiSportow } from "@/lib/plan/progi";
 import type { ElementPlanu, TydzienKalendarza } from "@/lib/plan/kalendarz";
 import { dodajZBiblioteki, pobierzKalendarz, usunTreningi, wklej, wyslijTydzien, zapiszTrening, zapiszWBibliotece } from "./actions";
 
@@ -70,7 +71,7 @@ export function KalendarzTrenera({
   poczatek: TydzienKalendarza[];
   biblioteka: PozycjaBiblioteki[];
   kategorie: Kategoria[];
-  progi: { ftp: number | null; lthr: number | null };
+  progi: ProgiSportow;
 }) {
   const router = useRouter();
   const [tygodnie, setTygodnie] = useState(poczatek);
