@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { KsztaltOdcinka, skalaWykresu } from "./Schodki";
-import { KOLORY_STREF, NAZWY_STREF, odcinki, opisKroku, type Blok, type Element, type Krok, type RodzajCelu } from "@/lib/plan/kroki";
+import { jednostkaKadencji, kadencjaTekst, KOLORY_STREF, NAZWY_STREF, odcinki, opisKroku, tekstNaKadencje, type Blok, type Element, type Krok, type RodzajCelu } from "@/lib/plan/kroki";
 
 // Edytor treningu „na schodkach” (jak w TrainingPeaks): klocki z palety, przeciąganie góry
 // schodka (intensywność) i prawej krawędzi (czas), dokładne wartości w panelu pod wykresem.
@@ -342,7 +342,7 @@ export function EdytorSchodkow({
               )}
             </div>
           )}
-          {krokZazn && <PanelKroku krok={krokZazn} zmien={(k) => ustawKrok(zazn, k)} progi={progi} />}
+          {krokZazn && <PanelKroku krok={krokZazn} zmien={(k) => ustawKrok(zazn, k)} progi={progi} sport={sport} />}
           <div className="flex flex-wrap gap-3 text-[12px] font-bold">
             <button type="button" className="text-glowny" disabled={zazn.e === 0} onClick={() => { const n = [...kroki]; [n[zazn.e - 1], n[zazn.e]] = [n[zazn.e], n[zazn.e - 1]]; zmien(n); setZazn({ ...zazn, e: zazn.e - 1 }); }}>
               ← w lewo
@@ -390,14 +390,14 @@ export function EdytorSchodkow({
                 </button>
                 {e.kroki.map((k, j) => (
                   <button key={j} type="button" onClick={() => setZazn({ e: i, k: j })} className={`block w-full pl-4 text-left ${zazn?.e === i && zazn.k === j ? "font-bold text-glowny" : ""}`}>
-                    {opisKroku(k, progi)}
+                    {opisKroku(k, progi, sport)}
                   </button>
                 ))}
               </li>
             ) : (
               <li key={i}>
                 <button type="button" onClick={() => setZazn({ e: i, k: null })} className={`w-full rounded-md px-2 py-1 text-left hover:bg-tlo ${zazn?.e === i ? "bg-tlo font-bold text-glowny" : ""}`}>
-                  {opisKroku(e, progi)}
+                  {opisKroku(e, progi, sport)}
                 </button>
               </li>
             )
@@ -408,7 +408,7 @@ export function EdytorSchodkow({
   );
 }
 
-function PanelKroku({ krok, zmien, progi }: { krok: Krok; zmien: (k: Krok) => void; progi?: { ftp?: number | null; lthr?: number | null } }) {
+function PanelKroku({ krok, zmien, progi, sport }: { krok: Krok; zmien: (k: Krok) => void; progi?: { ftp?: number | null; lthr?: number | null }; sport?: string }) {
   const naDystans = !krok.czas && !!krok.dystans;
   const cel = krok.cel;
   const tryb: "wartosc" | "zakres" | "rampa" = !cel ? "wartosc" : krok.rampa ? "rampa" : cel.od === cel.do ? "wartosc" : "zakres";
@@ -417,10 +417,10 @@ function PanelKroku({ krok, zmien, progi }: { krok: Krok; zmien: (k: Krok) => vo
   const wat = (p: number) => (cel?.rodzaj === "power" && progi?.ftp ? ` ${Math.round((p / 100) * progi.ftp)} W` : cel?.rodzaj === "hr" && progi?.lthr ? ` ${Math.round((p / 100) * progi.lthr)} bpm` : "");
 
   return (
-    <div className="grid grid-cols-2 gap-2 text-[12px] sm:grid-cols-[1.2fr_1fr_1fr_1.6fr]">
+    <div className="grid grid-cols-2 gap-2 text-[12px] sm:grid-cols-3">
       <label className="col-span-2 flex flex-col gap-0.5 sm:col-span-1">
-        <span className="etykieta">Opis</span>
-        <input className="pole py-1.5" value={krok.opis ?? ""} maxLength={80} onChange={(e) => zmien({ ...krok, opis: e.target.value })} placeholder="np. pod górę, kadencja 90" />
+        <span className="etykieta">Opis kroku</span>
+        <input className="pole py-1.5" value={krok.opis ?? ""} maxLength={80} onChange={(e) => zmien({ ...krok, opis: e.target.value })} placeholder="np. pod górę, w siodle" />
       </label>
       <label className="flex flex-col gap-0.5">
         <span className="etykieta">Miara</span>
@@ -451,7 +451,25 @@ function PanelKroku({ krok, zmien, progi }: { krok: Krok; zmien: (k: Krok) => vo
           />
         )}
       </label>
-      <div className="col-span-2 flex flex-col gap-0.5 sm:col-span-1">
+      {sport !== "Swim" && (
+        <label className="col-span-2 flex flex-col gap-0.5 sm:col-span-1">
+          <span className="etykieta">Kadencja ({jednostkaKadencji(sport)})</span>
+          <input
+            key={kadencjaTekst(krok.kadencja)}
+            className="pole py-1.5"
+            defaultValue={kadencjaTekst(krok.kadencja)}
+            placeholder={sport === "Run" ? "np. 170–180, puste = bez celu" : "np. 85–95, puste = bez celu"}
+            onBlur={(e) => {
+              const t = e.target.value.trim();
+              const k = tekstNaKadencje(t);
+              if (t && !k) e.target.value = kadencjaTekst(krok.kadencja);
+              else if (kadencjaTekst(k) !== kadencjaTekst(krok.kadencja)) zmien({ ...krok, kadencja: k });
+            }}
+            onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+          />
+        </label>
+      )}
+      <div className="col-span-2 flex flex-col gap-0.5">
         <span className="etykieta">Cel</span>
         <div className="flex flex-wrap items-center gap-1">
           <select
