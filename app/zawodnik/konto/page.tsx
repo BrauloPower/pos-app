@@ -36,7 +36,7 @@ export default async function KontoZawodnika() {
       <section id="intervals" className="karta flex scroll-mt-6 flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="naglowek text-lg">intervals.icu</h2>
-          <span className={`znaczek ${ap?.intervals_athlete_id ? "bg-[#E4F4EA] text-ok" : "bg-ostrzezenie-tlo text-ostrzezenie"}`}>
+          <span className={`znaczek ${ap?.intervals_athlete_id ? "bg-ok-tlo text-ok" : "bg-ostrzezenie-tlo text-ostrzezenie"}`}>
             {ap?.intervals_athlete_id ? "połączono" : "nie połączono"}
           </span>
         </div>
@@ -113,7 +113,7 @@ export default async function KontoZawodnika() {
             <div key={typ} className="flex flex-col gap-2 rounded-2xl bg-tlo-pole p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-bold">{ZGODY[typ].tytul}</span>
-                <span className={`znaczek ${udzielona ? "bg-[#E4F4EA] text-ok" : "bg-[#EEF3F7] text-szary"}`}>
+                <span className={`znaczek ${udzielona ? "bg-ok-tlo text-ok" : "bg-tlo text-szary"}`}>
                   {udzielona ? "udzielona" : "brak"}
                 </span>
               </div>
