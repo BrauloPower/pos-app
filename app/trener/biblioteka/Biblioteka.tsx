@@ -24,7 +24,7 @@ interface Pozycja {
 
 const SPORT = Object.fromEntries(SPORTY.map((s) => [s.kod, s.nazwa])) as Record<string, string>;
 
-export function Biblioteka({ treningi, kategorie }: { treningi: Pozycja[]; kategorie: Kategoria[] }) {
+export function Biblioteka({ treningi, kategorie, powrot }: { treningi: Pozycja[]; kategorie: Kategoria[]; powrot: { href: string; nazwa: string } | null }) {
   const [edycja, setEdycja] = useState<TreningWEdytorze | null>(null);
   const [wgrywanie, setWgrywanie] = useState(false);
   const [kat, setKat] = useState("");
@@ -41,9 +41,9 @@ export function Biblioteka({ treningi, kategorie }: { treningi: Pozycja[]; kateg
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col">
-          <Link href="/trener/kalendarz" className="text-xs font-semibold">
-            ← Kalendarz
+        <div className="flex flex-col items-start gap-2">
+          <Link href={powrot?.href ?? "/trener/kalendarz"} className="przycisk-jasny">
+            ← {powrot ? `Wróć do: ${powrot.nazwa}` : "Kalendarz"}
           </Link>
           <h1 className="m-0 text-2xl font-extrabold tracking-[-0.03em]">Biblioteka treningów</h1>
         </div>
@@ -130,8 +130,8 @@ export function Biblioteka({ treningi, kategorie }: { treningi: Pozycja[]; kateg
       </div>
 
       {wgrywanie && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-atrament/30">
-          <div className="h-full w-full max-w-3xl overflow-y-auto bg-white p-3 shadow-2xl sm:p-4" role="dialog" aria-modal="true" aria-label="Wgraj szablony">
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/60">
+          <div className="h-full w-full max-w-3xl overflow-y-auto bg-panel p-3 shadow-2xl sm:p-4" role="dialog" aria-modal="true" aria-label="Wgraj szablony">
             <ImportSzablonow
               kategorie={kategorie}
               zamknij={() => setWgrywanie(false)}
@@ -144,8 +144,8 @@ export function Biblioteka({ treningi, kategorie }: { treningi: Pozycja[]; kateg
         </div>
       )}
       {edycja && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-atrament/30" onClick={() => setEdycja(null)}>
-          <div className="h-full w-full max-w-3xl overflow-y-auto bg-white p-3 shadow-2xl sm:p-4" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/60" onClick={() => setEdycja(null)}>
+          <div className="h-full w-full max-w-3xl overflow-y-auto bg-panel p-3 shadow-2xl sm:p-4" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
             <EdytorTreningu
               key={edycja.id ?? "nowy"}
               tytul={edycja.id ? "Edytuj trening w bibliotece" : "Nowy trening w bibliotece"}
