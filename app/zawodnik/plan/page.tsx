@@ -59,11 +59,11 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
           const wykonanie = (wyk: (typeof a)[number] | undefined, przeszly: boolean) => {
             if (wyk) powiazane.add(wyk.id as string);
             return wyk ? (
-              <Link href={`/zawodnik/raport?a=${wyk.id}`} className="znaczek shrink-0 bg-[#E4F4EA] text-ok no-underline">
+              <Link href={`/zawodnik/raport?a=${wyk.id}`} className="znaczek shrink-0 bg-ok-tlo text-ok no-underline">
                 {wyk.realization_pct !== null ? procent(wyk.realization_pct as number) : "wykonany"}
               </Link>
             ) : (
-              <span className={`znaczek shrink-0 ${przeszly ? "bg-ostrzezenie-tlo text-ostrzezenie" : "bg-[#EEF3F7] text-szary"}`}>
+              <span className={`znaczek shrink-0 ${przeszly ? "bg-ostrzezenie-tlo text-ostrzezenie" : "bg-tlo text-szary"}`}>
                 {przeszly ? "pominięty" : "zaplanowany"}
               </span>
             );
@@ -74,7 +74,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
             return (
               <details key={x.id as string} className="group">
                 <summary className="flex cursor-pointer list-none flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                  <span className="flex flex-col">
+                  <span className="flex min-w-0 flex-[1_1_55%] flex-col">
                     <span className="font-bold">{x.name as string}</span>
                     <span className="text-[13px] text-szary">
                       {SPORTY.find((s) => s.kod === x.sport)?.nazwa ?? NAZWA_SPORTU[rodzajSportu(x.sport as string)]} · {czas(x.duration_secs as number | null)}
@@ -89,7 +89,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
                   {struktura.length > 0 && <Schodki kroki={struktura} sport={x.sport as string} className="h-5 w-full group-open:hidden" />}
                 </summary>
                 <div className="mt-2 flex flex-col gap-1.5 rounded-2xl bg-tlo p-3 text-sm">
-                  {struktura.length > 0 && <Schodki kroki={struktura} sport={x.sport as string} className="h-24 w-full rounded bg-white" />}
+                  {struktura.length > 0 && <Schodki kroki={struktura} sport={x.sport as string} className="h-24 w-full rounded bg-tlo" />}
                   {x.description && <p className="m-0 whitespace-pre-line">{x.description as string}</p>}
                   {kroki.length > 0 && (
                     <ol className="m-0 flex flex-col gap-0.5 pl-5">
@@ -121,8 +121,8 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
 
           if (!p.length && !pi.length && !a.length) {
             return (
-              <li key={dz} className={`flex items-center gap-3 rounded-lg px-4 py-3 ${dz === dzis ? "bg-white" : ""}`}>
-                <span className="w-12 font-mono text-xs text-szary uppercase">
+              <li key={dz} className={`flex items-center gap-3 rounded-lg px-4 py-3 ${dz === dzis ? "bg-okno shadow-karta" : ""}`}>
+                <span className="w-12 text-[13px] text-szary first-letter:uppercase">
                   {krotkiDzien(dz)} {dataPL(dz, { day: "numeric" })}
                 </span>
                 <span className="text-sm text-szary">wolne</span>
@@ -130,8 +130,8 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
             );
           }
           return (
-            <li key={dz} className={`flex flex-col gap-2 rounded-lg bg-white p-3 shadow-[0_6px_20px_rgba(10,42,66,0.06)] ${dz === dzis ? "ring-2 ring-akcent" : ""}`}>
-              <span className="font-mono text-xs text-szary uppercase">
+            <li key={dz} className={`flex flex-col gap-2 rounded-lg p-4 ${dz === dzis ? "bg-okno outline-2 -outline-offset-2 outline-akcent" : "bg-okno shadow-karta"}`}>
+              <span className="text-[13px] text-szary first-letter:uppercase">
                 {krotkiDzien(dz)} {dataPL(dz)} {dz === dzis ? "· dziś" : ""}
               </span>
               {elementyPlanu}
