@@ -2,7 +2,7 @@ import { requireOnboarded, imieNazwisko } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { dodajDni, dzisiaj, poniedzialek } from "@/lib/daty";
 import { daneKalendarza } from "@/lib/plan/kalendarz";
-import { progiZawodnika } from "@/lib/plan/progi-serwer";
+import { mftpZawodnika, progiZawodnika } from "@/lib/plan/progi-serwer";
 import { KalendarzTrenera } from "./KalendarzTrenera";
 import { Zawody, type WpisZawodow } from "@/components/plan/Zawody";
 
@@ -39,11 +39,12 @@ export default async function Kalendarz({ searchParams }: { searchParams: Promis
     );
   }
 
-  const [tygodnie, biblioteka, kategorie, progi, zawody] = await Promise.all([
+  const [tygodnie, biblioteka, kategorie, progi, mftp, zawody] = await Promise.all([
     daneKalendarza(supabase, wybrany.id, dodajDni(cel, -7 * PRZED), PRZED + 1 + PO, dzis),
     supabase.from("workout_library").select("id, name, sport, category_id, subtype_id, description, steps, duration_secs, tss_est").order("name"),
     supabase.from("workout_categories").select("id, name, parent_id").order("sort").order("name"),
     progiZawodnika(supabase, wybrany.id),
+    mftpZawodnika(supabase, wybrany.id, dzis),
     supabase
       .from("races")
       .select("id, name, day, sport, distance, priority, proposed_priority, goal, created_by")
@@ -65,6 +66,7 @@ export default async function Kalendarz({ searchParams }: { searchParams: Promis
         biblioteka={(biblioteka.data ?? []) as never}
         kategorie={(kategorie.data ?? []) as never}
         progi={progi}
+        mftp={mftp}
       />
       <Zawody
         zawodnikId={wybrany.id}
