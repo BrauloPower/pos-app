@@ -64,7 +64,7 @@ export default async function Pakiet({ searchParams }: { searchParams: Promise<{
         })}
         {plan?.auto_pay && plan.stripe_pm_label && (
           <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px]">
-            <span className="znaczek bg-[#E4F4EA] text-ok">płatności automatyczne: {plan.stripe_pm_label as string}</span>
+            <span className="znaczek bg-ok-tlo text-ok">płatności automatyczne: {plan.stripe_pm_label as string}</span>
             <WylaczAutomat />
           </span>
         )}
@@ -103,7 +103,7 @@ export default async function Pakiet({ searchParams }: { searchParams: Promise<{
                 <span>{o.kind === "zamowienie" ? "Zamówienie" : "Zmiana pakietu"}:</span>
                 <b>{o.item_name as string}</b>
                 <span
-                  className={`znaczek ${o.status === "zaakceptowane" ? "bg-[#E4F4EA] text-ok" : o.status === "odrzucone" ? "bg-ostrzezenie-tlo text-ostrzezenie" : "bg-blekit text-glowny"}`}
+                  className={`znaczek ${o.status === "zaakceptowane" ? "bg-ok-tlo text-ok" : o.status === "odrzucone" ? "bg-ostrzezenie-tlo text-ostrzezenie" : "bg-blekit text-glowny"}`}
                 >
                   {o.status === "nowe" ? "czeka na trenera" : (o.status as string)}
                 </span>
