@@ -1,6 +1,19 @@
 // Wykresy w stylu C z makiety: proste SVG, bez zewnętrznych bibliotek.
 
-const KOLOR = { akcent: "#17B7EC", akcentCiemny: "#0E9FD3", atrament: "#0A2A42", szary: "#4C6578", linia: "#E3ECF2", pomarancz: "#E8833A", blekit: "#DDF2FB", czerwien: "#C2410C" };
+// Barwy sprawdzone na ciemnym tle okna (#0F2940): kontrast i rozróżnialność przy zaburzeniach widzenia barw.
+const KOLOR = {
+  akcent: "#17A9DB",
+  akcentCiemny: "#17A9DB",
+  atrament: "var(--color-atrament)",
+  szary: "var(--color-szary)",
+  linia: "var(--color-linia)",
+  os: "var(--color-ramka)",
+  pomarancz: "#D9822B",
+  roz: "#E0559B",
+  czerwien: "#F0567A",
+  blekit: "rgb(23 169 219 / 0.28)",
+  pozaPlanem: "rgb(217 130 43 / 0.32)",
+};
 
 export function Sparkline({ wartosci, szer = 90, wys = 24, kolor = KOLOR.akcentCiemny }: { wartosci: (number | null)[]; szer?: number; wys?: number; kolor?: string }) {
   const ok = wartosci.map((v, i) => [i, v] as const).filter((p): p is readonly [number, number] => p[1] !== null);
@@ -31,16 +44,16 @@ export function SlupkiPlanWykonanie({
   const krok = szer / dane.length;
   const y = (v: number) => wys - 20 - (v / max) * (wys - 34);
   return (
-    <svg viewBox={`0 0 ${szer} ${wys}`} role="img" aria-label={opis} className="block h-auto w-full">
-      <line x1="0" y1={wys - 20} x2={szer} y2={wys - 20} stroke="#C9D8E3" />
+    <svg viewBox={`0 0 ${szer} ${wys}`} role="img" aria-label={opis} className="mx-auto block h-auto w-full max-w-[640px]">
+      <line x1="0" y1={wys - 20} x2={szer} y2={wys - 20} stroke={KOLOR.os} />
       {dane.map((d, i) => {
         const x = i * krok + krok * 0.2;
         const w = krok * 0.6;
         return (
           <g key={i}>
-            {d.wyk ? <rect x={x} y={y(d.wyk)} width={w} height={wys - 20 - y(d.wyk)} rx="3" fill={d.dzis ? "#BFE8F8" : KOLOR.akcent} /> : null}
+            {d.wyk ? <rect x={x} y={y(d.wyk)} width={w} height={wys - 20 - y(d.wyk)} rx="3" fill={d.dzis ? "#7DD3F7" : KOLOR.akcent} /> : null}
             {d.plan ? <line x1={x - 3} x2={x + w + 3} y1={y(d.plan)} y2={y(d.plan)} stroke={KOLOR.atrament} strokeWidth="2" strokeDasharray="4 3" /> : null}
-            <text x={x + w / 2} y={wys - 6} textAnchor="middle" fontSize="10" fill={KOLOR.szary} fontFamily="var(--font-plex-mono)">
+            <text x={x + w / 2} y={wys - 6} textAnchor="middle" fontSize="10" fill={KOLOR.szary} fontFamily="var(--font-sans)">
               {d.etykieta}
             </text>
           </g>
@@ -130,7 +143,7 @@ export function WykresPrzebiegu({
               width={Math.max(1, x(p.x1) - x(p.x0))}
               y={Math.min(y1, y2)}
               height={Math.max(2, Math.abs(y2 - y1))}
-              fill={p.ok === false ? "#FDEBDD" : KOLOR.blekit}
+              fill={p.ok === false ? KOLOR.pozaPlanem : KOLOR.blekit}
               opacity="0.9"
             />
           );
@@ -138,7 +151,7 @@ export function WykresPrzebiegu({
         {Array.from({ length: Math.floor(minuty / co) + 1 }, (_, i) => i * co * 60).map((s) => (
           <g key={s}>
             <line x1={x(s)} x2={x(s)} y1="0" y2={wys - 20} stroke={KOLOR.linia} />
-            <text x={x(s) + 2} y={wys - 6} fontSize="10" fill={KOLOR.szary} fontFamily="var(--font-plex-mono)">
+            <text x={x(s) + 2} y={wys - 6} fontSize="10" fill={KOLOR.szary} fontFamily="var(--font-sans)">
               {s / 60}′
             </text>
           </g>
@@ -155,15 +168,15 @@ export function WykresPrzebiegu({
         ) : null}
         {tetno ? (
           <span className="flex items-center gap-1.5">
-            <span className="w-4 border-t-2 border-[#C2410C]" />
+            <span className="w-4 border-t-2 border-[#F0567A]" />
             Tętno
           </span>
         ) : null}
         {pasma.length ? (
           <span className="flex items-center gap-1.5">
-            <span className="size-2.5 bg-blekit" />
+            <span className="size-2.5 bg-[rgb(23_169_219/0.45)]" />
             Zakres z planu
-            <span className="ml-2 size-2.5 bg-ostrzezenie-tlo" />
+            <span className="ml-2 size-2.5 bg-[rgb(217_130_43/0.5)]" />
             Interwał poniżej progu
           </span>
         ) : null}
@@ -176,11 +189,11 @@ export function WykresPrzebiegu({
 export function PasekStref({ sekundy, opis }: { sekundy: number[]; opis: string }) {
   const suma = sekundy.reduce((a, b) => a + b, 0);
   if (!suma) return <span className="text-xs text-szary">brak danych</span>;
-  const kolory = ["#DDF2FB", "#A8DDF3", "#5EC5EC", "#17B7EC", "#0E7FB8", "#E8833A", "#C2410C"];
+  const kolory = ["#CDEBFA", "#8FD6F3", "#4FBFE9", "#17A9DB", "#0E7FB8", "#D9822B", "#F0567A"];
   return (
     <div className="flex flex-col gap-1.5">
       <div role="img" aria-label={opis} className="flex h-4 overflow-hidden rounded-full">
-        {sekundy.map((s, i) => (s ? <span key={i} style={{ width: `${(s / suma) * 100}%`, background: kolory[i] ?? "#0A2A42" }} /> : null))}
+        {sekundy.map((s, i) => (s ? <span key={i} style={{ width: `${(s / suma) * 100}%`, background: kolory[i] ?? "#6F8AA0" }} /> : null))}
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] text-szary">
         {sekundy.map((s, i) =>
@@ -212,9 +225,9 @@ export function WykresPMC({ punkty }: { punkty: { dzien: string; ctl: number | n
   return (
     <figure className="m-0 flex flex-col gap-2">
       <svg viewBox={`0 0 ${szer} ${wys}`} role="img" aria-label="Wykres formy: fitness (CTL), zmęczenie (ATL) i forma (TSB)" className="block h-auto w-full">
-        <line x1="0" x2={szer} y1={y(0)} y2={y(0)} stroke="#C9D8E3" />
+        <line x1="0" x2={szer} y1={y(0)} y2={y(0)} stroke={KOLOR.os} />
         <path d={sciezka(tsb)} fill="none" stroke={KOLOR.pomarancz} strokeWidth="1.5" strokeDasharray="4 3" />
-        <path d={sciezka(punkty.map((p) => p.atl))} fill="none" stroke="#A855F7" strokeWidth="1.5" opacity="0.7" />
+        <path d={sciezka(punkty.map((p) => p.atl))} fill="none" stroke={KOLOR.roz} strokeWidth="1.5" />
         <path d={sciezka(punkty.map((p) => p.ctl))} fill="none" stroke={KOLOR.akcentCiemny} strokeWidth="2.5" />
       </svg>
       <figcaption className="flex flex-wrap gap-4 text-xs text-szary">
@@ -223,11 +236,11 @@ export function WykresPMC({ punkty }: { punkty: { dzien: string; ctl: number | n
           Fitness (CTL)
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-4 border-t-2 border-[#A855F7]" />
+          <span className="w-4 border-t-2 border-[#E0559B]" />
           Zmęczenie (ATL)
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-4 border-t-2 border-dashed border-ostrzezenie-jasny" />
+          <span className="w-4 border-t-2 border-dashed border-[#D9822B]" />
           Forma (TSB)
         </span>
       </figcaption>

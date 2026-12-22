@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Ikona, type NazwaIkony } from "@/components/Ikona";
 import { Logo } from "@/components/Logo";
 
-export type PozycjaMenu = { href: string; etykieta: string; dokladnie?: boolean };
+export type PozycjaMenu = { href: string; etykieta: string; ikona?: NazwaIkony; dokladnie?: boolean };
 
-/** Menu panelu w stylu B: biała „pigułka” z logo, zakładkami i awatarem. */
+/** Menu panelu: szklany pasek z logo, zakładkami i awatarem. */
 export function GornaNawigacja({
   pozycje,
   logoUrl,
@@ -30,7 +31,7 @@ export function GornaNawigacja({
   return (
     <nav
       aria-label="Menu"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white py-1.5 pr-2 pl-2.5 shadow-[0_2px_10px_rgba(10,42,66,0.06)] md:rounded-lg"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-okno py-2 pr-3 pl-2.5 shadow-karta md:rounded-full"
     >
       <Link href={pozycje[0]?.href ?? "/"} className="flex items-center gap-3 text-atrament no-underline">
         <Logo url={logoUrl} nazwa={nazwaFirmy} rozmiar={44} />
@@ -39,16 +40,17 @@ export function GornaNawigacja({
           <span className="text-xs font-semibold text-szary">{rola}</span>
         </span>
       </Link>
-      <div className="order-3 flex w-full gap-1 overflow-x-auto md:order-none md:w-auto md:flex-wrap">
+      <div className="order-3 flex w-full gap-1 overflow-x-auto [scrollbar-width:none] md:order-none md:w-auto md:flex-wrap">
         {pozycje.map((p) => (
           <Link
             key={p.href}
             href={p.href}
             aria-current={aktywna(p) ? "page" : undefined}
-            className={`rounded-md px-3 py-1.5 text-sm font-semibold whitespace-nowrap no-underline ${
-              aktywna(p) ? "bg-atrament text-white hover:text-white" : "text-szary hover:bg-tlo hover:text-atrament"
+            className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold whitespace-nowrap no-underline ${
+              aktywna(p) ? "bg-blekit text-glowny hover:text-glowny" : "text-atrament hover:bg-tlo hover:text-white"
             }`}
           >
+            {p.ikona && <Ikona nazwa={p.ikona} rozmiar={18} />}
             {p.etykieta}
           </Link>
         ))}
@@ -57,7 +59,7 @@ export function GornaNawigacja({
         <Link
           href={kontoHref}
           aria-label="Moje konto i ustawienia"
-          className="flex size-8 items-center justify-center rounded-md bg-blekit text-sm font-bold text-glowny no-underline"
+          className="flex size-9 items-center justify-center rounded-full bg-blekit text-sm font-bold text-glowny no-underline"
         >
           {inicjaly}
         </Link>

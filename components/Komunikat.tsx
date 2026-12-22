@@ -7,7 +7,7 @@ export function Komunikat({
 }) {
   const styl =
     rodzaj === "ok"
-      ? "bg-[#E4F4EA] text-ok"
+      ? "bg-ok-tlo text-ok"
       : rodzaj === "blad"
         ? "bg-ostrzezenie-tlo text-ostrzezenie"
         : "bg-blekit text-glowny";
