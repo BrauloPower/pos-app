@@ -374,17 +374,17 @@ export function odcinki(kroki: Element[], sport?: string): Odcinek[] {
 }
 
 /**
- * Strefa 1–6 z % progu – do kolorów schodków.
- * Moc (% FTP): <60 regeneracja, 60–75 Z2, 76–89 tempo, 90–105 próg, 106–120 VO2max, >120 beztlenowa.
- * Tempo biegu (% tempa progowego, więcej = szybciej) i tętno (% LTHR) – odpowiedniki tych stref.
+ * Strefa 1–7 z % progu – do kolorów schodków.
+ * Moc (% FTP) wg Coggana: do 55 regeneracja, 56–75 tlen, 76–90 tempo, 91–105 próg, 106–120 VO2max, 121–150 beztlenowa, wyżej sprint.
+ * Tempo biegu (% tempa progowego, więcej = szybciej) i tętno (% LTHR) – odpowiedniki stref 1–6.
  */
 export function strefa(pct: number, rodzaj: RodzajCelu | null): number {
-  const progi = rodzaj === "hr" ? [81, 90, 94, 100, 106] : rodzaj === "pace" ? [78, 88, 95, 103, 111] : [60, 76, 90, 106, 121];
+  const progi = rodzaj === "hr" ? [81, 90, 94, 100, 106] : rodzaj === "pace" ? [78, 88, 95, 103, 111] : [56, 76, 91, 106, 121, 151];
   let z = 1;
   for (const p of progi) if (Math.round(pct) >= p) z++;
   return z;
 }
 
-/** Błękit, zielony, żółty, pomarańczowy, czerwony, purpurowy (bordo ginęło na ciemnym tle). */
-export const KOLORY_STREF = ["#7CC8F0", "#2DB37A", "#F2C230", "#F08A2C", "#E8484C", "#C04A86"];
-export const NAZWY_STREF = ["regeneracja", "Z2 tlen", "tempo", "próg", "VO2max", "beztlenowa"];
+/** Strefy 1–7: błękit, zielony, żółty, pomarańczowy, czerwony, różowy, fiolet (sąsiednie kolory rozróżnialne także dla daltonistów). */
+export const KOLORY_STREF = ["#6EC1FF", "#22C07A", "#FFD02E", "#FF8A1F", "#F0343C", "#DB4CC0", "#8D63FF"];
+export const NAZWY_STREF = ["regeneracja", "tlen", "tempo", "próg", "VO2max", "beztlenowa", "sprint"];

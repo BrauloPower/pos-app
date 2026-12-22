@@ -1,4 +1,6 @@
 import { dodajDni, poniedzialek } from "@/lib/daty";
+import { zlaOcena } from "@/lib/ocena";
+import { procentyStref } from "./strefy-czas";
 
 // Analiza zawodnika z twardych liczb: co mówią obciążenie, wellness i realizacja z ostatnich tygodni.
 // Same reguły, bez AI – dane nie opuszczają aplikacji. Wynik to podpowiedź dla trenera, nie diagnoza.
@@ -24,11 +26,13 @@ export interface Analiza {
 
 export interface DaneAnalizy {
   dzis: string;
-  treningi: { day: string; tss: number | null; realizacja: number | null; rpe: number | null; odczucie: number | null }[];
+  treningi: { day: string; tss: number | null; realizacja: number | null; rpe: number | null; odczucie: number | null; samopoczucie?: number | null; zmeczenie?: number | null; strefy?: number[] | null }[]; // strefy: sekundy w 1–7
   wellness: { day: string; hrv: number | null; tetno: number | null; sen: number | null; ctl: number | null; atl: number | null }[]; // sen w sekundach
   plan: { day: string; zrobiony: boolean }[];
   notatka: { week_start: string; wellbeing: number } | null;
   zawody: { name: string; day: string; priority: string | null }[];
+  /** Czas w strefach 1–7: ostatnie 6 tygodni i 3 miesiące. */
+  strefy?: { szesc: number[]; trzy: number[]; bezDanych: number; treningi: number } | null;
   progi: { hrv: number; sen: number; realizacja: number };
 }
 
@@ -41,6 +45,8 @@ export const REGULY = {
   lzejszyTydzien: 0.75, // tydzień ≤ 75% średniej = lżejszy
   tygodniBezOdpoczynku: 4,
   pominiete: 0.25, // część planu z 14 dni
+  mocnyTydzien: 1.5, // czas w strefach 4–7 względem średniej z 5 wcześniejszych tygodni
+  mocnyTydzienMin: 20 * 60, // i co najmniej tyle sekund więcej
 };
 
 export const NAZWA_ZALECENIA: Record<Zalecenie, string> = {
@@ -103,6 +109,37 @@ export function analizuj(d: DaneAnalizy): Analiza {
     }
   }
 
+  // --- Intensywność: czas w strefach 4–7 w ostatnim tygodniu i rozkład na tle 3 miesięcy ---
+  const suma = (t: number[]) => t.reduce((a, b) => a + b, 0);
+  const strefyTygodnia = [1, 2, 3, 4, 5, 6].map((i) => {
+    const od = dodajDni(pon, -7 * i);
+    const t = d.treningi.filter((x) => x.strefy && x.day >= od && x.day < dodajDni(od, 7));
+    return t.length ? { mocno: suma(t.map((x) => suma(x.strefy!.slice(3)))) } : null;
+  });
+  const wczesniej = strefyTygodnia.slice(1).filter((x) => x !== null);
+  if (strefyTygodnia[0] && wczesniej.length >= 3) {
+    const mocno = strefyTygodnia[0].mocno;
+    const zwykle = srednia(wczesniej.map((x) => x.mocno)) ?? 0;
+    const duzo = mocno > zwykle * REGULY.mocnyTydzien && mocno - zwykle >= REGULY.mocnyTydzienMin;
+    dodaj("Obciążenie", duzo ? "uwaga" : "ok", duzo ? "Dużo więcej intensywności niż zwykle" : "Intensywność ostatniego tygodnia", `strefy 4–7: ${godziny(mocno)}, zwykle ${godziny(zwykle)} tygodniowo`);
+  }
+  if (d.strefy && suma(d.strefy.szesc) > 0) {
+    const grupy = (s: number[]) => {
+      const p = procentyStref(s);
+      return [suma(p.slice(0, 2)), suma(p.slice(2, 4)), suma(p.slice(4))];
+    };
+    const [teraz, tlo] = [grupy(d.strefy.szesc), grupy(d.strefy.trzy)];
+    const roznica = teraz[0] - tlo[0];
+    const opis = (g: number[]) => g.map((x) => `${z(x)}%`).join(" / ");
+    dodaj(
+      "Trening",
+      "ok",
+      roznica <= -5 ? "Mniej spokojnego treningu niż w 3 miesiącach" : roznica >= 5 ? "Więcej spokojnego treningu niż w 3 miesiącach" : "Rozkład stref podobny jak w 3 miesiącach",
+      `strefy 1–2 / 3–4 / 5–7: ${opis(teraz)} (6 tyg.), ${opis(tlo)} (3 mies.)`
+    );
+    if (d.strefy.bezDanych) braki.push(`strefy z ${d.strefy.bezDanych} z ${d.strefy.treningi} treningów (6 tyg.)`);
+  } else braki.push("czas w strefach");
+
   // --- Regeneracja: ostatnie dni względem własnej normy z 28 wcześniejszych ---
   const normaHrv = okres("hrv", 35, 7);
   const hrv7 = srednia(okres("hrv", 7, 0));
@@ -148,8 +185,11 @@ export function analizuj(d: DaneAnalizy): Analiza {
   const plan14 = d.plan.filter((p) => p.day >= od14 && p.day < d.dzis);
   const pominiete = plan14.filter((p) => !p.zrobiony).length;
   if (pominiete >= 2 && pominiete / plan14.length >= REGULY.pominiete) dodaj("Trening", "uwaga", "Dużo pominiętych treningów", `${pominiete} z ${plan14.length} w 14 dni`);
-  const zle = t14.filter((t) => (t.odczucie ?? 0) >= 4 || (t.rpe ?? 0) >= 9).length;
-  if (zle >= 2) dodaj("Trening", "uwaga", "Zawodnik źle znosi treningi", `${zle} w 14 dni ze słabym samopoczuciem lub RPE 9–10`);
+  // Ocena z aplikacji (1–10) ma pierwszeństwo przed ogólnym samopoczuciem z intervals.icu
+  const zle = t14.filter((t) => (t.samopoczucie ? false : (t.odczucie ?? 0) >= 4) || (t.rpe ?? 0) >= 9 || zlaOcena({ feel: t.samopoczucie ?? null, fatigue: t.zmeczenie ?? null })).length;
+  if (zle >= 2) dodaj("Trening", "uwaga", "Zawodnik źle znosi treningi", `${zle} w 14 dni ze słabym samopoczuciem, skrajnym zmęczeniem lub RPE 9–10`);
+  const [samop, zmecz] = [liczby(t14.map((t) => t.samopoczucie ?? null)), liczby(t14.map((t) => t.zmeczenie ?? null))];
+  if (zle < 2 && samop.length >= 3 && zmecz.length >= 3) dodaj("Trening", "ok", "Oceny treningów od zawodnika", `średnio w 14 dni: samopoczucie ${z(srednia(samop)!, 1)}, zmęczenie ${z(srednia(zmecz)!, 1)} (skala 1–10)`);
   if (d.notatka && d.notatka.week_start >= dodajDni(pon, -7) && d.notatka.wellbeing <= 2) dodaj("Zdrowie", "uwaga", "Słabe samopoczucie w notatce tygodniowej", `${d.notatka.wellbeing}/5`);
 
   // --- Zawody w ciągu 14 dni ---
