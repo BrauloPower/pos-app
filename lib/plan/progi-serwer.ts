@@ -1,6 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { dodajDni } from "@/lib/daty";
 import { rodzajSportu } from "@/lib/format-sport";
 import { intervalsSkonfigurowane, klientIntervals } from "@/lib/intervals/client";
 import type { Progi, ProgiSportow } from "./progi";
@@ -27,22 +28,55 @@ export function progiZUstawien(lista: unknown): ProgiSportow {
   return w;
 }
 
+async function zLimitem<T>(zadanie: Promise<T>): Promise<T> {
+  let zegar: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, odrzuc) => {
+    zegar = setTimeout(() => odrzuc(new Error("intervals.icu nie odpowiada")), 4000);
+  });
+  try {
+    return await Promise.race([zadanie, limit]);
+  } finally {
+    clearTimeout(zegar);
+  }
+}
+
 /** Progi z ustawień zawodnika w intervals.icu (pamiętane 10 min). Błędy nie trafiają do pamięci. */
 const zIntervals = unstable_cache(
-  async (iid: string): Promise<ProgiSportow> => {
-    let zegar: ReturnType<typeof setTimeout> | undefined;
-    const limit = new Promise<never>((_, odrzuc) => {
-      zegar = setTimeout(() => odrzuc(new Error("intervals.icu nie odpowiada")), 4000);
-    });
-    try {
-      return progiZUstawien(await Promise.race([klientIntervals().get(`/athlete/${encodeURIComponent(iid)}/sport-settings`), limit]));
-    } finally {
-      clearTimeout(zegar);
-    }
-  },
+  async (iid: string): Promise<ProgiSportow> => progiZUstawien(await zLimitem(klientIntervals().get(`/athlete/${encodeURIComponent(iid)}/sport-settings`))),
   ["progi-sportow"],
   { revalidate: 600, tags: [TAG_PROGOW] }
 );
+
+export type Mftp = { waty: number; dzien: string };
+
+/** Najnowsze FTP szacowane przez intervals.icu (eFTP) dla roweru z dziennych wpisów. */
+export function mftpZWellness(dni: unknown): Mftp | null {
+  if (!Array.isArray(dni)) return null;
+  let naj: Mftp | null = null;
+  for (const d of dni as { id?: unknown; sportInfo?: unknown }[]) {
+    if (typeof d?.id !== "string" || !Array.isArray(d.sportInfo)) continue;
+    const e = (d.sportInfo as { type?: unknown; eftp?: unknown }[]).find((s) => s?.type === "Ride")?.eftp;
+    if (typeof e === "number" && e >= 40 && e <= 700 && (!naj || d.id > naj.dzien)) naj = { waty: Math.round(e), dzien: d.id };
+  }
+  return naj;
+}
+
+const mftpZIntervals = unstable_cache(
+  async (iid: string, od: string, doDnia: string): Promise<Mftp | null> => mftpZWellness(await zLimitem(klientIntervals().wellness(iid, od, doDnia))),
+  ["mftp"],
+  { revalidate: 600, tags: [TAG_PROGOW] }
+);
+
+export async function mftpZawodnika(supabase: SupabaseClient, athleteId: string, dzis: string): Promise<Mftp | null> {
+  const { data } = await supabase.from("athlete_profiles").select("intervals_athlete_id").eq("athlete_id", athleteId).maybeSingle();
+  const iid = data?.intervals_athlete_id as string | null | undefined;
+  if (!iid || !intervalsSkonfigurowane()) return null;
+  try {
+    return await mftpZIntervals(iid, dodajDni(dzis, -28), dzis);
+  } catch {
+    return null;
+  }
+}
 
 /** Progi zawodnika: ustawienia intervals.icu, a gdy ich brak – FTP i LTHR z ostatnich treningów w danym sporcie. */
 export async function progiZawodnika(supabase: SupabaseClient, athleteId: string): Promise<ProgiSportow> {
