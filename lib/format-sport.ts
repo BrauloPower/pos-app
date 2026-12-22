@@ -73,10 +73,13 @@ export function procent(x: number | null | undefined, dec = 0): string {
   return x === null || x === undefined || !Number.isFinite(x) ? "—" : `${liczbaPL(x, dec)}%`;
 }
 
+/** Samopoczucie po treningu z intervals.icu: 1 = najlepiej, 5 = najgorzej (odwrotnie niż w notatce tygodniowej). */
+export const ODCZUCIA = ["", "bardzo dobrze", "dobrze", "normalnie", "słabo", "bardzo słabo"];
+
 /** Kolor realizacji: ≥ 90% dobrze, niżej – ostrzeżenie. */
 export function kolorRealizacji(pct: number | null | undefined): string {
-  if (pct === null || pct === undefined) return "#B9CCDA";
-  return pct >= 90 ? "#17B7EC" : "#E8833A";
+  if (pct === null || pct === undefined) return "#6F8AA0";
+  return pct >= 90 ? "#17B7EC" : "#F08A2C";
 }
 
 export const SKALA_WELLNESS: Record<string, string[]> = {
