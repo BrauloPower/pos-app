@@ -5,10 +5,11 @@ import { pobierzWskazniki } from "@/lib/wskazniki";
 import { dataPL, dodajDni, dzisiaj, numerTygodnia, poniedzialek } from "@/lib/daty";
 import { kolorRealizacji, liczbaPL, NAZWA_SPORTU, procent, rodzajSportu } from "@/lib/format-sport";
 import { LegendaPlanWykonanie, SlupkiPlanWykonanie, Sparkline } from "@/components/wykresy";
+import { Pierscien } from "@/components/Pierscien";
 import { zamknijAlert } from "./ustawienia/intervals-actions";
 import type { Profil } from "@/lib/types";
 
-const DNI = ["NIEDZ.", "PON.", "WT.", "ŚR.", "CZW.", "PT.", "SOB."];
+const DNI = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"];
 
 type Obciazenie = { athlete_id: string; day: string; actual_load: number | null; planned_load: number | null; sessions: number; planned_sessions: number };
 type Well = { athlete_id: string; day: string; ctl: number | null; atl: number | null; hrv: number | null };
@@ -48,10 +49,10 @@ export default async function Pulpit() {
   const realSr = real7.length ? real7.reduce((a, b) => a + b, 0) / real7.length : null;
 
   const kpi = [
-    { l: "AKTYWNI", v: String(aktywni.length), s: `zaproszeni: ${lista.length - aktywni.length}` },
-    { l: "REALIZACJA 7D", v: procent(realSr), s: "średnio, treningi z planem", c: realSr !== null && realSr < 90 ? "#954006" : "#0A5A8F" },
-    { l: "TRENINGI DZIŚ", v: `${dzisWyk}/${dzisPlan}`, s: "wykonane / zaplanowane" },
-    { l: "SYGNAŁY", v: String(sygnaly.length), s: "otwarte alerty", c: sygnaly.length ? "#954006" : undefined },
+    { l: "Aktywni", v: String(aktywni.length), s: `zaproszeni: ${lista.length - aktywni.length}` },
+    { l: "Realizacja, 7 dni", v: procent(realSr), s: "średnio, treningi z planem", c: realSr !== null && realSr < 90 ? "var(--color-ostrzezenie)" : undefined, pct: realSr },
+    { l: "Treningi dziś", v: `${dzisWyk}/${dzisPlan}`, s: "wykonane / zaplanowane", pct: dzisPlan ? (dzisWyk / dzisPlan) * 100 : null },
+    { l: "Sygnały", v: String(sygnaly.length), s: "otwarte alerty", c: sygnaly.length ? "var(--color-ostrzezenie)" : undefined },
   ];
 
   // Tabela zespołu
@@ -90,28 +91,24 @@ export default async function Pulpit() {
     };
   });
 
-  const data = `${DNI[new Date(dzis + "T12:00:00Z").getUTCDay()]} ${dataPL(dzis, { day: "2-digit", month: "2-digit" })} · TYDZIEŃ ${numerTygodnia(dzis)}`;
+  const data = `${DNI[new Date(dzis + "T12:00:00Z").getUTCDay()]} ${dataPL(dzis, { day: "2-digit", month: "2-digit" })} · tydzień ${numerTygodnia(dzis)}`;
 
   return (
     <>
       <div className="grid gap-5 lg:grid-cols-2">
-        <header className="relative flex min-h-[240px] flex-col justify-between gap-6 overflow-hidden rounded-lg bg-glowny p-[30px] text-white">
-          <svg viewBox="0 0 600 260" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 h-full w-full">
-            <polyline points="0,230 220,205 330,140 520,170 600,120" fill="none" stroke="#17B7EC" strokeWidth="10" />
-            <polyline points="0,170 240,190 350,100 500,120 600,70" fill="none" stroke="#17B7EC" strokeOpacity="0.5" strokeWidth="4" />
-          </svg>
+        <header className="relative flex min-h-[200px] flex-col justify-between gap-6 overflow-hidden hero p-[30px] text-white">
           <div className="relative flex flex-col gap-2">
-            <span className="font-mono text-xs tracking-[0.08em] text-blekit-jasny">{data}</span>
-            <h1 className="m-0 text-[38px] leading-[1.05] font-extrabold tracking-[-0.03em]">Dzień dobry{profil.first_name ? `, ${profil.first_name}` : ""}</h1>
-            <span className="text-[15px] text-[#E3F4FC]">
-              {sygnaly.length ? `${sygnaly.length} sygnałów wymaga Twojej uwagi` : "Brak otwartych sygnałów"}
+            <span className="text-[13px] text-blekit-jasny">{data}</span>
+            <h1 className="m-0 text-[34px] leading-[1.1] font-extrabold tracking-[-0.03em]">Dzień dobry{profil.first_name ? `, ${profil.first_name}` : ""}</h1>
+            <span className="text-[15px] text-blekit-jasny">
+              {sygnaly.length ? `Sygnały do sprawdzenia: ${sygnaly.length}` : "Brak otwartych sygnałów"}
             </span>
           </div>
           <div className="relative flex flex-wrap gap-2.5">
-            <Link href="/trener/zawodnicy#zapros" className="rounded-md bg-white px-[22px] py-[13px] text-[15px] font-bold text-atrament no-underline hover:text-atrament">
+            <Link href="/trener/zawodnicy#zapros" className="przycisk">
               Zaproś zawodników
             </Link>
-            <Link href="/trener/ustawienia" className="rounded-md border-[1.5px] border-[#7FD3F5] px-[22px] py-[13px] text-[15px] font-bold text-white no-underline hover:text-white">
+            <Link href="/trener/ustawienia" className="przycisk-jasny">
               intervals.icu i ustawienia
             </Link>
           </div>
@@ -119,12 +116,19 @@ export default async function Pulpit() {
 
         <section aria-label="Podsumowanie" className="grid grid-cols-2 gap-4">
           {kpi.map((k) => (
-            <div key={k.l} className="flex flex-col gap-1.5 rounded-3xl bg-white p-5 shadow-[0_8px_30px_rgba(10,42,66,0.06)]">
-              <span className="etykieta">{k.l}</span>
-              <span className="font-mono text-[32px] font-medium" style={k.c ? { color: k.c } : undefined}>
-                {k.v}
-              </span>
-              <span className="text-xs text-szary">{k.s}</span>
+            <div key={k.l} className="flex items-center justify-between gap-3 rounded-lg bg-okno p-5 shadow-karta">
+              <div className="flex min-w-0 flex-col gap-1">
+                <span className="etykieta">{k.l}</span>
+                <span className="font-mono text-[30px] leading-none font-bold" style={k.c ? { color: k.c } : undefined}>
+                  {k.v}
+                </span>
+                <span className="text-xs text-szary">{k.s}</span>
+              </div>
+              {"pct" in k && k.pct != null && (
+                <span className="hidden sm:inline-grid">
+                  <Pierscien pct={k.pct} rozmiar={56} grubosc={6} kolor={k.c ? "var(--color-ostrzezenie-jasny)" : undefined} />
+                </span>
+              )}
             </div>
           ))}
         </section>
@@ -144,14 +148,14 @@ export default async function Pulpit() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] border-collapse text-sm">
                 <thead>
-                  <tr className="text-left font-mono text-[11px] tracking-[0.06em] text-szary">
-                    <th className="border-b border-atrament p-2 font-medium">ZAWODNIK</th>
-                    <th className="border-b border-atrament p-2 font-medium">OSTATNI TRENING</th>
-                    {naPulpicie("training_load") && <th className="border-b border-atrament p-2 text-right font-medium">TSS TYG. WYK./PLAN</th>}
-                    {naPulpicie("ctl") && <th className="border-b border-atrament p-2 font-medium">CTL 6 TYG.</th>}
-                    {naPulpicie("tsb") && <th className="border-b border-atrament p-2 text-right font-medium">TSB</th>}
-                    {naPulpicie("realization") && <th className="border-b border-atrament p-2 font-medium">REALIZACJA</th>}
-                    {naPulpicie("hrv") && <th className="border-b border-atrament p-2 text-right font-medium">HRV vs NORMA</th>}
+                  <tr className="text-left text-[13px] text-szary">
+                    <th className="border-b border-ramka p-2 font-medium">Zawodnik</th>
+                    <th className="border-b border-ramka p-2 font-medium">Ostatni trening</th>
+                    {naPulpicie("training_load") && <th className="border-b border-ramka p-2 text-right font-medium">TSS tyg. wyk./plan</th>}
+                    {naPulpicie("ctl") && <th className="border-b border-ramka p-2 font-medium">CTL 6 tyg.</th>}
+                    {naPulpicie("tsb") && <th className="border-b border-ramka p-2 text-right font-medium">TSB</th>}
+                    {naPulpicie("realization") && <th className="border-b border-ramka p-2 font-medium">Realizacja</th>}
+                    {naPulpicie("hrv") && <th className="border-b border-ramka p-2 text-right font-medium">HRV vs norma</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -159,9 +163,9 @@ export default async function Pulpit() {
                     <tr key={r.z.id} className="border-b border-linia">
                       <td className="px-2 py-[11px]">
                         <Link href={`/trener/raport/${r.z.id}`} className="flex items-center gap-2.5 font-bold text-atrament no-underline">
-                          <span className="relative flex size-8 items-center justify-center rounded-md bg-blekit text-xs text-glowny">
+                          <span className="relative flex size-9 items-center justify-center rounded-full bg-blekit text-xs text-glowny">
                             {inicjaly(r.z)}
-                            {r.alerty ? <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-md bg-ostrzezenie-jasny" aria-label={`${r.alerty} alertów`} /> : null}
+                            {r.alerty ? <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-ostrzezenie-jasny" aria-label={`${r.alerty} alertów`} /> : null}
                           </span>
                           {imieNazwisko(r.z)}
                         </Link>
@@ -181,14 +185,14 @@ export default async function Pulpit() {
                         </td>
                       )}
                       {naPulpicie("tsb") && (
-                        <td className="px-2 py-[11px] text-right font-mono font-medium" style={{ color: r.tsb !== null && r.tsb < -25 ? "#954006" : r.tsb !== null && r.tsb > 5 ? "#17663E" : undefined }}>
+                        <td className="px-2 py-[11px] text-right font-mono font-medium" style={{ color: r.tsb !== null && r.tsb < -25 ? "var(--color-ostrzezenie)" : r.tsb !== null && r.tsb > 5 ? "var(--color-ok)" : undefined }}>
                           {r.tsb !== null ? `${r.tsb > 0 ? "+" : ""}${liczbaPL(r.tsb)}` : "—"}
                         </td>
                       )}
                       {naPulpicie("realization") && (
                         <td className="px-2 py-[11px]">
                           <span className="flex items-center gap-2">
-                            <span className="block h-1.5 w-[54px] rounded-sm bg-[#E3F1F8]">
+                            <span className="block h-1.5 w-[54px] rounded-sm bg-wybrany">
                               <span className="block h-1.5 rounded-sm" style={{ width: `${Math.min(100, r.real ?? 0)}%`, background: kolorRealizacji(r.real) }} />
                             </span>
                             <span className="font-mono text-[13px]">{procent(r.real)}</span>
@@ -196,7 +200,7 @@ export default async function Pulpit() {
                         </td>
                       )}
                       {naPulpicie("hrv") && (
-                        <td className="px-2 py-[11px] text-right font-mono text-[13px]" style={{ color: r.hrvOdch !== null && r.hrvOdch < -10 ? "#954006" : undefined }}>
+                        <td className="px-2 py-[11px] text-right font-mono text-[13px]" style={{ color: r.hrvOdch !== null && r.hrvOdch < -10 ? "var(--color-ostrzezenie)" : undefined }}>
                           {r.hrvOdch !== null ? `${r.hrvOdch > 0 ? "+" : ""}${liczbaPL(r.hrvOdch)}%` : "—"}
                         </td>
                       )}
@@ -227,7 +231,7 @@ export default async function Pulpit() {
                       href={`/trener/raport/${a.athlete_id}${a.activity_id ? `?tryb=trening&a=${a.activity_id}` : `?tryb=tydzien&w=${a.day}`}`}
                       className="flex flex-col gap-0.5 text-atrament no-underline"
                     >
-                      <span className={`font-mono text-[11px] font-semibold tracking-[0.06em] uppercase ${a.severity === "warn" ? "text-ostrzezenie" : "text-glowny"}`}>
+                      <span className={`text-[13px] font-semibold ${a.severity === "warn" ? "text-ostrzezenie" : "text-glowny"}`}>
                         {a.title}
                       </span>
                       <span className="text-sm font-bold">{nazwa.get(a.athlete_id)}</span>
@@ -252,7 +256,7 @@ export default async function Pulpit() {
           <section className="karta flex flex-col gap-2.5">
             <div className="flex items-baseline justify-between">
               <h2 className="m-0 text-lg font-extrabold">Obciążenie zespołu</h2>
-              <span className="etykieta">TSS / TYDZ.</span>
+              <span className="etykieta">TSS na tydzień</span>
             </div>
             <SlupkiPlanWykonanie dane={slupki} opis="Tygodniowy TSS zespołu: wykonany i planowany, 8 tygodni" />
             <LegendaPlanWykonanie />
