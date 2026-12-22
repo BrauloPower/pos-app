@@ -128,8 +128,8 @@ export function Czat({ ja, baza, lista, aktywna }: { ja: { id: string; rola: str
   return (
     <div className="grid h-[calc(100dvh-150px)] min-h-[460px] grid-cols-1 gap-2 md:grid-cols-[260px_minmax(0,1fr)]">
       {/* Lista rozmów */}
-      <nav aria-label="Rozmowy" className={`${aktywna ? "hidden md:flex" : "flex"} min-h-0 flex-col overflow-hidden rounded-lg bg-white shadow-[0_2px_10px_rgba(10,42,66,0.06)]`}>
-        <div className="bg-atrament px-3 py-2 text-sm font-extrabold text-white">Rozmowy</div>
+      <nav aria-label="Rozmowy" className={`${aktywna ? "hidden md:flex" : "flex"} min-h-0 flex-col overflow-hidden rounded-lg bg-okno shadow-karta`}>
+        <div className="border-b border-linia px-4 py-3 text-sm font-extrabold text-white">Rozmowy</div>
         <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0">
           {lista.map((r) => (
             <li key={r.klucz}>
@@ -137,14 +137,14 @@ export function Czat({ ja, baza, lista, aktywna }: { ja: { id: string; rola: str
                 href={href(r.klucz)}
                 className={`flex items-center gap-2 border-b border-linia px-3 py-2 text-atrament no-underline hover:bg-tlo ${aktywna?.klucz === r.klucz ? "bg-blekit" : ""}`}
               >
-                <span className={`grid size-8 shrink-0 place-items-center rounded-md text-xs font-extrabold ${r.rodzaj === "grupa" ? "bg-atrament text-white" : "bg-blekit text-glowny"}`}>
+                <span className={`grid size-8 shrink-0 place-items-center rounded-md text-xs font-extrabold ${r.rodzaj === "grupa" ? "bg-wybrany text-white" : "bg-blekit text-glowny"}`}>
                   {r.rodzaj === "grupa" ? "G" : r.nazwa.split(" ").map((x) => x[0]).slice(0, 2).join("")}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className={`truncate text-sm ${r.nieprzeczytane ? "font-extrabold" : "font-semibold"}`}>{r.nazwa}</span>
                   <span className="truncate text-[11px] text-szary">{r.podpis}</span>
                 </span>
-                {r.nieprzeczytane > 0 && <span className="rounded bg-akcent px-1.5 text-[11px] font-extrabold text-[#04121F]">{r.nieprzeczytane}</span>}
+                {r.nieprzeczytane > 0 && <span className="rounded bg-akcent px-1.5 text-[11px] font-extrabold text-ciemny">{r.nieprzeczytane}</span>}
               </Link>
             </li>
           ))}
@@ -154,13 +154,13 @@ export function Czat({ ja, baza, lista, aktywna }: { ja: { id: string; rola: str
 
       {/* Rozmowa */}
       {aktywna ? (
-        <section className="flex min-h-0 flex-col overflow-hidden rounded-lg bg-white shadow-[0_2px_10px_rgba(10,42,66,0.06)]">
-          <div className="flex items-center gap-2 bg-atrament px-3 py-2 text-white">
+        <section className="flex min-h-0 flex-col overflow-hidden rounded-lg bg-okno shadow-karta">
+          <div className="flex items-center gap-2 border-b border-linia px-4 py-3 text-white">
             <Link href={baza} className="text-sm font-bold text-akcent no-underline md:hidden">
               ←
             </Link>
             <span className="text-sm font-extrabold">{aktywna.nazwa}</span>
-            {zawodnikWGrupie && <span className="text-[11px] text-[#9FB8CC]">Twoje odpowiedzi widzi tylko trener</span>}
+            {zawodnikWGrupie && <span className="text-[11px] text-szary">Twoje odpowiedzi widzi tylko trener</span>}
           </div>
           {aktywna.watki && (
             <div className="flex flex-wrap gap-1 border-b border-linia bg-tlo px-2 py-1.5">
@@ -168,15 +168,15 @@ export function Czat({ ja, baza, lista, aktywna }: { ja: { id: string; rola: str
                 <Link
                   key={w.id || "kanal"}
                   href={href(aktywna.klucz, w.id)}
-                  className={`rounded px-2 py-0.5 text-[12px] font-bold no-underline ${aktywna.thread === w.id ? "bg-atrament text-white hover:text-white" : "bg-white text-atrament"}`}
+                  className={`rounded px-2 py-0.5 text-[12px] font-bold no-underline ${aktywna.thread === w.id ? "bg-wybrany text-white hover:text-white" : "bg-tlo text-atrament"}`}
                 >
                   {w.nazwa}
-                  {w.nieprzeczytane > 0 && <span className="ml-1 rounded bg-akcent px-1 text-[#04121F]">{w.nieprzeczytane}</span>}
+                  {w.nieprzeczytane > 0 && <span className="ml-1 rounded bg-akcent px-1 text-ciemny">{w.nieprzeczytane}</span>}
                 </Link>
               ))}
             </div>
           )}
-          <div className="min-h-0 flex-1 overflow-y-auto bg-[#F4F8FB] px-3 py-2">
+          <div className="min-h-0 flex-1 overflow-y-auto bg-black/15 px-3 py-2">
             {wiad.length >= 80 && (
               <button type="button" className="mx-auto mb-2 block text-[12px] font-bold text-glowny" onClick={wczesniejsze} disabled={trwa}>
                 wcześniejsze wiadomości
@@ -194,7 +194,7 @@ export function Czat({ ja, baza, lista, aktywna }: { ja: { id: string; rola: str
                 const obraz = m.attachment_mime?.startsWith("image/");
                 return (
                   <li key={m.id} className={`flex flex-col ${moja ? "items-end" : "items-start"}`}>
-                    <div className={`max-w-[85%] rounded-lg px-2.5 py-1.5 text-sm ${moja ? "bg-atrament text-white" : "border border-linia bg-white text-atrament"}`}>
+                    <div className={`max-w-[85%] rounded-lg px-2.5 py-1.5 text-sm ${moja ? "bg-marka text-white" : "border border-linia bg-tlo text-atrament"}`}>
                       {!moja && aktywna.rodzaj === "grupa" && <span className="block text-[11px] font-bold text-glowny">{nazwy[m.sender_id] ?? "…"}</span>}
                       {m.body && <span className="block whitespace-pre-wrap break-words">{m.body}</span>}
                       {m.attachment_path &&
@@ -259,7 +259,7 @@ export function Czat({ ja, baza, lista, aktywna }: { ja: { id: string; rola: str
           )}
         </section>
       ) : (
-        <section className="hidden place-items-center rounded-lg bg-white text-sm text-szary md:grid">Wybierz rozmowę z listy.</section>
+        <section className="hidden place-items-center rounded-lg bg-okno text-sm shadow-karta text-szary md:grid">Wybierz rozmowę z listy.</section>
       )}
     </div>
   );
