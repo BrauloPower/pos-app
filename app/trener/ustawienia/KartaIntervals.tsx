@@ -74,10 +74,10 @@ export function KartaIntervals({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] border-collapse text-sm">
             <thead>
-              <tr className="text-left font-mono text-[11px] tracking-[0.06em] text-szary">
-                <th className="border-b border-atrament p-2 font-medium">ZAWODNIK W APLIKACJI</th>
-                <th className="border-b border-atrament p-2 font-medium">KONTO INTERVALS.ICU</th>
-                <th className="border-b border-atrament p-2 font-medium">STATUS</th>
+              <tr className="text-left text-[13px] text-szary">
+                <th className="border-b border-ramka p-2 font-medium">Zawodnik w aplikacji</th>
+                <th className="border-b border-ramka p-2 font-medium">Konto intervals.icu</th>
+                <th className="border-b border-ramka p-2 font-medium">Status</th>
               </tr>
             </thead>
             <tbody>

@@ -157,10 +157,10 @@ export default async function Ustawienia() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[520px] border-collapse text-sm">
               <thead>
-                <tr className="text-left font-mono text-[11px] tracking-[0.06em] text-szary">
-                  <th className="border-b border-atrament p-2 font-medium">MODUŁ</th>
-                  <th className="border-b border-atrament p-2 text-center font-medium">PANEL TRENERA</th>
-                  <th className="border-b border-atrament p-2 text-center font-medium">APLIKACJA ZAWODNIKA</th>
+                <tr className="text-left text-[13px] text-szary">
+                  <th className="border-b border-ramka p-2 font-medium">Moduł</th>
+                  <th className="border-b border-ramka p-2 text-center font-medium">Panel trenera</th>
+                  <th className="border-b border-ramka p-2 text-center font-medium">Aplikacja zawodnika</th>
                 </tr>
               </thead>
               <tbody>
