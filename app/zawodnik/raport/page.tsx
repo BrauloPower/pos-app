@@ -4,6 +4,7 @@ import { pobierzWskazniki } from "@/lib/wskazniki";
 import { daneTreningu } from "@/lib/raporty";
 import { dataPL } from "@/lib/daty";
 import { NAZWA_SPORTU, rodzajSportu } from "@/lib/format-sport";
+import { PrzyciskOceny } from "@/components/ocena/OcenaTreningu";
 import { RaportTreningu } from "@/components/raport/RaportTreningu";
 import { WyborTreningu } from "@/components/raport/WyborTreningu";
 
@@ -36,7 +37,14 @@ export default async function RaportZawodnika({ searchParams }: { searchParams: 
           etykieta: `${dataPL(x.day as string, { weekday: "short", day: "numeric", month: "short" })} · ${x.name ?? NAZWA_SPORTU[rodzajSportu(x.sport as string | null)]}`,
         }))}
       />
-      <div className="flex flex-col gap-4 [&_.karta]:p-4">
+      <PrzyciskOceny
+        key={d.aktywnosc.id}
+        id={d.aktywnosc.id}
+        nazwa={d.aktywnosc.name ?? NAZWA_SPORTU[rodzajSportu(d.aktywnosc.sport)]}
+        opis={dataPL(d.aktywnosc.day, { weekday: "short", day: "numeric", month: "short" })}
+        ocena={d.ocena ?? null}
+      />
+      <div className="flex flex-col gap-3 [&_.karta]:p-4">
         <RaportTreningu
           akt={d.aktywnosc}
           plan={d.plan ?? null}
