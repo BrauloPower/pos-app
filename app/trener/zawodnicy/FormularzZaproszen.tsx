@@ -21,7 +21,7 @@ export function FormularzZaproszen({ zawodnicy }: { zawodnicy: { id: string; naz
           <label
             key={r}
             className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold ${
-              rola === r ? "bg-atrament text-white" : "bg-[#EEF3F7]"
+              rola === r ? "bg-wybrany text-white" : "bg-tlo"
             }`}
           >
             <input
@@ -44,7 +44,7 @@ export function FormularzZaproszen({ zawodnicy }: { zawodnicy: { id: string; naz
           rows={4}
           required
           placeholder={"anna.kowalska@example.com\nmichal.nowak@example.com"}
-          className="pole resize-y font-mono"
+          className="pole resize-y font-kod"
         />
         <span className="text-xs font-normal text-szary">
           Jeden lub wiele – oddziel nową linią, przecinkiem albo spacją. Możesz wkleić listę z arkusza.

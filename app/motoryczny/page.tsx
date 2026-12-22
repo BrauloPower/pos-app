@@ -26,10 +26,10 @@ export default async function MoiZawodnicy() {
 
   return (
     <>
-      <header className="relative flex flex-col gap-2 overflow-hidden rounded-lg bg-glowny p-[30px] text-white">
-        <span className="font-mono text-xs tracking-[0.08em] text-blekit-jasny">TRENER MOTORYCZNY</span>
+      <header className="relative flex flex-col gap-2 overflow-hidden hero p-[30px] text-white">
+        <span className="text-[13px] text-blekit-jasny">Trener motoryczny</span>
         <h1 className="m-0 text-[34px] leading-[1.05] font-extrabold tracking-[-0.03em]">Cześć{ja.first_name ? `, ${ja.first_name}` : ""}</h1>
-        <span className="text-[15px] text-[#E3F4FC]">Masz {zawodnicy.length} przypisanych zawodników</span>
+        <span className="text-[15px] text-blekit-jasny">Masz {zawodnicy.length} przypisanych zawodników</span>
       </header>
 
       <section className="karta flex flex-col gap-3">
@@ -40,11 +40,11 @@ export default async function MoiZawodnicy() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-sm">
               <thead>
-                <tr className="text-left font-mono text-[11px] tracking-[0.06em] text-szary">
-                  <th className="border-b border-atrament p-2 font-medium">ZAWODNIK</th>
-                  <th className="border-b border-atrament p-2 text-right font-medium">POPRZEDNI TYDZIEŃ</th>
-                  <th className="border-b border-atrament p-2 text-right font-medium">TEN TYDZIEŃ – ZAPLANOWANE</th>
-                  <th className="border-b border-atrament p-2 text-right font-medium">TEN TYDZIEŃ – WYKONANE</th>
+                <tr className="text-left text-[13px] text-szary">
+                  <th className="border-b border-ramka p-2 font-medium">Zawodnik</th>
+                  <th className="border-b border-ramka p-2 text-right font-medium">Poprzedni tydzień</th>
+                  <th className="border-b border-ramka p-2 text-right font-medium">Ten tydzień – zaplanowane</th>
+                  <th className="border-b border-ramka p-2 text-right font-medium">Ten tydzień – wykonane</th>
                 </tr>
               </thead>
               <tbody>
@@ -87,7 +87,7 @@ export default async function MoiZawodnicy() {
               <li key={a.id as number} className="grid grid-cols-[4px_1fr] gap-3 border-t border-linia py-2.5 first:border-t-0">
                 <span className={`rounded-sm ${a.severity === "warn" ? "bg-ostrzezenie-jasny" : "bg-akcent"}`} />
                 <span className="flex flex-col gap-0.5">
-                  <span className="font-mono text-[11px] font-semibold tracking-[0.06em] text-ostrzezenie uppercase">{a.title as string}</span>
+                  <span className="text-[13px] font-semibold text-ostrzezenie">{a.title as string}</span>
                   <span className="text-sm font-bold">{imieNazwisko(zawodnicy.find((z) => z.id === a.athlete_id) ?? { first_name: null, last_name: null, email: "" })}</span>
                   <span className="text-[13px] text-szary">
                     {a.detail as string} · {dataPL(a.day as string)}

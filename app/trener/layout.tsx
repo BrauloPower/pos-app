@@ -9,17 +9,17 @@ export default async function UkladTrenera({ children }: { children: React.React
   const czat = (n: string) => (nieprzeczytane ? `${n} (${nieprzeczytane})` : n);
 
   const pozycje: PozycjaMenu[] = [
-    { href: "/trener", etykieta: "Pulpit", dokladnie: true },
-    { href: "/trener/zawodnicy", etykieta: "Zawodnicy" },
-    { href: "/trener/kalendarz", etykieta: "Kalendarz" },
-    ...(modulWidoczny(ustawienia, "czat", "trener") ? [{ href: "/trener/czat", etykieta: czat("Czat") }] : []),
-    ...(modulWidoczny(ustawienia, "badania", "trener") ? [{ href: "/trener/badania", etykieta: "Badania" }] : []),
-    ...(modulWidoczny(ustawienia, "platnosci", "trener") ? [{ href: "/trener/platnosci", etykieta: "Płatności" }] : []),
-    { href: "/trener/ustawienia", etykieta: "Ustawienia" },
+    { href: "/trener", ikona: "pulpit" as const, etykieta: "Pulpit", dokladnie: true },
+    { href: "/trener/zawodnicy", ikona: "zawodnicy" as const, etykieta: "Zawodnicy" },
+    { href: "/trener/kalendarz", ikona: "kalendarz" as const, etykieta: "Kalendarz" },
+    ...(modulWidoczny(ustawienia, "czat", "trener") ? [{ href: "/trener/czat", ikona: "czat" as const, etykieta: czat("Czat") }] : []),
+    ...(modulWidoczny(ustawienia, "badania", "trener") ? [{ href: "/trener/badania", ikona: "badania" as const, etykieta: "Badania" }] : []),
+    ...(modulWidoczny(ustawienia, "platnosci", "trener") ? [{ href: "/trener/platnosci", ikona: "platnosci" as const, etykieta: "Płatności" }] : []),
+    { href: "/trener/ustawienia", ikona: "ustawienia" as const, etykieta: "Ustawienia" },
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-[1800px] flex-col gap-3 px-2 pt-3 pb-8 sm:px-4">
+    <div className="mx-auto flex w-full max-w-[1800px] flex-col gap-3 px-2 pt-[max(12px,env(safe-area-inset-top))] pb-8 sm:px-4">
       <GornaNawigacja
         pozycje={pozycje}
         logoUrl={ustawienia.company.logo_url}

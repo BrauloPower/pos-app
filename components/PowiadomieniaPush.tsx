@@ -83,7 +83,7 @@ export function PowiadomieniaPush({ rola, prefs }: { rola: string; prefs: Prefs 
         <div className="flex flex-wrap items-center gap-2">
           {subskrypcja ? (
             <>
-              <span className="znaczek bg-[#E4F4EA] text-ok">włączone na tym urządzeniu</span>
+              <span className="znaczek bg-ok-tlo text-ok">włączone na tym urządzeniu</span>
               <button type="button" className="przycisk-jasny" disabled={trwa} onClick={() => start(async () => setStan(await powiadomienieProbne()))}>
                 Wyślij próbne
               </button>
@@ -101,7 +101,7 @@ export function PowiadomieniaPush({ rola, prefs }: { rola: string; prefs: Prefs 
       <div className="flex flex-col gap-1.5">
         {ETYKIETY.filter((e) => e.role.includes(rola)).map((e) => (
           <label key={e.klucz} className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={p[e.klucz]} onChange={(ev) => zmienPref(e.klucz, ev.target.checked)} className="size-4 accent-[#0A5A8F]" />
+            <input type="checkbox" checked={p[e.klucz]} onChange={(ev) => zmienPref(e.klucz, ev.target.checked)} className="size-4 accent-akcent" />
             {e.nazwa}
           </label>
         ))}

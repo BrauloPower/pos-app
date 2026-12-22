@@ -63,7 +63,7 @@ export default async function Komunikaty() {
                     {new Date(k.created_at as string).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "short", timeStyle: "short" })} ·{" "}
                     {k.audience as string}
                   </span>
-                  <span className={`znaczek ml-auto ${nie.length ? "bg-ostrzezenie-tlo text-ostrzezenie" : "bg-[#E4F4EA] text-ok"}`}>
+                  <span className={`znaczek ml-auto ${nie.length ? "bg-ostrzezenie-tlo text-ostrzezenie" : "bg-ok-tlo text-ok"}`}>
                     przeczytało {przecz.length}/{odb.length}
                   </span>
                   <UsunKomunikat id={k.id as string} />

@@ -13,9 +13,9 @@ export const metadata = { title: "Zawodnicy" };
 const NAZWA_DYSCYPLINY = Object.fromEntries(DYSCYPLINY.map((d) => [d.klucz, d.nazwa]));
 
 function Status({ p }: { p: Pick<Profil, "is_active" | "onboarded_at"> }) {
-  if (!p.is_active) return <span className="znaczek bg-[#EEF3F7] text-szary">wyłączone</span>;
+  if (!p.is_active) return <span className="znaczek bg-tlo text-szary">wyłączone</span>;
   if (!p.onboarded_at) return <span className="znaczek bg-ostrzezenie-tlo text-ostrzezenie">zaproszony</span>;
-  return <span className="znaczek bg-[#E4F4EA] text-ok">aktywny</span>;
+  return <span className="znaczek bg-ok-tlo text-ok">aktywny</span>;
 }
 
 export default async function Zawodnicy({ searchParams }: { searchParams: Promise<{ wyslano?: string; blad?: string; usunieto?: string }> }) {
@@ -55,11 +55,11 @@ export default async function Zawodnicy({ searchParams }: { searchParams: Promis
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-sm">
               <thead>
-                <tr className="text-left font-mono text-[11px] tracking-[0.06em] text-szary">
-                  <th className="border-b border-atrament p-2 font-medium">ZAWODNIK</th>
-                  <th className="border-b border-atrament p-2 font-medium">DYSCYPLINY</th>
-                  <th className="border-b border-atrament p-2 font-medium">STATUS</th>
-                  <th className="border-b border-atrament p-2 font-medium">
+                <tr className="text-left text-[13px] text-szary">
+                  <th className="border-b border-ramka p-2 font-medium">Zawodnik</th>
+                  <th className="border-b border-ramka p-2 font-medium">Dyscypliny</th>
+                  <th className="border-b border-ramka p-2 font-medium">Status</th>
+                  <th className="border-b border-ramka p-2 font-medium">
                     <span className="sr-only">Akcje</span>
                   </th>
                 </tr>

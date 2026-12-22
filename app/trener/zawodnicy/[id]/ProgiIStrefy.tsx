@@ -33,7 +33,7 @@ export function ProgiIStrefy({ poczatek, ostrzezenie, zapisz }: { poczatek: Usta
             key={s.typ}
             type="button"
             aria-pressed={s.typ === typ}
-            className={`rounded px-3 py-1.5 ${s.typ === typ ? "bg-atrament text-white" : ""}`}
+            className={`rounded px-3 py-1.5 ${s.typ === typ ? "bg-wybrany text-white" : ""}`}
             onClick={() => {
               setTyp(s.typ);
               setStan({});

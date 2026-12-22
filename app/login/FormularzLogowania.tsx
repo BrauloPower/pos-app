@@ -58,7 +58,7 @@ export function FormularzLogowania({ google, apple }: { google: boolean; apple: 
             aria-selected={tryb === t || (t === "haslo" && tryb === "reset")}
             onClick={() => setTryb(t)}
             className={`min-h-11 rounded-md text-sm font-bold ${
-              tryb === t || (t === "haslo" && tryb === "reset") ? "bg-white shadow-sm" : "text-szary"
+              tryb === t || (t === "haslo" && tryb === "reset") ? "bg-wybrany text-white" : "text-szary"
             }`}
           >
             {etykieta}

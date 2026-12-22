@@ -79,6 +79,8 @@ export function celKroku(krok: Json, ftp: number | null, lthr: number | null, pr
       }
     }
     if (od !== null && doo !== null && doo > 0) {
+      // Zakres zapisany jako jedna wartość (np. 324–324 W) też dostaje tolerancję – inaczej realizacja wychodzi ok. 0%.
+      if (od === doo) return { rodzaj, od: od * (1 - TOLERANCJA_POJEDYNCZEJ), do: doo * (1 + TOLERANCJA_POJEDYNCZEJ) };
       // W tempie (m/s) i przy „secs/km” kolejność może być odwrócona.
       return { rodzaj, od: Math.min(od, doo), do: Math.max(od, doo) };
     }

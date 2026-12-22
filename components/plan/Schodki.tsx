@@ -30,7 +30,7 @@ export function KsztaltOdcinka({
         points={`${x},${h} ${x},${y(o.od)} ${x + w - odstep},${y(o.do)} ${x + w - odstep},${h}`}
         fill={kolor}
         opacity={zaznaczony ? 1 : 0.9}
-        stroke={zaznaczony ? "#0A2A42" : "none"}
+        stroke={zaznaczony ? "#FFFFFF" : "none"}
         strokeWidth={zaznaczony ? 2 : 0}
         vectorEffect="non-scaling-stroke"
       />
@@ -46,7 +46,7 @@ export function KsztaltOdcinka({
         height={h - y(o.srodek)}
         fill={kolor}
         opacity={zaznaczony ? 1 : 0.9}
-        stroke={zaznaczony ? "#0A2A42" : "none"}
+        stroke={zaznaczony ? "#FFFFFF" : "none"}
         strokeWidth={zaznaczony ? 2 : 0}
         vectorEffect="non-scaling-stroke"
       />

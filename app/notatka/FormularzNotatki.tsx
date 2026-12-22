@@ -34,7 +34,7 @@ export function FormularzNotatki({ tagi }: { tagi: string[] }) {
         {tagi.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {tagi.map((t) => (
-              <label key={t} className="znaczek cursor-pointer border border-ramka bg-white py-2 text-atrament has-[:checked]:border-glowny has-[:checked]:bg-blekit">
+              <label key={t} className="znaczek cursor-pointer border border-ramka bg-tlo py-2 text-atrament has-[:checked]:border-glowny has-[:checked]:bg-blekit">
                 <input type="checkbox" name="next_week_tags" value={t} className="sr-only" />
                 {t}
               </label>

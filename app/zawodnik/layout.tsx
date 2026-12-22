@@ -19,28 +19,28 @@ export default async function UkladZawodnika({ children }: { children: React.Rea
   const [ustawienia, nieprzeczytane, zal] = await Promise.all([getAppSettings(), sumaNieprzeczytanych(), zaleglosc(supabase, ja.id)]);
 
   const pozycje: PozycjaMenu[] = [
-    { href: "/zawodnik", etykieta: "Start", dokladnie: true },
-    { href: "/zawodnik/plan", etykieta: "Plan" },
-    ...(modulWidoczny(ustawienia, "badania", "zawodnik") ? [{ href: "/zawodnik/badania", etykieta: "Badania" }] : []),
-    ...(modulWidoczny(ustawienia, "czat", "zawodnik") ? [{ href: "/zawodnik/czat", etykieta: nieprzeczytane ? `Czat (${nieprzeczytane})` : "Czat" }] : []),
-    ...(modulWidoczny(ustawienia, "platnosci", "zawodnik") ? [{ href: "/zawodnik/pakiet", etykieta: zal.od ? "Pakiet (!)" : "Pakiet" }] : []),
-    { href: "/zawodnik/konto", etykieta: "Konto" },
+    { href: "/zawodnik", ikona: "start" as const, etykieta: "Start", dokladnie: true },
+    { href: "/zawodnik/plan", ikona: "kalendarz" as const, etykieta: "Plan" },
+    ...(modulWidoczny(ustawienia, "badania", "zawodnik") ? [{ href: "/zawodnik/badania", ikona: "badania" as const, etykieta: "Badania" }] : []),
+    ...(modulWidoczny(ustawienia, "czat", "zawodnik") ? [{ href: "/zawodnik/czat", ikona: "czat" as const, etykieta: nieprzeczytane ? `Czat (${nieprzeczytane})` : "Czat" }] : []),
+    ...(modulWidoczny(ustawienia, "platnosci", "zawodnik") ? [{ href: "/zawodnik/pakiet", ikona: "platnosci" as const, etykieta: zal.od ? "Pakiet (!)" : "Pakiet" }] : []),
+    { href: "/zawodnik/konto", ikona: "konto" as const, etykieta: "Konto" },
   ];
 
   // Zaległość ponad miesiąc – zamiast aplikacji tylko płatności (i Konto)
   if (zal.blokada) {
     return (
-      <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-3 pt-[max(12px,env(safe-area-inset-top))] pb-24">
+      <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-3 pt-[max(12px,env(safe-area-inset-top))] pb-28">
         <main className="flex flex-col gap-3">
           <Pakiet searchParams={Promise.resolve({})} />
         </main>
-        <DolnaNawigacja pozycje={[{ href: "/zawodnik/pakiet", etykieta: "Płatności" }]} />
+        <DolnaNawigacja pozycje={[{ href: "/zawodnik/pakiet", ikona: "platnosci" as const, etykieta: "Płatności" }]} />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-3 pt-[max(12px,env(safe-area-inset-top))] pb-24">
+    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-3 pt-[max(12px,env(safe-area-inset-top))] pb-28">
       <NoweKomunikaty athleteId={ja.id} />
       {zal.od && <OknoZaleglosci kwota={kwotaPL(zal.kwota)} od={zal.od.split("-").reverse().join(".")} />}
       <main className="flex flex-col gap-3">{children}</main>

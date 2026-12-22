@@ -4,15 +4,17 @@ import { getAppSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { pobierzWskazniki } from "@/lib/wskazniki";
 import { Logo } from "@/components/Logo";
-import { dataPL, dodajDni, dzisiaj } from "@/lib/daty";
+import { Pierscien } from "@/components/Pierscien";
+import { dataPL, dniTygodnia, dodajDni, dzisiaj, krotkiDzien, poniedzialek } from "@/lib/daty";
 import { czas, liczbaPL, NAZWA_SPORTU, procent, rodzajSportu, tempoLubPredkosc } from "@/lib/format-sport";
 
-const KOLOR_SPORTU: Record<string, [string, string]> = {
-  rower: ["#DDF2FB", "#0A5A8F"],
-  bieg: ["#FDEBDD", "#954006"],
-  plywanie: ["#E0F2EF", "#17663E"],
-  silownia: ["#EEF3F7", "#0A2A42"],
-  inne: ["#EEF3F7", "#4C6578"],
+/** Barwa okna i znak sportu. */
+const SPORT: Record<string, { kolor: string; znak: string }> = {
+  rower: { kolor: "#17A9DB", znak: "🚴" },
+  bieg: { kolor: "#D9762B", znak: "🏃" },
+  plywanie: { kolor: "#1FA38A", znak: "🏊" },
+  silownia: { kolor: "#A77BF3", znak: "💪" },
+  inne: { kolor: "#8CA3B5", znak: "🧘" },
 };
 
 export default async function StartZawodnika() {
@@ -23,12 +25,17 @@ export default async function StartZawodnika() {
   const widoczny = (k: string) => widocznosc(k, "athlete");
   const dzis = dzisiaj();
   const jutro = dodajDni(dzis, 1);
+  const tydzien = dniTygodnia(poniedzialek(dzis));
+  const [pon, nd] = [tydzien[0], tydzien[6]];
 
-  const [{ data: ostatni }, { data: plan }, { data: forma }, { data: ap }] = await Promise.all([
+  const [{ data: ostatni }, { data: plan }, { data: forma }, { data: ap }, { data: planTyg }, { data: zIntervals }, { data: wykTyg }] = await Promise.all([
     supabase.from("activities").select("*").eq("athlete_id", ja.id).order("start_local", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("planned_workouts").select("id, day, name, sport, moving_time, training_load").eq("athlete_id", ja.id).in("day", [dzis, jutro]).order("day"),
     supabase.from("wellness").select("day, ctl").eq("athlete_id", ja.id).gte("day", dodajDni(dzis, -42)).order("day"),
     supabase.from("athlete_profiles").select("intervals_athlete_id").eq("athlete_id", ja.id).maybeSingle(),
+    supabase.from("plan_items").select("id, day, name").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd).order("sort"),
+    supabase.from("planned_workouts").select("id, day, name").eq("athlete_id", ja.id).is("external_id", null).gte("day", pon).lte("day", nd),
+    supabase.from("activities").select("day, plan_id, app_plan_id").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd),
   ]);
 
   const nazwaDnia = new Date().toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Warsaw" });
@@ -37,6 +44,18 @@ export default async function StartZawodnika() {
   const ctlZmiana = ctl.length > 1 && ctlTeraz !== null ? ctlTeraz - ctl[0] : null;
   const dzisPlan = (plan ?? []).filter((p) => p.day === dzis);
   const jutroPlan = (plan ?? []).filter((p) => p.day === jutro);
+
+  // Tydzień: ile zaplanowanych treningów jest wykonanych (jak w zakładce Plan)
+  const wykonane = new Set((wykTyg ?? []).flatMap((a) => [a.plan_id, a.app_plan_id]).filter(Boolean) as string[]);
+  const zaplanowane = [...(planTyg ?? []), ...(zIntervals ?? [])].map((p) => ({ dzien: p.day as string, nazwa: p.name as string | null, zrobiony: wykonane.has(p.id as string) }));
+  const zrobione = zaplanowane.filter((p) => p.zrobiony).length;
+  const zostalo = zaplanowane.filter((p) => !p.zrobiony && p.dzien >= dzis);
+  const dni = tydzien.map((d) => {
+    const p = zaplanowane.filter((x) => x.dzien === d);
+    const zrobioneDnia = p.filter((x) => x.zrobiony).length;
+    const jestTrening = (wykTyg ?? []).some((a) => a.day === d);
+    return { d, pct: p.length ? (zrobioneDnia / p.length) * 100 : jestTrening ? 100 : null, opis: p.length ? `${zrobioneDnia} z ${p.length} wykonane` : jestTrening ? "trening poza planem" : "bez planu" };
+  });
 
   const statystyki = ostatni
     ? [
@@ -55,7 +74,7 @@ export default async function StartZawodnika() {
     <>
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span className="flex size-12 items-center justify-center rounded-md bg-blekit font-extrabold text-glowny">{inicjaly(ja)}</span>
+          <span className="flex size-12 items-center justify-center rounded-full bg-blekit font-extrabold text-glowny">{inicjaly(ja)}</span>
           <div className="flex flex-col">
             <span className="text-[13px] text-szary first-letter:uppercase">{nazwaDnia}</span>
             <h1 className="m-0 text-2xl font-extrabold tracking-[-0.03em]">Cześć{ja.first_name ? `, ${ja.first_name}` : ""}</h1>
@@ -71,12 +90,49 @@ export default async function StartZawodnika() {
         </Link>
       ) : null}
 
+      {widoczny("week_completion") && (
+        <section className="karta flex flex-col gap-4" aria-label="Ten tydzień">
+          <div className="flex items-center gap-5">
+            <Pierscien pct={zaplanowane.length ? (zrobione / zaplanowane.length) * 100 : null} rozmiar={104} grubosc={11}>
+              <span className="text-[22px] font-bold">{zaplanowane.length ? procent((zrobione / zaplanowane.length) * 100) : "—"}</span>
+            </Pierscien>
+            <div className="flex min-w-0 flex-col gap-1">
+              <h2 className="m-0 text-lg font-bold">{zaplanowane.length ? `${zrobione} z ${zaplanowane.length} wykonane` : "Brak planu na ten tydzień"}</h2>
+              <p className="m-0 text-sm text-szary">
+                {zostalo.length
+                  ? `Zostało: ${zostalo
+                      .slice(0, 3)
+                      .map((p) => p.nazwa ?? "trening")
+                      .join(", ")}${zostalo.length > 3 ? ` i ${zostalo.length - 3} więcej` : ""}.`
+                  : zaplanowane.length
+                    ? "Nic więcej w planie tego tygodnia."
+                    : "Trener jeszcze go nie dodał."}
+              </p>
+            </div>
+          </div>
+          <ol className="m-0 grid list-none grid-cols-7 gap-1 p-0">
+            {dni.map(({ d, pct, opis }) => (
+              <li key={d}>
+                <Link
+                  href="/zawodnik/plan"
+                  aria-label={`${dataPL(d, { weekday: "long", day: "numeric", month: "long" })}: ${opis}`}
+                  aria-current={d === dzis ? "date" : undefined}
+                  className={`flex flex-col items-center gap-1.5 rounded-xl py-2 text-atrament no-underline hover:text-white ${d === dzis ? "bg-blekit outline-1 -outline-offset-1 outline-akcent" : ""}`}
+                >
+                  <span className={`text-[12px] font-semibold first-letter:uppercase ${d === dzis ? "" : "text-szary"}`}>{krotkiDzien(d)}</span>
+                  <Pierscien pct={pct} rozmiar={34} grubosc={3.5}>
+                    <span className="font-mono text-[12px] font-semibold">{dataPL(d, { day: "numeric" })}</span>
+                  </Pierscien>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       {ostatni ? (
-        <Link href={`/zawodnik/raport?a=${ostatni.id}`} className="relative flex flex-col gap-3.5 overflow-hidden rounded-lg bg-glowny p-[22px] text-white no-underline hover:text-white">
-          <svg viewBox="0 0 350 200" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 h-full w-full">
-            <polyline points="0,180 130,165 190,115 280,135 350,95" fill="none" stroke="#17B7EC" strokeWidth="8" />
-          </svg>
-          <span className="relative self-start rounded-md bg-white px-[11px] py-[5px] text-xs font-bold text-glowny">
+        <Link href={`/zawodnik/raport?a=${ostatni.id}`} className="relative flex flex-col gap-3.5 overflow-hidden hero p-[22px] text-white no-underline hover:text-white">
+          <span className="self-start rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">
             Raport · {dataPL(ostatni.day as string, { weekday: "short", day: "numeric", month: "short" })}
           </span>
           <span className="relative text-[26px] leading-tight font-extrabold tracking-[-0.03em]">
@@ -84,7 +140,7 @@ export default async function StartZawodnika() {
           </span>
           <div className="relative grid grid-cols-3 gap-2">
             {statystyki.map((s) => (
-              <span key={s.l} className="flex flex-col gap-0.5 rounded-2xl bg-[#0D4E7A] p-2.5">
+              <span key={s.l} className="flex flex-col gap-0.5 rounded-2xl bg-white/10 p-2.5">
                 <span className="text-[11px] text-blekit-jasny">{s.l}</span>
                 <span className="text-xl font-extrabold">{s.v}</span>
               </span>
@@ -92,9 +148,9 @@ export default async function StartZawodnika() {
           </div>
         </Link>
       ) : (
-        <section className="relative flex flex-col gap-2 overflow-hidden rounded-lg bg-glowny p-[22px] text-white">
+        <section className="relative flex flex-col gap-2 overflow-hidden hero p-[22px] text-white">
           <span className="text-[22px] leading-tight font-extrabold tracking-[-0.03em]">Tu zobaczysz raport ostatniego treningu</span>
-          <span className="text-sm text-[#E3F4FC]">Po każdym treningu z zegarka pojawi się realizacja planu i najważniejsze liczby.</span>
+          <span className="text-sm text-blekit-jasny">Po każdym treningu z zegarka pojawi się realizacja planu i najważniejsze liczby.</span>
         </section>
       )}
 
@@ -112,15 +168,19 @@ export default async function StartZawodnika() {
             </div>
             {(lista as typeof dzisPlan).map((p) => {
               const r = rodzajSportu(p.sport as string);
-              const [bg, fg] = KOLOR_SPORTU[r];
+              const { kolor, znak } = SPORT[r];
               return (
-                <div key={p.id as string} className="flex items-center gap-3.5 rounded-lg bg-white p-3.5 shadow-[0_6px_20px_rgba(10,42,66,0.06)]">
-                  <span className="flex size-12 items-center justify-center rounded-2xl text-[11px] font-extrabold uppercase" style={{ background: bg, color: fg }}>
-                    {NAZWA_SPORTU[r].slice(0, 5)}
+                <div
+                  key={p.id as string}
+                  className="flex items-center gap-3.5 rounded-lg p-4 shadow-karta"
+                  style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${kolor} 42%, transparent), color-mix(in srgb, ${kolor} 18%, transparent)), var(--color-okno)` }}
+                >
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 text-[22px]" aria-hidden="true">
+                    {znak}
                   </span>
                   <span className="flex flex-col gap-0.5">
                     <span className="text-[15px] font-bold">{(p.name as string | null) ?? NAZWA_SPORTU[r]}</span>
-                    <span className="text-[13px] text-szary">
+                    <span className="text-[13px] text-blekit-jasny">
                       {czas(p.moving_time as number | null)}
                       {p.training_load ? ` · TSS ${liczbaPL(p.training_load as number)}` : ""}
                     </span>
@@ -133,13 +193,13 @@ export default async function StartZawodnika() {
       )}
 
       {widoczny("ctl") && ctl.length > 1 ? (
-        <section className="flex flex-col gap-1.5 rounded-lg bg-white p-[18px] shadow-[0_6px_20px_rgba(10,42,66,0.06)]">
+        <section className="flex flex-col gap-1.5 rounded-lg bg-okno p-[18px] shadow-karta">
           <div className="flex items-baseline justify-between">
             <span className="text-[15px] font-bold">Twoja forma (fitness)</span>
             <span className="text-[22px] font-extrabold">
               {liczbaPL(ctlTeraz)}{" "}
               {ctlZmiana !== null ? (
-                <span className="text-[13px]" style={{ color: ctlZmiana >= 0 ? "#17663E" : "#954006" }}>
+                <span className="text-[13px]" style={{ color: ctlZmiana >= 0 ? "var(--color-ok)" : "var(--color-ostrzezenie)" }}>
                   {ctlZmiana >= 0 ? "+" : ""}
                   {liczbaPL(ctlZmiana)}
                 </span>
@@ -153,7 +213,7 @@ export default async function StartZawodnika() {
               const pkt = ctl.map((v, i) => `${((i / (ctl.length - 1)) * 320).toFixed(1)},${(58 - ((v - min) / (max - min || 1)) * 50).toFixed(1)}`);
               return (
                 <>
-                  <path d={`M0,64 L${pkt.join(" L")} L320,64 Z`} fill="#DDF2FB" />
+                  <path d={`M0,64 L${pkt.join(" L")} L320,64 Z`} fill="rgb(23 183 236 / 0.18)" />
                   <polyline points={pkt.join(" ")} fill="none" stroke="#17B7EC" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
                 </>
               );

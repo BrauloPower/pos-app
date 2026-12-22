@@ -25,7 +25,7 @@ export default async function Logowanie({
   const { company } = await getAppSettings();
 
   return (
-    <main className="flex min-h-dvh items-center justify-center px-5 py-10">
+    <main className="flex min-h-dvh items-center justify-center px-5 pt-[max(40px,env(safe-area-inset-top))] pb-10">
       <div className="w-full max-w-md">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <Logo url={company.logo_url} nazwa={company.name} rozmiar={88} />

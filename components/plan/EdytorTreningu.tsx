@@ -162,7 +162,7 @@ export function EdytorTreningu({
           {tekst ? "ukryj tekst intervals.icu" : "tekst intervals.icu"}
         </button>
       </div>
-      {tekst && <pre className="m-0 overflow-auto rounded-md bg-atrament p-2.5 font-mono text-[11px] text-white">{tekstIntervals(kroki, t.sport) || "—"}</pre>}
+      {tekst && <pre className="m-0 overflow-auto rounded-md bg-black/30 p-2.5 font-kod text-[11px] text-white">{tekstIntervals(kroki, t.sport) || "—"}</pre>}
 
       {zTempa && (
         <p className="m-0 flex flex-wrap items-center gap-2 rounded-md bg-blekit/60 px-2.5 py-1.5 text-[12px]">
@@ -233,10 +233,10 @@ function CzasITss({
       <legend className="px-1 text-[12px] font-bold">Planowany czas i TSS</legend>
       {!bezKrokow && (
         <div className="flex gap-0.5 rounded-md bg-tlo p-0.5 text-[12px] font-bold" role="group" aria-label="Skąd czas i TSS">
-          <button type="button" aria-pressed={!recznie} className={`rounded px-2 py-1 ${recznie ? "" : "bg-atrament text-white"}`} onClick={() => zmien(null)}>
+          <button type="button" aria-pressed={!recznie} className={`rounded px-2 py-1 ${recznie ? "" : "bg-wybrany text-white"}`} onClick={() => zmien(null)}>
             Z kroków
           </button>
-          <button type="button" aria-pressed={recznie} className={`rounded px-2 py-1 ${recznie ? "bg-atrament text-white" : ""}`} onClick={() => !recznie && zmien(wartosci)}>
+          <button type="button" aria-pressed={recznie} className={`rounded px-2 py-1 ${recznie ? "bg-wybrany text-white" : ""}`} onClick={() => !recznie && zmien(wartosci)}>
             Ręcznie
           </button>
         </div>

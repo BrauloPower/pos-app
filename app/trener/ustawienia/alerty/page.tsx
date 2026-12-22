@@ -35,11 +35,11 @@ export default async function ProgiAlertow() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] border-collapse text-sm">
               <thead>
-                <tr className="text-left font-mono text-[11px] tracking-[0.06em] text-szary">
-                  <th className="border-b border-atrament p-2 font-medium">ALERT</th>
-                  <th className="border-b border-atrament p-2 font-medium">PRÓG</th>
-                  <th className="border-b border-atrament p-2 text-center font-medium">WŁĄCZONY</th>
-                  <th className="border-b border-atrament p-2 text-center font-medium">TRENER MOTORYCZNY</th>
+                <tr className="text-left text-[13px] text-szary">
+                  <th className="border-b border-ramka p-2 font-medium">Alert</th>
+                  <th className="border-b border-ramka p-2 font-medium">Próg</th>
+                  <th className="border-b border-ramka p-2 text-center font-medium">Włączony</th>
+                  <th className="border-b border-ramka p-2 text-center font-medium">Trener motoryczny</th>
                 </tr>
               </thead>
               <tbody>
@@ -89,17 +89,17 @@ export default async function ProgiAlertow() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-sm">
               <thead>
-                <tr className="text-left font-mono text-[11px] tracking-[0.06em] text-szary">
-                  <th className="border-b border-atrament p-2 font-medium">WSKAŹNIK</th>
-                  <th className="border-b border-atrament p-2 text-center font-medium">RAPORT TRENERA</th>
-                  <th className="border-b border-atrament p-2 text-center font-medium">RAPORT ZAWODNIKA</th>
-                  <th className="border-b border-atrament p-2 text-center font-medium">PULPIT</th>
+                <tr className="text-left text-[13px] text-szary">
+                  <th className="border-b border-ramka p-2 font-medium">Wskaźnik</th>
+                  <th className="border-b border-ramka p-2 text-center font-medium">Raport trenera</th>
+                  <th className="border-b border-ramka p-2 text-center font-medium">Raport zawodnika</th>
+                  <th className="border-b border-ramka p-2 text-center font-medium">Pulpit</th>
                 </tr>
               </thead>
               <tbody>
                 {[...kategorie].map(([kat, lista]) => [
                   <tr key={kat}>
-                    <td colSpan={4} className="pt-4 pb-1 font-mono text-[11px] tracking-[0.08em] text-szary uppercase">
+                    <td colSpan={4} className="pt-4 pb-1 text-[13px] font-semibold text-glowny first-letter:uppercase">
                       {kat}
                     </td>
                   </tr>,

@@ -1,83 +1,133 @@
 @import "tailwindcss";
 
-/* Styl B z makiety „Wersja 2”: jasny błękit, granatowy tekst, liczby w IBM Plex Mono.
-   Gęsty układ: kwadratowe okna, mniejsza czcionka (rem = 15 px, na telefonie 14 px). */
+/* Ciemny, „szklany” wygląd: granatowe tło marki z błękitną poświatą, półprzezroczyste zaokrąglone okna,
+   systemowa czcionka (SF Pro na iPhonie i Macu, Inter na pozostałych). */
 @theme {
-  --color-tlo: #EEF6FA;
-  --color-tlo-pole: #F5FAFD;
-  --color-atrament: #0A2A42;
-  --color-glowny: #0A5A8F;
-  --color-glowny-ciemny: #073F66;
-  --color-akcent: #17B7EC;
-  --color-akcent-ciemny: #0E9FD3;
-  --color-blekit: #DDF2FB;
-  --color-blekit-jasny: #CDEBFA;
-  --color-szary: #4C6578;
-  --color-szary-jasny: #B9CCDA;
-  --color-linia: #E3ECF2;
-  --color-ramka: #D3E1EA;
-  --color-ok: #17663E;
-  --color-ostrzezenie: #954006;
-  --color-ostrzezenie-jasny: #E8833A;
-  --color-ostrzezenie-tlo: #FDEBDD;
+  /* powierzchnie */
+  --color-strona: #071a2b;
+  --color-okno: rgb(22 53 79 / 0.62);
+  --color-panel: #10293f;
+  --color-tlo: rgb(255 255 255 / 0.07);
+  --color-tlo-pole: rgb(255 255 255 / 0.08);
+  --color-wybrany: rgb(255 255 255 / 0.2);
+  --color-marka: #0a5a8f;
+  --color-dzien: #0f2a40;
+  --color-dzien-dzis: #124261;
+  --color-dzien-byly: #0a2033;
+  --color-siatka: #274259;
+  --color-karta-planu: #1a3b56;
+  /* tekst */
+  --color-atrament: #f3f8fc;
+  --color-ciemny: #04121f;
+  --color-szary: #a8bed0;
+  --color-szary-jasny: #6f8aa0;
+  --color-glowny: #7dd3f7;
+  --color-glowny-ciemny: #b9e8fc;
+  --color-blekit-jasny: #cdebfa;
+  /* akcenty i stany */
+  --color-akcent: #17b7ec;
+  --color-akcent-ciemny: #17a9db;
+  --color-blekit: rgb(23 183 236 / 0.18);
+  --color-ok: #6be0a6;
+  --color-ok-tlo: rgb(45 179 122 / 0.2);
+  --color-ostrzezenie: #ffb683;
+  --color-ostrzezenie-jasny: #f08a2c;
+  --color-ostrzezenie-tlo: rgb(240 138 44 / 0.18);
+  /* linie */
+  --color-linia: rgb(255 255 255 / 0.09);
+  --color-ramka: rgb(255 255 255 / 0.17);
 
-  --font-sans: var(--font-jakarta), system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-sans);
+  --font-kod: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-weight-extrabold: 700;
 
-  --radius-karta: 8px;
-  --radius-pole: 6px;
-  --radius-xl: 6px;
-  --radius-2xl: 6px;
-  --radius-3xl: 8px;
-  --shadow-karta: 0 8px 30px rgba(10, 42, 66, 0.06);
+  --radius: 7px;
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-lg: 22px;
+  --radius-xl: 16px;
+  --radius-2xl: 16px;
+  --radius-3xl: 22px;
+  /* cienka jasna krawędź „szkła” i miękki cień */
+  --shadow-karta: inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.1), 0 14px 34px rgb(0 8 18 / 0.28);
 }
 
 html {
   -webkit-text-size-adjust: 100%;
-  font-size: 14px;
-}
-@media (min-width: 768px) {
-  html {
-    font-size: 15px;
-  }
+  color-scheme: dark;
+  font-size: 15px;
+  background: var(--color-strona);
 }
 
 body {
-  background: var(--color-tlo);
   color: var(--color-atrament);
   font-family: var(--font-sans);
 }
 
-a {
-  color: var(--color-glowny);
+/* Poświata tła – osobna warstwa, bo iOS nie obsługuje background-attachment: fixed */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 55% at 0% 0%, rgb(10 90 143 / 0.75), transparent 70%),
+    radial-gradient(60% 50% at 100% 42%, rgb(23 183 236 / 0.2), transparent 72%),
+    radial-gradient(70% 45% at 10% 100%, rgb(14 116 130 / 0.32), transparent 72%),
+    var(--color-strona);
 }
-a:hover {
-  color: var(--color-glowny-ciemny);
+
+/* w warstwie base, żeby klasy text-* na linkach (np. przyciski) miały pierwszeństwo */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-siatka) transparent;
+  }
+  a {
+    color: var(--color-glowny);
+  }
+  a:hover {
+    color: var(--color-glowny-ciemny);
+  }
+  option {
+    background: var(--color-panel);
+    color: var(--color-atrament);
+  }
+}
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 @layer components {
   .karta {
-    @apply rounded-lg bg-white p-5 shadow-[0_8px_30px_rgba(10,42,66,0.06)] sm:p-6;
+    @apply rounded-lg bg-okno p-5 shadow-karta sm:p-6;
+  }
+  /* Wyróżnione okno na górze ekranu */
+  .hero {
+    @apply rounded-lg text-white shadow-karta;
+    background: linear-gradient(135deg, rgb(10 90 143 / 0.95), rgb(13 74 116 / 0.75) 55%, rgb(23 183 236 / 0.28));
   }
   .etykieta {
-    @apply font-mono text-[11px] tracking-[0.08em] text-szary uppercase;
+    @apply text-[13px] text-szary;
   }
   .naglowek {
-    @apply m-0 text-lg font-extrabold tracking-[-0.02em];
+    @apply m-0 text-lg font-bold tracking-[-0.01em];
   }
   .pole {
-    @apply w-full rounded-md border border-ramka bg-tlo-pole px-2.5 py-2 text-sm text-atrament outline-none focus:border-glowny focus:ring-2 focus:ring-akcent/30;
+    @apply w-full rounded-md border border-ramka bg-tlo-pole px-3 py-2 text-sm text-atrament outline-none focus:border-glowny focus:ring-2 focus:ring-akcent/30;
   }
   .przycisk {
-    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-md bg-atrament px-4 text-sm font-bold text-white no-underline transition hover:bg-glowny hover:text-white disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-ciemny no-underline transition hover:bg-blekit-jasny hover:text-ciemny disabled:cursor-not-allowed disabled:opacity-50;
   }
   .przycisk-akcent {
-    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-md bg-akcent px-4 text-sm font-extrabold text-[#04121F] no-underline transition hover:bg-akcent-ciemny disabled:opacity-50;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-akcent px-5 text-sm font-bold text-ciemny no-underline transition hover:bg-glowny hover:text-ciemny disabled:opacity-50;
   }
   .przycisk-jasny {
-    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-md bg-[#EEF3F7] px-3 text-sm font-bold text-atrament no-underline transition hover:bg-blekit disabled:opacity-50;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-ramka bg-tlo px-4 text-sm font-semibold text-atrament no-underline transition hover:bg-wybrany hover:text-white disabled:opacity-50;
   }
   .znaczek {
-    @apply inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-bold;
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold;
   }
 }

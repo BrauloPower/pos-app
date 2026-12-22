@@ -1,0 +1,21 @@
+const SCIEZKI = {
+  start: "M3.5 11.5 12 4.5l8.5 7M6 10v9.5h12V10M10 19.5V14h4v5.5",
+  kalendarz: "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM4 10.5h16M8.5 3.5V8M15.5 3.5V8",
+  badania: "M7 3.5h7l4 4v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM13.5 3.5V8H18M8.5 14.5h2l1.2-2.5 1.6 4.5 1-2h1.2",
+  czat: "M4.5 5.5h15v10.5H11l-4.5 4v-4h-2Z",
+  platnosci: "M4 6.5h16a.5.5 0 0 1 .5.5v10a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V7a.5.5 0 0 1 .5-.5ZM3.5 10.5h17M7 14.5h3.5",
+  konto: "M12 11.5a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5ZM4.5 20c.6-3.6 3.6-5.5 7.5-5.5s6.900 1.900 7.500 5.500",
+  zawodnicy: "M9 11a3.250 3.250 0 1 0 0-6.500A3.250 3.250 0 0 0 9 11ZM2.500 19.500c.5-3.300 3-5 6.500-5s6 1.700 6.500 5M15.500 4.900a3.250 3.250 0 0 1 0 5.900M18 14.900c2 .7 3.200 2.300 3.500 4.600",
+  pulpit: "M5 19.500V12M12 19.500v-15M19 19.500V9",
+  ustawienia: "M4 7.500h8M17 7.500h3M4 16.500h3M12 16.500h8M14.500 10a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5ZM9.500 19a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5Z",
+} as const;
+
+export type NazwaIkony = keyof typeof SCIEZKI;
+
+export function Ikona({ nazwa, rozmiar = 20 }: { nazwa: NazwaIkony; rozmiar?: number }) {
+  return (
+    <svg width={rozmiar} height={rozmiar} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+      <path d={SCIEZKI[nazwa]} />
+    </svg>
+  );
+}

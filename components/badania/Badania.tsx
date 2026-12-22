@@ -194,7 +194,7 @@ export function Badania({
           edycja === p.id ? (
             <EdycjaBadania key={p.id} p={p} kategorie={kategorie} zamknij={() => setEdycja(null)} />
           ) : (
-            <li key={p.id} className="flex flex-col gap-1 rounded-lg border border-ramka bg-white p-2.5">
+            <li key={p.id} className="flex flex-col gap-1 rounded-lg border border-ramka bg-tlo p-2.5">
               <div className="flex flex-wrap items-baseline gap-x-2">
                 <a href={`/api/plik/badanie/${p.id}`} target="_blank" rel="noreferrer" className="font-bold">
                   {p.title}
@@ -249,7 +249,7 @@ function EdycjaBadania({ p, kategorie, zamknij }: { p: Badanie; kategorie: strin
   const [stan, setStan] = useState<{ ok?: string; blad?: string }>({});
   const [trwa, start] = useTransition();
   return (
-    <li className="flex flex-col gap-2 rounded-lg border-2 border-glowny bg-white p-2.5">
+    <li className="flex flex-col gap-2 rounded-lg border-2 border-glowny bg-tlo p-2.5">
       <input className="pole font-bold" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
       <div className="grid grid-cols-2 gap-2">
         <select className="pole" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
