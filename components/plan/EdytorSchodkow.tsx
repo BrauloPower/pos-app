@@ -216,7 +216,7 @@ export function EdytorSchodkow({
               key={r}
               type="button"
               aria-pressed={rodzajDomyslny === r}
-              className={`rounded px-2.5 py-1 ${rodzajDomyslny === r ? "bg-atrament text-white" : ""}`}
+              className={`rounded px-2.5 py-1 ${rodzajDomyslny === r ? "bg-wybrany text-white" : ""}`}
               onClick={() => {
                 setWybranyCel(r);
                 zmien(zmienCele(kroki, r));
@@ -253,7 +253,7 @@ export function EdytorSchodkow({
               e.dataTransfer.effectAllowed = "copy";
             }}
             onClick={() => dodajKlocek(k.id)}
-            className="inline-flex cursor-grab items-center gap-1.5 rounded-md border border-ramka bg-white px-2 py-1 text-[12px] font-semibold hover:border-glowny"
+            className="inline-flex cursor-grab items-center gap-1.5 rounded-md border border-ramka bg-tlo px-2 py-1 text-[12px] font-semibold hover:border-glowny"
             title="Kliknij (wstawi za zaznaczonym) albo przeciągnij na wykres"
           >
             <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: k.kolor }} />
@@ -288,12 +288,12 @@ export function EdytorSchodkow({
             onPointerCancel={koniec}
           >
             {linie.map((l) => (
-              <line key={l} x1={0} x2={W} y1={H - (l / skala) * H} y2={H - (l / skala) * H} stroke={l === 100 ? "#0A2A42" : "#D3E1EA"} strokeWidth={l === 100 ? 1 : 0.7} strokeDasharray={l === 100 ? "4 3" : undefined} vectorEffect="non-scaling-stroke" />
+              <line key={l} x1={0} x2={W} y1={H - (l / skala) * H} y2={H - (l / skala) * H} stroke={l === 100 ? "var(--color-atrament)" : "var(--color-ramka)"} strokeWidth={l === 100 ? 1 : 0.7} strokeDasharray={l === 100 ? "4 3" : undefined} vectorEffect="non-scaling-stroke" />
             ))}
             {bloki.map(({ i, s }) => {
               const x0 = (s[0].start / suma) * W;
               const x1 = ((s.at(-1)!.start + s.at(-1)!.dlugosc) / suma) * W;
-              return <rect key={`b${i}`} x={x0} y={0} width={x1 - x0} height={H} fill={zazn?.e === i ? "#CDEBFA" : "#DDF2FB"} opacity={0.7} />;
+              return <rect key={`b${i}`} x={x0} y={0} width={x1 - x0} height={H} fill="#17B7EC" opacity={zazn?.e === i ? 0.3 : 0.16} />;
             })}
             {o.map((x, n) => {
               const sel = { e: x.element, k: x.krok };
@@ -336,7 +336,7 @@ export function EdytorSchodkow({
 
       {/* Panel zaznaczonego elementu */}
       {zazn && elZazn && (
-        <div className="flex flex-col gap-2 rounded-md border border-ramka bg-white p-2">
+        <div className="flex flex-col gap-2 rounded-md border border-ramka bg-tlo p-2">
           {elZazn.typ === "blok" && (
             <div className="flex flex-wrap items-center gap-2 text-[12px]">
               <span className="font-bold">Blok powtórzeń</span>
@@ -353,7 +353,7 @@ export function EdytorSchodkow({
               </label>
               <span className="text-szary">krok w bloku:</span>
               {elZazn.kroki.map((_, j) => (
-                <button key={j} type="button" onClick={() => setZazn({ e: zazn.e, k: j })} className={`rounded px-2 py-0.5 font-bold ${zazn.k === j ? "bg-atrament text-white" : "bg-tlo"}`}>
+                <button key={j} type="button" onClick={() => setZazn({ e: zazn.e, k: j })} className={`rounded px-2 py-0.5 font-bold ${zazn.k === j ? "bg-wybrany text-white" : "bg-tlo"}`}>
                   {j + 1}
                 </button>
               ))}

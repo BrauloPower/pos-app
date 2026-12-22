@@ -74,7 +74,7 @@ export function Zawody({
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {zawody.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-tlo px-3.5 py-2.5">
-            <span className={`znaczek ${KOLOR[r.priority ?? ""] ?? "bg-white text-szary"}`}>
+            <span className={`znaczek ${KOLOR[r.priority ?? ""] ?? "bg-tlo text-szary"}`}>
               {r.priority ? `priorytet ${r.priority}` : r.proposed_priority ? `propozycja ${r.proposed_priority}` : "bez priorytetu"}
             </span>
             <span className="font-bold">{r.name}</span>
@@ -83,7 +83,7 @@ export function Zawody({
               {r.distance ? ` · ${r.distance}` : ""}
               {r.goal ? ` · cel: ${r.goal}` : ""}
             </span>
-            {trener && r.odZawodnika && <span className="znaczek bg-white text-szary">dodał zawodnik</span>}
+            {trener && r.odZawodnika && <span className="znaczek bg-tlo text-szary">dodał zawodnik</span>}
             {!tylkoOdczyt && (
               <span className="ml-auto flex gap-3 text-xs font-bold">
                 <button
