@@ -7,6 +7,7 @@ import { EdytorTreningu, type Kategoria, type TreningWEdytorze } from "@/compone
 import { czas, liczbaPL } from "@/lib/format-sport";
 import { parsujKroki, SPORTY } from "@/lib/plan/kroki";
 import { Schodki } from "@/components/plan/Schodki";
+import { ImportSzablonow } from "./ImportSzablonow";
 import { usunKategorie, usunZBiblioteki, zapiszKategorie, zapiszWBibliotece } from "../kalendarz/actions";
 
 interface Pozycja {
@@ -25,6 +26,7 @@ const SPORT = Object.fromEntries(SPORTY.map((s) => [s.kod, s.nazwa])) as Record<
 
 export function Biblioteka({ treningi, kategorie }: { treningi: Pozycja[]; kategorie: Kategoria[] }) {
   const [edycja, setEdycja] = useState<TreningWEdytorze | null>(null);
+  const [wgrywanie, setWgrywanie] = useState(false);
   const [kat, setKat] = useState("");
   const [szukaj, setSzukaj] = useState("");
   const [stan, setStan] = useState<{ ok?: string; blad?: string }>({});
@@ -45,9 +47,14 @@ export function Biblioteka({ treningi, kategorie }: { treningi: Pozycja[]; kateg
           </Link>
           <h1 className="m-0 text-2xl font-extrabold tracking-[-0.03em]">Biblioteka treningów</h1>
         </div>
-        <button type="button" className="przycisk" onClick={() => setEdycja({ name: "", sport: "Ride", description: "", steps: [] })}>
-          + Nowy trening
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="przycisk-jasny" onClick={() => setWgrywanie(true)}>
+            Wgraj szablony (FIT, ZWO, MRC, ERG)
+          </button>
+          <button type="button" className="przycisk" onClick={() => setEdycja({ name: "", sport: "Ride", description: "", steps: [] })}>
+            + Nowy trening
+          </button>
+        </div>
       </div>
       {stan.ok && <Komunikat rodzaj="ok">{stan.ok}</Komunikat>}
       {stan.blad && <Komunikat rodzaj="blad">{stan.blad}</Komunikat>}
@@ -73,7 +80,7 @@ export function Biblioteka({ treningi, kategorie }: { treningi: Pozycja[]; kateg
                   type="button"
                   className="flex min-w-0 flex-1 flex-col text-left"
                   onClick={() =>
-                    setEdycja({ id: t.id, name: t.name, sport: t.sport, description: t.description, steps: t.steps, category_id: t.category_id, subtype_id: t.subtype_id })
+                    setEdycja({ id: t.id, name: t.name, sport: t.sport, description: t.description, steps: t.steps, duration_secs: t.duration_secs, tss_est: t.tss_est, category_id: t.category_id, subtype_id: t.subtype_id })
                   }
                 >
                   <span className="font-bold">{t.name}</span>
@@ -122,6 +129,20 @@ export function Biblioteka({ treningi, kategorie }: { treningi: Pozycja[]; kateg
         </section>
       </div>
 
+      {wgrywanie && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-atrament/30">
+          <div className="h-full w-full max-w-3xl overflow-y-auto bg-white p-3 shadow-2xl sm:p-4" role="dialog" aria-modal="true" aria-label="Wgraj szablony">
+            <ImportSzablonow
+              kategorie={kategorie}
+              zamknij={() => setWgrywanie(false)}
+              gotowe={(w) => {
+                setStan(w);
+                setWgrywanie(false);
+              }}
+            />
+          </div>
+        </div>
+      )}
       {edycja && (
         <div className="fixed inset-0 z-50 flex justify-end bg-atrament/30" onClick={() => setEdycja(null)}>
           <div className="h-full w-full max-w-3xl overflow-y-auto bg-white p-3 shadow-2xl sm:p-4" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
