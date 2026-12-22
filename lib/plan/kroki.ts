@@ -385,6 +385,6 @@ export function strefa(pct: number, rodzaj: RodzajCelu | null): number {
   return z;
 }
 
-/** Błękit, zielony, żółty, pomarańczowy, czerwony, bordowy. */
-export const KOLORY_STREF = ["#7CC8F0", "#2DB37A", "#F2C230", "#F08A2C", "#E03A3A", "#8B1A2B"];
+/** Błękit, zielony, żółty, pomarańczowy, czerwony, purpurowy (bordo ginęło na ciemnym tle). */
+export const KOLORY_STREF = ["#7CC8F0", "#2DB37A", "#F2C230", "#F08A2C", "#E8484C", "#C04A86"];
 export const NAZWY_STREF = ["regeneracja", "Z2 tlen", "tempo", "próg", "VO2max", "beztlenowa"];
