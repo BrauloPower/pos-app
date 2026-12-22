@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { dataPL, dniTygodnia, dodajDni, dzisiaj, krotkiDzien, poniedzialek } from "@/lib/daty";
 import { czas, liczbaPL, NAZWA_SPORTU, procent, rodzajSportu } from "@/lib/format-sport";
 import { opisKroku, parsujKroki, rozwin, SPORTY } from "@/lib/plan/kroki";
+import { progiDla } from "@/lib/plan/progi";
+import { progiZawodnika } from "@/lib/plan/progi-serwer";
 import { Zawody, type WpisZawodow } from "@/components/plan/Zawody";
 import { Schodki } from "@/components/plan/Schodki";
 
@@ -16,7 +18,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
   const pon = w && /^\d{4}-\d{2}-\d{2}$/.test(w) ? poniedzialek(w) : poniedzialek(dzis);
   const nd = dodajDni(pon, 6);
   const supabase = await createClient();
-  const [{ data: plan }, { data: zIntervals }, { data: akt }, { data: zawody }, { data: progi }] = await Promise.all([
+  const [{ data: plan }, { data: zIntervals }, { data: akt }, { data: zawody }, progi] = await Promise.all([
     supabase.from("plan_items").select("id, day, sport, name, description, steps, duration_secs, distance_m, tss_est").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd).order("sort"),
     supabase
       .from("planned_workouts")
@@ -28,9 +30,8 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
       .order("day"),
     supabase.from("activities").select("id, day, name, sport, moving_time, training_load, plan_id, app_plan_id, realization_pct").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd).order("start_local"),
     supabase.from("races").select("id, name, day, sport, distance, priority, proposed_priority, goal").eq("athlete_id", ja.id).gte("day", dzis).order("day").limit(20),
-    supabase.from("activities").select("ftp, lthr").eq("athlete_id", ja.id).not("ftp", "is", null).order("day", { ascending: false }).limit(1),
+    progiZawodnika(supabase, ja.id),
   ]);
-  const prog = { ftp: (progi?.[0]?.ftp as number | null) ?? null, lthr: (progi?.[0]?.lthr as number | null) ?? null };
 
   return (
     <>
@@ -93,7 +94,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
                   {kroki.length > 0 && (
                     <ol className="m-0 flex flex-col gap-0.5 pl-5">
                       {kroki.map((k, i) => (
-                        <li key={i}>{opisKroku(k, prog, x.sport as string)}</li>
+                        <li key={i}>{opisKroku(k, progiDla(progi, x.sport as string), x.sport as string)}</li>
                       ))}
                     </ol>
                   )}

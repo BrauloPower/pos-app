@@ -6,6 +6,8 @@ import { IntervalsClient, klientIntervals } from "./client";
 import { mapujAktywnosc, mapujInterwaly, mapujPlan, mapujWellness, liczba } from "./mapowanie";
 import { analizujTrening, krokiPlanu, probkuj } from "./analiza";
 import { parsujKroki, workoutDoc } from "@/lib/plan/kroki";
+import { progiDla } from "@/lib/plan/progi";
+import { progiZawodnika } from "@/lib/plan/progi-serwer";
 import { rodzajSportu } from "@/lib/format-sport";
 import { alertyNotatek, sprawdzAlerty } from "./alerty";
 
@@ -96,7 +98,7 @@ export async function analizujAktywnosc(
         : null;
       plan = kopia
         ? (kopia as PlanRow)
-        : { id: "", workout_doc: workoutDoc(parsujKroki(p.steps)) as Json };
+        : { id: "", workout_doc: workoutDoc(parsujKroki(p.steps), progiDla(await progiZawodnika(admin, akt.athlete_id as string), p.sport as string).tempo) as Json };
     }
   }
   if (!plan) {

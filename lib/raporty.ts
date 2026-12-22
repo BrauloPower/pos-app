@@ -1,5 +1,7 @@
 import "server-only";
 import { parsujKroki, workoutDoc } from "@/lib/plan/kroki";
+import { progiDla, type ProgiSportow } from "@/lib/plan/progi";
+import { progiZawodnika } from "@/lib/plan/progi-serwer";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { intervalsSkonfigurowane, klientIntervals } from "@/lib/intervals/client";
@@ -87,7 +89,7 @@ type WierszPlanuAplikacji = {
 };
 
 /** Trening z planu aplikacji w kształcie planu z intervals.icu (raporty liczą jedno i drugie tak samo). */
-function zPlanuAplikacji(p: WierszPlanuAplikacji, aktywnoscId: string | null): Plan {
+function zPlanuAplikacji(p: WierszPlanuAplikacji, aktywnoscId: string | null, progi?: ProgiSportow): Plan {
   return {
     id: p.id,
     day: p.day,
@@ -96,7 +98,7 @@ function zPlanuAplikacji(p: WierszPlanuAplikacji, aktywnoscId: string | null): P
     description: p.description,
     moving_time: p.duration_secs,
     training_load: p.tss_est,
-    workout_doc: workoutDoc(parsujKroki(p.steps)),
+    workout_doc: workoutDoc(parsujKroki(p.steps), progiDla(progi, p.sport).tempo),
     paired_activity_id: aktywnoscId,
   };
 }
@@ -149,10 +151,12 @@ export async function daneTreningu(athleteId: string, activityId?: string) {
     supabase.from("wellness").select("*").eq("athlete_id", athleteId).eq("day", aktywnosc.day).maybeSingle(),
   ]);
 
+  const progi = plan && aktywnosc.app_plan_id ? await progiZawodnika(supabase, athleteId) : undefined;
+
   return {
     lista: lista ?? [],
     aktywnosc,
-    plan: (plan && aktywnosc.app_plan_id ? zPlanuAplikacji(plan as WierszPlanuAplikacji, aktywnosc.id) : plan) as Plan | null,
+    plan: (plan && aktywnosc.app_plan_id ? zPlanuAplikacji(plan as WierszPlanuAplikacji, aktywnosc.id, progi) : plan) as Plan | null,
     przebiegi: (przebieg?.streams ?? null) as Record<string, (number | null)[]> | null,
     alerty: (alerty ?? []) as AlertRaportu[],
     wellnessDnia: well as Wellness | null,

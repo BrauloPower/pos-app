@@ -2,6 +2,7 @@ import { requireOnboarded, imieNazwisko } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { dodajDni, dzisiaj, poniedzialek } from "@/lib/daty";
 import { daneKalendarza } from "@/lib/plan/kalendarz";
+import { progiZawodnika } from "@/lib/plan/progi-serwer";
 import { KalendarzTrenera } from "./KalendarzTrenera";
 import { Zawody, type WpisZawodow } from "@/components/plan/Zawody";
 
@@ -42,7 +43,7 @@ export default async function Kalendarz({ searchParams }: { searchParams: Promis
     daneKalendarza(supabase, wybrany.id, dodajDni(cel, -7 * PRZED), PRZED + 1 + PO, dzis),
     supabase.from("workout_library").select("id, name, sport, category_id, subtype_id, description, steps, duration_secs, tss_est").order("name"),
     supabase.from("workout_categories").select("id, name, parent_id").order("sort").order("name"),
-    supabase.from("activities").select("ftp, lthr").eq("athlete_id", wybrany.id).not("ftp", "is", null).order("day", { ascending: false }).limit(1),
+    progiZawodnika(supabase, wybrany.id),
     supabase
       .from("races")
       .select("id, name, day, sport, distance, priority, proposed_priority, goal, created_by")
@@ -63,7 +64,7 @@ export default async function Kalendarz({ searchParams }: { searchParams: Promis
         poczatek={tygodnie}
         biblioteka={(biblioteka.data ?? []) as never}
         kategorie={(kategorie.data ?? []) as never}
-        progi={{ ftp: (progi.data?.[0]?.ftp as number | null) ?? null, lthr: (progi.data?.[0]?.lthr as number | null) ?? null }}
+        progi={progi}
       />
       <Zawody
         zawodnikId={wybrany.id}

@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { czasNaTekst, EdytorSchodkow, tekstNaCzas } from "./EdytorSchodkow";
 import { Komunikat } from "@/components/Komunikat";
-import { parsujKroki, podsumuj, reczneZBazy, rozwin, SPORTY, SPORTY_Z_KROKAMI, tekstIntervals, type Element, type Reczne } from "@/lib/plan/kroki";
+import { progiDla, type ProgiSportow } from "@/lib/plan/progi";
+import { oszacujZTempa, parsujKroki, podsumuj, reczneZBazy, rozwin, SPORTY, SPORTY_Z_KROKAMI, tekstIntervals, type Element, type Reczne } from "@/lib/plan/kroki";
 import { czas, liczbaPL } from "@/lib/format-sport";
 
 export interface TreningWEdytorze {
@@ -38,7 +39,7 @@ export function EdytorTreningu({
   tytul: string;
   dni?: { dzien: string; etykieta: string }[];
   kategorie?: Kategoria[];
-  progi?: { ftp?: number | null; lthr?: number | null };
+  progi?: ProgiSportow;
   zapisz: (t: TreningDoZapisu) => Promise<Wynik>;
   zapiszWBibliotece?: (t: TreningDoZapisu) => Promise<Wynik>;
   zamknij: () => void;
@@ -51,6 +52,8 @@ export function EdytorTreningu({
   const [stan, setStan] = useState<Wynik>({});
   const [trwa, start] = useTransition();
   const sum = podsumuj(kroki);
+  const progiSportu = progi ? progiDla(progi, t.sport) : undefined;
+  const zTempa = reczne === null ? oszacujZTempa(kroki, progiSportu?.tempo) : null;
   // Bez kroków czas i TSS zawsze wpisuje trener; z krokami może nadpisać wyliczenie.
   const bezKrokow = kroki.length === 0;
   const recznie = bezKrokow || reczne !== null;
@@ -161,8 +164,17 @@ export function EdytorTreningu({
       </div>
       {tekst && <pre className="m-0 overflow-auto rounded-md bg-atrament p-2.5 font-mono text-[11px] text-white">{tekstIntervals(kroki, t.sport) || "—"}</pre>}
 
+      {zTempa && (
+        <p className="m-0 flex flex-wrap items-center gap-2 rounded-md bg-blekit/60 px-2.5 py-1.5 text-[12px]">
+          Z krokami na dystans wychodzi ok. {czas(zTempa.sekundy)} i {zTempa.tss} TSS (z tempa progowego).
+          <button type="button" className="font-bold text-glowny" onClick={() => setReczne(zTempa)}>
+            Wstaw do planu
+          </button>
+        </p>
+      )}
+
       {edytorKrokow ? (
-        <EdytorSchodkow kroki={kroki} zmien={setKroki} sport={t.sport} progi={progi} />
+        <EdytorSchodkow kroki={kroki} zmien={setKroki} sport={t.sport} progi={progiSportu} />
       ) : (
         <button type="button" className="self-start text-[12px] font-bold text-glowny" onClick={() => setPokazKroki(true)}>
           + dodaj kroki treningu

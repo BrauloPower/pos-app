@@ -2,6 +2,8 @@
 // Ten sam format służy do: edytora, podglądu u zawodnika, wysyłki do intervals.icu
 // (tekst w składni intervals.icu) i analizy realizacji (workout_doc).
 
+import { jednostkaCelu, progCelu, przeliczProcent, zakresWartosci, type Progi } from "./progi";
+
 export type RodzajCelu = "power" | "hr" | "pace";
 
 export interface Cel {
@@ -143,6 +145,55 @@ export function podsumuj(kroki: Element[]): { sekundy: number; metry: number; ts
   return { sekundy, metry, tss: Math.round(tss) };
 }
 
+/** Sposoby sterowania intensywnością w danym sporcie; pierwszy jest domyślny. */
+export function celeSportu(sport?: string | null): RodzajCelu[] {
+  if (sport === "Run") return ["pace", "hr", "power"];
+  if (sport === "Swim") return ["pace", "hr"];
+  if (sport === "Ride" || sport === "VirtualRide") return ["power", "hr"];
+  return ["hr", "power"];
+}
+
+/** Najczęstszy rodzaj celu w treningu. */
+export function glownyCel(kroki: Element[]): RodzajCelu | null {
+  const n = { power: 0, hr: 0, pace: 0 };
+  for (const k of kroki.flatMap((e) => (e.typ === "blok" ? e.kroki : [e]))) if (k.cel) n[k.cel.rodzaj]++;
+  const [r, ile] = (Object.entries(n) as [RodzajCelu, number][]).sort((a, b) => b[1] - a[1])[0];
+  return ile ? r : null;
+}
+
+/** Ten sam trening sterowany inaczej (np. moc → tętno): cele przechodzą do odpowiadających im stref. */
+export function zmienCele(kroki: Element[], na: RodzajCelu): Element[] {
+  const krok = (k: Krok): Krok => {
+    if (!k.cel || k.cel.rodzaj === na) return k;
+    let od = przeliczProcent(k.cel.od, k.cel.rodzaj, na);
+    let doo = przeliczProcent(k.cel.do, k.cel.rodzaj, na);
+    // tętna i tempa nie da się trzymać co do 1% – z jednej wartości robimy wąski zakres
+    if (od === doo && na !== "power") [od, doo] = [od - 2, doo + 2];
+    return { ...k, cel: { rodzaj: na, od, do: doo }, rampa: k.rampa && od !== doo };
+  };
+  return kroki.map((e) => (e.typ === "blok" ? { ...e, kroki: e.kroki.map(krok) } : krok(e)));
+}
+
+/** Szacowany czas kroku na dystans z tempa progowego (m/s); null = nie da się policzyć. */
+function sekundyZTempa(k: Krok, tempo: number | null | undefined): number | null {
+  if (k.czas) return k.czas;
+  if (!k.dystans || !tempo) return null;
+  const pct = k.cel ? przeliczProcent((k.cel.od + k.cel.do) / 2, k.cel.rodzaj, "pace") : 75;
+  return Math.round(k.dystans / ((tempo * pct) / 100));
+}
+
+/** Czas i TSS razem z krokami na dystans – gdy znamy tempo progowe. */
+export function oszacujZTempa(kroki: Element[], tempo: number | null | undefined): { sekundy: number; tss: number } | null {
+  const plaskie = rozwin(kroki);
+  if (!tempo || !plaskie.some((k) => !k.czas && k.dystans)) return null;
+  return podsumujCzasy(plaskie.map((k) => ({ ...k, czas: sekundyZTempa(k, tempo), dystans: null })));
+}
+
+const podsumujCzasy = (kroki: Element[]) => {
+  const { sekundy, tss } = podsumuj(kroki);
+  return { sekundy, tss };
+};
+
 /** Czas i TSS wpisane przez trenera; null = policz z kroków. */
 export interface Reczne {
   sekundy: number | null;
@@ -207,10 +258,10 @@ export function tekstIntervals(kroki: Element[], sport?: string): string {
 }
 
 /** workout_doc w formacie intervals.icu (do analizy realizacji przed wysłaniem). */
-export function workoutDoc(kroki: Element[]): Record<string, unknown> {
+export function workoutDoc(kroki: Element[], tempoProgowe?: number | null): Record<string, unknown> {
   const jednostka = { power: "%ftp", hr: "%lthr", pace: "%pace" } as const;
   const krok = (k: Krok) => ({
-    ...(k.czas ? { duration: k.czas } : {}),
+    ...(sekundyZTempa(k, tempoProgowe) ? { duration: sekundyZTempa(k, tempoProgowe) } : {}),
     ...(k.dystans ? { distance: k.dystans } : {}),
     ...(k.cel
       ? {
@@ -223,17 +274,11 @@ export function workoutDoc(kroki: Element[]): Record<string, unknown> {
     ...(k.rampa ? { ramp: true } : {}),
     text: k.opis ?? "",
   });
-  return { steps: kroki.map((e) => (e.typ === "blok" ? { reps: e.powtorzenia, steps: e.kroki.map(krok) } : krok(e))) };
-}
-
-function zakresW(c: Cel, prog: number, jedn: string, rampa?: boolean): string {
-  const a = Math.round((c.od / 100) * prog);
-  const b = Math.round((c.do / 100) * prog);
-  return a === b ? `${a} ${jedn}` : `${a}${rampa ? "→" : "–"}${b} ${jedn}`;
+  return { ...(tempoProgowe ? { threshold_pace: tempoProgowe } : {}), steps: kroki.map((e) => (e.typ === "blok" ? { reps: e.powtorzenia, steps: e.kroki.map(krok) } : krok(e))) };
 }
 
 /** Czytelny opis kroku po polsku, z wartościami bezwzględnymi, jeśli znamy progi zawodnika. */
-export function opisKroku(k: Krok, progi?: { ftp?: number | null; lthr?: number | null }, sport?: string | null): string {
+export function opisKroku(k: Krok, progi?: Progi, sport?: string | null): string {
   const ile = k.czas
     ? k.czas >= 60
       ? `${Math.floor(k.czas / 60)}′${k.czas % 60 ? `${k.czas % 60}″` : ""}`
@@ -246,13 +291,12 @@ export function opisKroku(k: Krok, progi?: { ftp?: number | null; lthr?: number 
   let cel = "";
   if (k.cel) {
     const zakres = k.cel.od === k.cel.do ? `${k.cel.od}%` : k.rampa ? `płynnie ${k.cel.od}→${k.cel.do}%` : `${k.cel.od}–${k.cel.do}%`;
-    if (k.cel.rodzaj === "power") {
-      cel = `${zakres} FTP` + (progi?.ftp ? ` (${zakresW(k.cel, progi.ftp, "W", k.rampa)})` : "");
-    } else if (k.cel.rodzaj === "hr") {
-      cel = `${zakres} LTHR` + (progi?.lthr ? ` (${zakresW(k.cel, progi.lthr, "bpm", k.rampa)})` : "");
-    } else {
-      cel = `${zakres} tempa progowego`;
-    }
+    const { rodzaj, od, do: doo } = k.cel;
+    const prog = progCelu(rodzaj, progi);
+    const wart = prog ? `${zakresWartosci(rodzaj, od, doo, prog, sport, k.rampa ? "→" : "–")} ${jednostkaCelu(rodzaj, sport)}` : "";
+    const nazwa = rodzaj === "power" ? "FTP" : rodzaj === "hr" ? "LTHR" : "tempa progowego";
+    // tempo i tętno czyta się w min/km i uderzeniach, więc idą pierwsze
+    cel = !wart ? `${zakres} ${nazwa}` : rodzaj === "power" ? `${zakres} ${nazwa} (${wart})` : `${wart} (${zakres} ${nazwa})`;
   }
   const kad = k.kadencja ? `${kadencjaTekst(k.kadencja)} ${jednostkaKadencji(sport)}` : "";
   return [k.opis, ile, cel, kad].filter(Boolean).join(" · ");
