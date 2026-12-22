@@ -1,7 +1,7 @@
 # Szablony e-maili Supabase (Authentication › Emails › Templates)
 
 Ustawione 2026-12-03. Wysyłka przez SMTP Google Workspace (kontakt@powerofscience.pl, smtp.gmail.com:465, hasło do aplikacji).
-Linki używają `{{ .ConfirmationURL }}`: zaproszenia wracają na `/auth/dolacz`, logowanie linkiem i reset hasła na `/auth/confirm`.
+Linki używają `{{ .ConfirmationURL }}`: zaproszenia, logowanie linkiem i reset hasła wracają na `/auth/dolacz`. Link działa w dowolnej przeglądarce.
 
 ## Invite user
 Temat: `Dołącz do Power of Science Performance Lab`
@@ -19,7 +19,7 @@ Temat: `Twój link do logowania`
 ```html
 <h2>Logowanie</h2>
 <p><a href="{{ .ConfirmationURL }}">Zaloguj się do aplikacji Power of Science</a></p>
-<p>Link jest jednorazowy i wygasa po godzinie. Otwórz go w tej samej przeglądarce, w której prosiłeś o logowanie.</p>
+<p>Link jest jednorazowy i wygasa po godzinie.</p>
 <p>Jeśli to nie Ty prosiłeś o logowanie, zignoruj tę wiadomość.</p>
 ```
 
@@ -29,6 +29,5 @@ Temat: `Ustaw nowe hasło`
 ```html
 <h2>Nowe hasło</h2>
 <p><a href="{{ .ConfirmationURL }}">Ustaw nowe hasło</a></p>
-<p>Otwórz link w tej samej przeglądarce, w której prosiłeś o zmianę hasła.</p>
 <p>Jeśli to nie Ty prosiłeś o zmianę hasła, zignoruj tę wiadomość.</p>
 ```
