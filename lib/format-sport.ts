@@ -16,9 +16,8 @@ export function czas(sek: number | null | undefined): string {
 
 export function czasGodz(sek: number | null | undefined): string {
   if (!sek || !Number.isFinite(sek)) return "—";
-  const h = Math.floor(sek / 3600);
-  const m = Math.round((sek % 3600) / 60);
-  return `${h}:${String(m).padStart(2, "0")} h`;
+  const min = Math.round(sek / 60); // najpierw minuty, żeby 59 min 50 s nie dało „0:60”
+  return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")} h`;
 }
 
 export function dystans(m: number | null | undefined, plywanie = false): string {
@@ -52,6 +51,9 @@ export function rodzajSportu(sport: string | null | undefined): RodzajSportu {
   if (s.includes("weight") || s.includes("strength") || s.includes("workout")) return "silownia";
   return "inne";
 }
+
+/** Kolory sportów: poza zielonym, pomarańczowym i czerwonym, które oznaczają wykonanie planu. */
+export const KOLOR_SPORTU: Record<RodzajSportu, string> = { rower: "#1E9BFF", bieg: "#F04FA8", plywanie: "#14C8C4", silownia: "#9B6BFF", inne: "#F5C518" };
 
 export const NAZWA_SPORTU: Record<RodzajSportu, string> = {
   rower: "Rower",

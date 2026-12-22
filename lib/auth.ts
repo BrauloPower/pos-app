@@ -13,11 +13,11 @@ export const STRONA_STARTOWA: Record<Rola, string> = {
 /** Zalogowany użytkownik i jego profil (null, gdy brak sesji lub profilu). */
 export const getCurrentProfile = cache(async (): Promise<Profil | null> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
-  const { data } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  // Podpis tokenu sprawdzany lokalnie; to, czy konto jest aktywne, mówi profil z bazy
+  const { data: sesja } = await supabase.auth.getClaims();
+  const id = sesja?.claims.sub;
+  if (!id) return null;
+  const { data } = await supabase.from("profiles").select("*").eq("id", id).maybeSingle();
   return (data as Profil | null) ?? null;
 });
 
