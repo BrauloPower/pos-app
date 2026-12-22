@@ -183,9 +183,9 @@ async function Naleznosci({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] border-collapse text-sm">
             <thead>
-              <tr className="text-left font-mono text-[11px] tracking-[0.06em] text-white">
-                {["ZAWODNIK", "TYTUŁ", "KWOTA", "TERMIN", "STATUS", ""].map((h) => (
-                  <th key={h} className="bg-atrament p-2 font-medium">
+              <tr className="text-left text-[13px] text-szary">
+                {["Zawodnik", "Tytuł", "Kwota", "Termin", "Status", ""].map((h) => (
+                  <th key={h} className="border-b border-ramka p-2 font-medium">
                     {h}
                   </th>
                 ))}
@@ -213,7 +213,7 @@ async function Naleznosci({
                     <td className={`p-2 font-mono ${zalegla ? "font-bold text-ostrzezenie" : ""}`}>{(c.due_date as string).split("-").reverse().join(".")}</td>
                     <td className="p-2">
                       {c.status === "oplacona" ? (
-                        <span className="znaczek bg-[#E4F4EA] text-ok">
+                        <span className="znaczek bg-ok-tlo text-ok">
                           opłacona · {METODA[c.paid_method as string] ?? ""}
                           {c.paid_at ? ` · ${new Date(c.paid_at as string).toLocaleDateString("pl-PL")}` : ""}
                         </span>
@@ -348,7 +348,7 @@ async function PlanyZawodnikow({
                   {zal.length > 0 && (
                     <span className="znaczek bg-ostrzezenie-tlo text-ostrzezenie">zaległość {kwotaPL(zal.reduce((a, x) => a + Number(x.amount), 0))}</span>
                   )}
-                  {b?.auto_pay && b.stripe_pm_label && <span className="znaczek bg-[#E4F4EA] text-ok">automat: {b.stripe_pm_label as string}</span>}
+                  {b?.auto_pay && b.stripe_pm_label && <span className="znaczek bg-ok-tlo text-ok">automat: {b.stripe_pm_label as string}</span>}
                   {faktura.nip && <span className="znaczek bg-tlo text-szary">FV: {faktura.firma || "firma"} · NIP {faktura.nip}</span>}
                 </span>
               </div>
@@ -367,7 +367,7 @@ async function PlanyZawodnikow({
                       <span className="text-[12px] text-szary">
                         {nazwaMiesiaca(p.start_month as string)} – {p.end_month ? nazwaMiesiaca(p.end_month as string) : "bez końca"}
                       </span>
-                      <span className={`znaczek ${aktywny ? "bg-[#E4F4EA] text-ok" : przyszly ? "bg-blekit text-glowny" : "bg-tlo text-szary"}`}>
+                      <span className={`znaczek ${aktywny ? "bg-ok-tlo text-ok" : przyszly ? "bg-blekit text-glowny" : "bg-tlo text-szary"}`}>
                         {aktywny ? "aktywny" : przyszly ? "od przyszłego mies." : "zakończony"}
                       </span>
                       <span className="ml-auto text-[12px] font-bold text-glowny">edytuj</span>
@@ -416,7 +416,7 @@ async function PlanyZawodnikow({
                     <span className="flex-1">{u.title as string}</span>
                     <b className="font-mono">{kwotaPL(u.amount as number)}</b>
                     <span
-                      className={`znaczek ${u.status === "oplacona" ? "bg-[#E4F4EA] text-ok" : u.status === "anulowana" ? "bg-tlo text-szary" : (u.due_date as string) < dzis ? "bg-ostrzezenie-tlo text-ostrzezenie" : "bg-blekit text-glowny"}`}
+                      className={`znaczek ${u.status === "oplacona" ? "bg-ok-tlo text-ok" : u.status === "anulowana" ? "bg-tlo text-szary" : (u.due_date as string) < dzis ? "bg-ostrzezenie-tlo text-ostrzezenie" : "bg-blekit text-glowny"}`}
                     >
                       {u.status === "oplacona" ? "opłacona" : u.status === "anulowana" ? "anulowana" : (u.due_date as string) < dzis ? "zaległa" : "do zapłaty"}
                     </span>
