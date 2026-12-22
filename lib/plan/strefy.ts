@@ -39,6 +39,42 @@ export interface ZmianyProgow {
 export const BEZ_LIMITU = 999;
 /** Domyślne strefy tempa (% tempa progowego), gdy zawodnik nie ma jeszcze własnych. */
 export const STREFY_TEMPA = [77.5, 87.7, 94.3, 100, 103.4, 111.5, BEZ_LIMITU];
+/** 7 stref mocy Coggana (% FTP). */
+export const COGGAN_MOC = [55, 75, 90, 105, 120, 150, BEZ_LIMITU];
+const COGGAN_TETNO = [68, 83, 94, 105]; // % tętna progowego; piąta strefa sięga tętna maksymalnego
+const NAZWY_TETNA = ["Regeneracja", "Wytrzymałość", "Tempo", "Próg", "VO2max"];
+
+/** 5 stref tętna Coggana w ud./min. */
+export function cogganTetno(lthr: number | null, maxHr: number | null): number[] | null {
+  if (!lthr || !maxHr || maxHr <= lthr) return null;
+  const g = COGGAN_TETNO.map((p) => Math.round((p * lthr) / 100));
+  g[3] = Math.min(g[3], maxHr - 1);
+  return [...g, maxHr];
+}
+
+// Fabryczne 7 stref intervals.icu (% LTHR): rower i pozostałe sporty
+const FABRYCZNE = [
+  [80.5, 89.5, 93.5, 99.5, 102.5, 105.5],
+  [84.5, 89.5, 94.5, 99.5, 102.5, 105.5],
+];
+const bliskie = (a: number[], b: number[], tol: number) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) <= tol);
+
+/** Strefy, których nikt nie ustawiał ręcznie: puste, fabryczne albo Coggana. */
+export function strefyTetnaDomyslne(u: Pick<UstawieniaSportu, "tetno" | "lthr" | "maxHr">): boolean {
+  if (!u.tetno.length) return true;
+  if (!u.lthr) return false;
+  const coggan = cogganTetno(u.lthr, u.maxHr);
+  if (coggan && bliskie(u.tetno, coggan, 1)) return true;
+  return u.tetno.length === 7 && FABRYCZNE.some((f) => bliskie(u.tetno.slice(0, 6), f.map((p) => (p * u.lthr!) / 100), 2.5));
+}
+
+/** Strefy tętna dla podanych progów: domyślnie Coggana, a własne granice przesuwają się razem z progiem. */
+export function strefyTetna(u: Pick<UstawieniaSportu, "tetno" | "lthr" | "maxHr">, lthr: number | null, maxHr: number | null): number[] {
+  if (strefyTetnaDomyslne(u)) return cogganTetno(lthr, maxHr) ?? u.tetno;
+  const k = lthr && u.lthr ? lthr / u.lthr : 1;
+  return u.tetno.map((x, i) => (i === u.tetno.length - 1 ? (maxHr ?? x) : Math.round(x * k)));
+}
+
 const dystans = (typ: string) => (typ === "Swim" ? 100 : 1000);
 
 const liczba = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? x : null);
@@ -75,6 +111,8 @@ export function czytajUstawienia(dane: unknown): UstawieniaSportu[] {
   });
 }
 
+export const nazwyTetna = (n: number) => (n === NAZWY_TETNA.length ? NAZWY_TETNA : nazwy(null, n));
+
 const rosnace = (t: number[]) => t.every((x, i) => i === 0 || x > t[i - 1]);
 
 /** Sprawdza zmiany względem obecnych ustawień; zwraca komunikat błędu albo null. */
@@ -88,13 +126,13 @@ export function bladZmian(z: ZmianyProgow, u: UstawieniaSportu): string | null {
   const [lthr, max] = [z.lthr ?? u.lthr, z.maxHr ?? u.maxHr];
   if (lthr && max && lthr >= max) return "Tętno progowe musi być niższe od maksymalnego.";
   for (const [t, ile, nazwa, gora] of [
-    [z.moc, u.moc.length, "mocy", 400],
-    [z.tetno, u.tetno.length, "tętna", 250],
-    [z.strefyTempa, u.strefyTempa.length || STREFY_TEMPA.length, "tempa", 300],
+    [z.moc, [u.moc.length, COGGAN_MOC.length], "mocy", 400],
+    [z.tetno, [u.tetno.length, NAZWY_TETNA.length], "tętna", 250],
+    [z.strefyTempa, [u.strefyTempa.length, STREFY_TEMPA.length], "tempa", 300],
   ] as const) {
     if (!t) continue;
     const granice = t.filter((x) => x !== BEZ_LIMITU);
-    if (t.length !== ile || !granice.every((x) => Number.isFinite(x) && x > 0 && x <= gora) || !rosnace(t)) return `Granice stref ${nazwa} muszą rosnąć od najniższej do najwyższej.`;
+    if (!t.length || !(ile as readonly number[]).includes(t.length) || !granice.every((x) => Number.isFinite(x) && x > 0 && x <= gora) || !rosnace(t)) return `Granice stref ${nazwa} muszą rosnąć od najniższej do najwyższej.`;
   }
   return null;
 }
@@ -106,7 +144,11 @@ export function polaczUstawienia(surowe: Json, z: ZmianyProgow, typ: TypSportu):
   if (z.lthr !== undefined) cialo.lthr = Math.round(z.lthr);
   if (z.maxHr !== undefined) cialo.max_hr = Math.round(z.maxHr);
   if (z.moc) cialo.power_zones = z.moc;
-  if (z.tetno) cialo.hr_zones = z.tetno.map(Math.round);
+  if (z.tetno) {
+    cialo.hr_zones = z.tetno.map(Math.round);
+    if (!Array.isArray(surowe.hr_zone_names) || surowe.hr_zone_names.length !== z.tetno.length)
+      cialo.hr_zone_names = nazwyTetna(z.tetno.length);
+  }
   if (z.tempo !== undefined) cialo.threshold_pace = dystans(typ) / z.tempo;
   const strefy = z.strefyTempa ?? (z.tempo !== undefined && !lista(surowe.pace_zones).length ? STREFY_TEMPA : null);
   if (strefy) {

@@ -55,7 +55,7 @@ export async function zapiszProgi(athleteId: string, typ: TypSportu, z: ZmianyPr
     revalidatePath("/zawodnik/plan");
     const sporty = czytajUstawienia(await k.get(`${sciezka(iid)}/sport-settings`));
     const po = sporty.find((s) => s.typ === typ);
-    const zgodne = (["ftp", "lthr", "maxHr", "tempo"] as const).every((p) => z[p] === undefined || po?.[p] === Math.round(z[p]!));
+    const zgodne = (["ftp", "lthr", "maxHr", "tempo"] as const).every((p) => z[p] === undefined || po?.[p] === Math.round(z[p]!)) && (["moc", "tetno", "strefyTempa"] as const).every((p) => !z[p] || String(po?.[p]) === String(z[p]));
     return zgodne ? { ok: "Zapisano w intervals.icu.", sporty } : { blad: "intervals.icu przyjęło zapis, ale zwraca inne wartości. Sprawdź je poniżej.", sporty };
   } catch (e) {
     if (e instanceof BladIntervals && e.status === 403) return { blad: TYLKO_ODCZYT };

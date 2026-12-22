@@ -12,6 +12,7 @@ import { dataPL, dniTygodnia, dodajDni, krotkiDzien, numerTygodnia, poniedzialek
 import { kadencjaTekst, kadencjaTreningu, parsujKroki, SPORTY } from "@/lib/plan/kroki";
 import type { ProgiSportow } from "@/lib/plan/progi";
 import type { ElementPlanu, TydzienKalendarza } from "@/lib/plan/kalendarz";
+import { OknoFtp } from "./OknoFtp";
 import { dodajZBiblioteki, pobierzKalendarz, usunTreningi, wklej, wyslijTydzien, zapiszTrening, zapiszWBibliotece } from "./actions";
 
 interface PozycjaBiblioteki {
@@ -63,6 +64,7 @@ export function KalendarzTrenera({
   biblioteka,
   kategorie,
   progi,
+  mftp,
 }: {
   zawodnicy: { id: string; nazwa: string; polaczony: boolean }[];
   zawodnik: { id: string; nazwa: string; polaczony: boolean };
@@ -72,6 +74,7 @@ export function KalendarzTrenera({
   biblioteka: PozycjaBiblioteki[];
   kategorie: Kategoria[];
   progi: ProgiSportow;
+  mftp: { waty: number; dzien: string } | null;
 }) {
   const router = useRouter();
   const [tygodnie, setTygodnie] = useState(poczatek);
@@ -291,13 +294,9 @@ export function KalendarzTrenera({
             </button>
           </span>
         )}
-        {zawodnik.polaczony && (
-          <Link href={`/trener/zawodnicy/${zawodnik.id}#progi`} className="text-[12px] font-bold">
-            Progi i strefy
-          </Link>
-        )}
         {!zawodnik.polaczony && <span className="text-[12px] text-ostrzezenie">niepołączony z intervals.icu – plan tylko w aplikacji</span>}
         {trwa && <span className="text-[12px] text-szary">zapisuję…</span>}
+        {zawodnik.polaczony && <OknoFtp zawodnikId={zawodnik.id} ftp={progi.rower?.ftp ?? null} mftp={mftp} />}
       </div>
       {stan.ok && <Komunikat rodzaj="ok">{stan.ok}</Komunikat>}
       {stan.blad && <Komunikat rodzaj="blad">{stan.blad}</Komunikat>}

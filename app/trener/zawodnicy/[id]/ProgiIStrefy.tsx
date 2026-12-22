@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Komunikat } from "@/components/Komunikat";
-import { bladZmian, BEZ_LIMITU, SPORTY_PROGOW, STREFY_TEMPA, type TypSportu, type UstawieniaSportu, type ZmianyProgow } from "@/lib/plan/strefy";
+import { bladZmian, BEZ_LIMITU, COGGAN_MOC, cogganTetno, nazwyTetna, SPORTY_PROGOW, STREFY_TEMPA, strefyTetna, strefyTetnaDomyslne, type TypSportu, type UstawieniaSportu, type ZmianyProgow } from "@/lib/plan/strefy";
 import type { WynikProgow } from "./progi-actions";
 
 type Zapisz = (typ: TypSportu, z: ZmianyProgow) => Promise<WynikProgow>;
@@ -11,6 +11,10 @@ const zMmss = (t: string) => {
   const m = t.trim().match(/^(\d{1,2})[:.,](\d{2})$/);
   return m && Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : NaN;
 };
+/** null = bez zmian, "domyslne" = strefy domyślne, tablica = granice wpisane ręcznie */
+type Edycja = null | "domyslne" | string[];
+const rowne = (a: number[], b: number[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+const naLiczby = (t: string[]) => t.map((x) => Number(x.replace(",", ".")));
 const NAZWA = Object.fromEntries(SPORTY_PROGOW.map((s) => [s.typ, s.nazwa])) as Record<TypSportu, string>;
 
 export function ProgiIStrefy({ poczatek, ostrzezenie, zapisz }: { poczatek: UstawieniaSportu[]; ostrzezenie?: string; zapisz: Zapisz }) {
@@ -78,24 +82,32 @@ function Formularz({
   const [lthr, setLthr] = useState(tekst(u.lthr));
   const [maxHr, setMaxHr] = useState(tekst(u.maxHr));
   const [tempo, setTempo] = useState(u.tempo ? mmss(u.tempo) : "");
-  const bazaTempa = u.strefyTempa.length ? u.strefyTempa : STREFY_TEMPA;
-  const [moc, setMoc] = useState<string[] | null>(null);
-  const [tetno, setTetno] = useState<string[] | null>(null);
-  const [strefyTempa, setStrefyTempa] = useState<string[] | null>(null);
+  const [moc, setMoc] = useState<Edycja>(null);
+  const [tetno, setTetno] = useState<Edycja>(null);
+  const [strefyTempa, setStrefyTempa] = useState<Edycja>(null);
   const [blad, setBlad] = useState("");
   const [trwa, start] = useTransition();
 
+  // Granice, które zostaną zapisane – dokładnie te, które widać na ekranie
+  const progowe = Number(lthr) || null;
+  const maks = Number(maxHr) || null;
+  const granice = (e: Edycja, obecne: number[], domyslne: number[]) => (Array.isArray(e) ? naLiczby(e) : e === "domyslne" || !obecne.length ? domyslne : obecne);
+  const graniceMocy = granice(moc, u.moc, COGGAN_MOC);
+  const graniceTempa = granice(strefyTempa, u.strefyTempa, STREFY_TEMPA);
+  const autoTetno = strefyTetna(u, progowe, maks);
+  const graniceTetna = [...granice(tetno, autoTetno, cogganTetno(progowe, maks) ?? autoTetno)];
+  // górna granica ostatniej strefy tętna = tętno maksymalne
+  if (maks && graniceTetna.length) graniceTetna[graniceTetna.length - 1] = maks;
+
   const zmiany = (): ZmianyProgow => {
     const z: ZmianyProgow = {};
-    const n = (t: string[]) => t.map((x) => Number(x.replace(",", ".")));
     if (maMoc && ftp !== tekst(u.ftp)) z.ftp = Number(ftp);
     if (lthr !== tekst(u.lthr)) z.lthr = Number(lthr);
     if (maxHr !== tekst(u.maxHr)) z.maxHr = Number(maxHr);
     if (maTempo && tempo !== (u.tempo ? mmss(u.tempo) : "")) z.tempo = zMmss(tempo);
-    if (moc) z.moc = n(moc);
-    if (strefyTempa) z.strefyTempa = n(strefyTempa);
-    // górna granica ostatniej strefy tętna = tętno maksymalne
-    if (tetno) z.tetno = n([...tetno.slice(0, -1), maxHr || tetno[tetno.length - 1]]);
+    if (maMoc && !rowne(graniceMocy, u.moc)) z.moc = graniceMocy;
+    if (maTempo && (u.strefyTempa.length || strefyTempa) && !rowne(graniceTempa, u.strefyTempa)) z.strefyTempa = graniceTempa;
+    if (!rowne(graniceTetna, u.tetno)) z.tetno = graniceTetna;
     return z;
   };
   const z = zmiany();
@@ -132,31 +144,33 @@ function Formularz({
         {plywanie && u.tempo === 120 && <p className="m-0 text-[13px] text-ostrzezenie">2:00/100 m to wartość domyślna w intervals.icu. Sprawdź, czy pasuje do zawodnika.</p>}
 
         <div className="grid gap-4 lg:grid-cols-2">
-          {maMoc && u.moc.length > 0 && (
-            <Strefy tytul="Strefy mocy" jednostka="% FTP" nazwy={u.nazwyMocy} granice={u.moc} edycja={moc} ustaw={setMoc} opis={(od, doo) => zakres(od && watow(od), doo && watow(doo))} />
+          {maMoc && (
+            <Strefy tytul="Strefy mocy" jednostka="% FTP" nazwy={u.nazwyMocy} granice={graniceMocy} edycja={moc} ustaw={setMoc} przywroc={rowne(graniceMocy, COGGAN_MOC) ? undefined : "przywróć Coggana"} opis={(od, doo) => zakres(od && watow(od), doo && watow(doo))} />
           )}
           {maTempo && (
             <Strefy
               tytul="Strefy tempa"
               jednostka="% tempa progowego"
               nazwy={u.nazwyTempa}
-              granice={bazaTempa}
+              granice={graniceTempa}
+              przywroc={rowne(graniceTempa, STREFY_TEMPA) ? undefined : "przywróć domyślne"}
               edycja={strefyTempa}
               ustaw={setStrefyTempa}
               opis={(od, doo) => (od && doo ? `${naTempo(od)}–${naTempo(doo)}` : od ? `szybciej niż ${naTempo(od)}` : `wolniej niż ${naTempo(doo!)}`)}
             />
           )}
-          {u.tetno.length > 0 && (
+          {graniceTetna.length > 0 && (
             <Strefy
               tytul="Strefy tętna"
               jednostka="ud./min"
-              nazwy={u.nazwyTetna}
-              granice={u.tetno}
+              nazwy={graniceTetna.length === u.nazwyTetna.length ? u.nazwyTetna : nazwyTetna(graniceTetna.length)}
+              granice={graniceTetna}
+              przywroc={cogganTetno(progowe, maks) && !rowne(graniceTetna, cogganTetno(progowe, maks)!) ? "przywróć Coggana" : undefined}
               edycja={tetno}
               ustaw={setTetno}
               ostatniaStala
               opis={(od, doo) => zakres(od ? String(od + 1) : null, doo ? String(doo) : null)}
-              uwaga={!tetno && (z.lthr !== undefined || z.maxHr !== undefined) ? "Po zapisie intervals.icu przeliczy te strefy z nowego tętna." : undefined}
+              uwaga={z.tetno && !tetno ? (strefyTetnaDomyslne(u) ? "5 stref Coggana z tętna progowego. W intervals.icu są jeszcze inne – kliknij Zapisz." : "Granice przesunęły się razem z progiem.") : undefined}
             />
           )}
         </div>
@@ -192,26 +206,43 @@ function Strefy({
   ustaw,
   opis,
   uwaga,
+  przywroc,
   ostatniaStala = false,
 }: {
   tytul: string;
   jednostka: string;
   nazwy: string[];
   granice: number[];
-  edycja: string[] | null;
-  ustaw: (t: string[] | null) => void;
+  edycja: Edycja;
+  ustaw: (t: Edycja) => void;
+  przywroc?: string; // etykieta przycisku; brak = strefy są już domyślne
   opis: (od: number | null, doo: number | null) => string;
   uwaga?: string;
   ostatniaStala?: boolean;
 }) {
-  const wart = edycja ? edycja.map((x) => Number(x.replace(",", ".")) || 0) : granice;
+  const pola = Array.isArray(edycja) ? edycja : null;
+  const wart = granice.map((x) => x || 0);
   return (
     <section className="flex flex-col gap-2 rounded-md border border-ramka p-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="m-0 text-sm font-bold">{tytul}</h3>
-        <button type="button" className="text-[12px] font-bold text-glowny" onClick={() => ustaw(edycja ? null : granice.map(String))}>
-          {edycja ? "cofnij zmiany" : "zmień granice"}
-        </button>
+        <span className="flex flex-wrap justify-end gap-x-3">
+          {przywroc && (
+            <button type="button" className="text-[12px] font-bold text-glowny" onClick={() => ustaw("domyslne")}>
+              {przywroc}
+            </button>
+          )}
+          {edycja && (
+            <button type="button" className="text-[12px] font-bold text-glowny" onClick={() => ustaw(null)}>
+              cofnij zmiany
+            </button>
+          )}
+          {!pola && (
+            <button type="button" className="text-[12px] font-bold text-glowny" onClick={() => ustaw(granice.map(String))}>
+              zmień granice
+            </button>
+          )}
+        </span>
       </div>
       <ol className="m-0 flex list-none flex-col gap-1 p-0 text-[13px]">
         {granice.map((g, i) => {
@@ -222,15 +253,15 @@ function Strefy({
                 <b className="font-mono">{i + 1}</b> {nazwy[i]}
               </span>
               <span className="flex shrink-0 items-center gap-2">
-                {edycja && !stala && (
+                {pola && !stala && (
                   <label className="flex items-center gap-1 text-[12px] text-szary">
                     do
                     <input
                       className="pole w-18 py-1"
                       inputMode="decimal"
-                      value={edycja[i]}
+                      value={pola[i]}
                       aria-label={`${tytul}: górna granica strefy ${i + 1} (${jednostka})`}
-                      onChange={(e) => ustaw(edycja.map((x, j) => (j === i ? e.target.value.replace(/[^\d.,]/g, "").slice(0, 5) : x)))}
+                      onChange={(e) => ustaw(pola.map((x, j) => (j === i ? e.target.value.replace(/[^\d.,]/g, "").slice(0, 5) : x)))}
                     />
                   </label>
                 )}
@@ -240,7 +271,7 @@ function Strefy({
           );
         })}
       </ol>
-      {edycja && <span className="text-[11px] text-szary">Górna granica każdej strefy w {jednostka}.</span>}
+      {pola && <span className="text-[11px] text-szary">Górna granica każdej strefy w {jednostka}.</span>}
       {uwaga && <span className="text-[12px] text-ostrzezenie">{uwaga}</span>}
     </section>
   );
