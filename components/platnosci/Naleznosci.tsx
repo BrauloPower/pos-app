@@ -28,7 +28,7 @@ export function Naleznosci({ lista, online, automat }: { lista: NaleznoscZawodni
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {lista.map((n) => (
           <li key={n.id}>
-            <label className={`flex items-center gap-2 rounded-md border px-2.5 py-2 ${n.zalegla ? "border-ostrzezenie bg-ostrzezenie-tlo" : "border-ramka bg-white"}`}>
+            <label className={`flex items-center gap-2 rounded-md border px-2.5 py-2 ${n.zalegla ? "border-ostrzezenie bg-ostrzezenie-tlo" : "border-ramka bg-tlo"}`}>
               <input
                 type="checkbox"
                 className="size-4"
