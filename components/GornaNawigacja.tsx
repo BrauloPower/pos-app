@@ -31,10 +31,10 @@ export function GornaNawigacja({
   return (
     <nav
       aria-label="Menu"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-okno py-2 pr-3 pl-2.5 shadow-karta md:rounded-full"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-okno py-1.5 pr-3 pl-2.5 shadow-karta md:rounded-full"
     >
       <Link href={pozycje[0]?.href ?? "/"} className="flex items-center gap-3 text-atrament no-underline">
-        <Logo url={logoUrl} nazwa={nazwaFirmy} rozmiar={44} />
+        <Logo url={logoUrl} nazwa={nazwaFirmy} rozmiar={38} />
         <span className="flex flex-col leading-tight">
           <span className="text-base font-extrabold">{krotkaNazwa}</span>
           <span className="text-xs font-semibold text-szary">{rola}</span>
@@ -47,10 +47,10 @@ export function GornaNawigacja({
             href={p.href}
             aria-current={aktywna(p) ? "page" : undefined}
             className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold whitespace-nowrap no-underline ${
-              aktywna(p) ? "bg-blekit text-glowny hover:text-glowny" : "text-atrament hover:bg-tlo hover:text-white"
+              aktywna(p) ? "bg-wybrany text-white hover:text-white" : "text-atrament hover:bg-tlo hover:text-white"
             }`}
           >
-            {p.ikona && <Ikona nazwa={p.ikona} rozmiar={18} />}
+            {p.ikona && <Ikona nazwa={p.ikona} rozmiar={18} kolorowa />}
             {p.etykieta}
           </Link>
         ))}

@@ -1,3 +1,5 @@
+import { KOLORY_STREF } from "@/lib/plan/kroki";
+
 // Wykresy w stylu C z makiety: proste SVG, bez zewnętrznych bibliotek.
 
 // Barwy sprawdzone na ciemnym tle okna (#0F2940): kontrast i rozróżnialność przy zaburzeniach widzenia barw.
@@ -189,11 +191,10 @@ export function WykresPrzebiegu({
 export function PasekStref({ sekundy, opis }: { sekundy: number[]; opis: string }) {
   const suma = sekundy.reduce((a, b) => a + b, 0);
   if (!suma) return <span className="text-xs text-szary">brak danych</span>;
-  const kolory = ["#CDEBFA", "#8FD6F3", "#4FBFE9", "#17A9DB", "#0E7FB8", "#D9822B", "#F0567A"];
   return (
     <div className="flex flex-col gap-1.5">
       <div role="img" aria-label={opis} className="flex h-4 overflow-hidden rounded-full">
-        {sekundy.map((s, i) => (s ? <span key={i} style={{ width: `${(s / suma) * 100}%`, background: kolory[i] ?? "#6F8AA0" }} /> : null))}
+        {sekundy.map((s, i) => (s ? <span key={i} style={{ width: `${(s / suma) * 100}%`, background: KOLORY_STREF[i] ?? "#6F8AA0" }} /> : null))}
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] text-szary">
         {sekundy.map((s, i) =>

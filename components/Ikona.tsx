@@ -12,9 +12,22 @@ const SCIEZKI = {
 
 export type NazwaIkony = keyof typeof SCIEZKI;
 
-export function Ikona({ nazwa, rozmiar = 20 }: { nazwa: NazwaIkony; rozmiar?: number }) {
+/** Każda zakładka ma swój kolor. */
+const KOLORY: Record<NazwaIkony, string> = {
+  start: "#5CC8FF",
+  pulpit: "#5CC8FF",
+  zawodnicy: "#FF8CC6",
+  kalendarz: "#4FE0A0",
+  czat: "#FFD24A",
+  badania: "#FF9A6B",
+  platnosci: "#B49BFF",
+  konto: "#B49BFF",
+  ustawienia: "#A9C3D6",
+};
+
+export function Ikona({ nazwa, rozmiar = 20, kolorowa = false }: { nazwa: NazwaIkony; rozmiar?: number; kolorowa?: boolean }) {
   return (
-    <svg width={rozmiar} height={rozmiar} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+    <svg width={rozmiar} height={rozmiar} viewBox="0 0 24 24" fill="none" stroke={kolorowa ? KOLORY[nazwa] : "currentColor"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
       <path d={SCIEZKI[nazwa]} />
     </svg>
   );
