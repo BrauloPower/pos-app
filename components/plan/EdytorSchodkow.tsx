@@ -2,33 +2,34 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { KsztaltOdcinka, skalaWykresu } from "./Schodki";
-import { jednostkaKadencji, kadencjaTekst, KOLORY_STREF, NAZWY_STREF, odcinki, opisKroku, tekstNaKadencje, type Blok, type Element, type Krok, type RodzajCelu } from "@/lib/plan/kroki";
+import { jednostkaCelu, procentyZWartosci, progCelu, przeliczProcent, zakresWartosci, type Progi } from "@/lib/plan/progi";
+import { celeSportu, glownyCel, jednostkaKadencji, kadencjaTekst, KOLORY_STREF, NAZWY_STREF, odcinki, opisKroku, tekstNaKadencje, zmienCele, type Blok, type Element, type Krok, type RodzajCelu } from "@/lib/plan/kroki";
 
 // Edytor treningu „na schodkach” (jak w TrainingPeaks): klocki z palety, przeciąganie góry
 // schodka (intensywność) i prawej krawędzi (czas), dokładne wartości w panelu pod wykresem.
 
 type Zaznaczenie = { e: number; k: number | null } | null;
 
-const KLOCKI: { id: string; nazwa: string; kolor: string; tworz: (r: RodzajCelu) => Element }[] = [
+const KLOCKI: { id: string; nazwa: string; kolor: string; tworz: () => Element }[] = [
   {
     id: "rozgrzewka",
     nazwa: "Rozgrzewka",
     kolor: "#7CC8F0",
-    tworz: (r) => ({ typ: "krok", czas: 600, cel: { rodzaj: r, od: 50, do: 75 }, rampa: true, opis: "Rozgrzewka" }),
+    tworz: () => ({ typ: "krok", czas: 600, cel: { rodzaj: "power", od: 50, do: 75 }, rampa: true, opis: "Rozgrzewka" }),
   },
-  { id: "praca", nazwa: "Praca", kolor: "#F08A2C", tworz: (r) => ({ typ: "krok", czas: 300, cel: { rodzaj: r, od: 100, do: 100 }, opis: "" }) },
-  { id: "odpoczynek", nazwa: "Odpoczynek", kolor: "#7CC8F0", tworz: (r) => ({ typ: "krok", czas: 180, cel: { rodzaj: r, od: 55, do: 55 }, opis: "" }) },
-  { id: "staly", nazwa: "Tlen", kolor: "#2DB37A", tworz: (r) => ({ typ: "krok", czas: 1200, cel: { rodzaj: r, od: 70, do: 70 }, opis: "" }) },
+  { id: "praca", nazwa: "Praca", kolor: "#F08A2C", tworz: () => ({ typ: "krok", czas: 300, cel: { rodzaj: "power", od: 100, do: 100 }, opis: "" }) },
+  { id: "odpoczynek", nazwa: "Odpoczynek", kolor: "#7CC8F0", tworz: () => ({ typ: "krok", czas: 180, cel: { rodzaj: "power", od: 55, do: 55 }, opis: "" }) },
+  { id: "staly", nazwa: "Tlen", kolor: "#2DB37A", tworz: () => ({ typ: "krok", czas: 1200, cel: { rodzaj: "power", od: 70, do: 70 }, opis: "" }) },
   {
     id: "powtorzenia",
     nazwa: "Powtórzenia",
     kolor: "#E03A3A",
-    tworz: (r) => ({
+    tworz: () => ({
       typ: "blok",
       powtorzenia: 4,
       kroki: [
-        { typ: "krok", czas: 240, cel: { rodzaj: r, od: 105, do: 105 }, opis: "" },
-        { typ: "krok", czas: 240, cel: { rodzaj: r, od: 55, do: 55 }, opis: "" },
+        { typ: "krok", czas: 240, cel: { rodzaj: "power", od: 105, do: 105 }, opis: "" },
+        { typ: "krok", czas: 240, cel: { rodzaj: "power", od: 55, do: 55 }, opis: "" },
       ],
     }),
   },
@@ -36,10 +37,11 @@ const KLOCKI: { id: string; nazwa: string; kolor: string; tworz: (r: RodzajCelu)
     id: "schlodzenie",
     nazwa: "Schłodzenie",
     kolor: "#7CC8F0",
-    tworz: (r) => ({ typ: "krok", czas: 600, cel: { rodzaj: r, od: 65, do: 45 }, rampa: true, opis: "Schłodzenie" }),
+    tworz: () => ({ typ: "krok", czas: 600, cel: { rodzaj: "power", od: 65, do: 45 }, rampa: true, opis: "Schłodzenie" }),
   },
 ];
 
+const NAZWA_STEROWANIA: Record<RodzajCelu, string> = { power: "Moc", hr: "Tętno", pace: "Tempo" };
 const JEDNOSTKA: Record<RodzajCelu, string> = { power: "% FTP", hr: "% LTHR", pace: "% tempa" };
 
 function naMetr(sport?: string) {
@@ -77,7 +79,7 @@ export function EdytorSchodkow({
   kroki: Element[];
   zmien: (k: Element[]) => void;
   sport?: string;
-  progi?: { ftp?: number | null; lthr?: number | null };
+  progi?: Progi;
 }) {
   const [zazn, setZazn] = useState<Zaznaczenie>(kroki.length ? { e: 0, k: kroki[0].typ === "blok" ? 0 : null } : null);
   const ramka = useRef<HTMLDivElement>(null);
@@ -94,7 +96,10 @@ export function EdytorSchodkow({
     wielokrotnosc: number;
   } | null>(null);
   const [skalaStala, setSkalaStala] = useState<{ suma: number; skala: number } | null>(null);
-  const rodzajDomyslny: RodzajCelu = sport === "Run" || sport === "Swim" ? "pace" : "power";
+  // Czym sterujemy: wybór trenera, inaczej to, co już jest w krokach, inaczej domyślne dla sportu
+  const cele = celeSportu(sport);
+  const [wybranyCel, setWybranyCel] = useState<RodzajCelu | null>(null);
+  const rodzajDomyslny: RodzajCelu = (wybranyCel && cele.includes(wybranyCel) ? wybranyCel : glownyCel(kroki)) ?? cele[0];
 
   const o = useMemo(() => odcinki(kroki, sport), [kroki, sport]);
   const sumaBiez = Math.max(60, o.reduce((s, x) => s + x.dlugosc, 0));
@@ -132,7 +137,7 @@ export function EdytorSchodkow({
   const dodajKlocek = (id: string, gdzie?: number) => {
     const k = KLOCKI.find((x) => x.id === id);
     if (!k) return;
-    wstaw(k.tworz(rodzajDomyslny), gdzie ?? (zazn ? zazn.e + 1 : kroki.length));
+    wstaw(zmienCele([k.tworz()], rodzajDomyslny)[0], gdzie ?? (zazn ? zazn.e + 1 : kroki.length));
   };
 
   // Przeciąganie uchwytów
@@ -154,7 +159,8 @@ export function EdytorSchodkow({
     if (p.tryb === "gora") {
       const d = Math.round((-(ev.clientY - p.y) / p.pxH) * p.skala);
       if (!k.cel) {
-        ustawKrok(p.sel, { ...k, cel: { rodzaj: rodzajDomyslny, od: Math.max(1, 45 + d), do: Math.max(1, 45 + d) } });
+        const bazowy = przeliczProcent(45, "power", rodzajDomyslny);
+        ustawKrok(p.sel, { ...k, cel: { rodzaj: rodzajDomyslny, od: Math.max(1, bazowy + d), do: Math.max(1, bazowy + d) } });
       } else {
         const sz = ev.shiftKey && k.rampa; // z Shift przy rampie zmienia tylko koniec
         ustawKrok(p.sel, {
@@ -202,6 +208,39 @@ export function EdytorSchodkow({
 
   return (
     <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2 text-[12px]">
+        <span className="font-bold">Planuj na:</span>
+        <div className="flex gap-0.5 rounded-md bg-tlo p-0.5 font-bold" role="group" aria-label="Planuj na">
+          {cele.map((r) => (
+            <button
+              key={r}
+              type="button"
+              aria-pressed={rodzajDomyslny === r}
+              className={`rounded px-2.5 py-1 ${rodzajDomyslny === r ? "bg-atrament text-white" : ""}`}
+              onClick={() => {
+                setWybranyCel(r);
+                zmien(zmienCele(kroki, r));
+              }}
+            >
+              {NAZWA_STEROWANIA[r]}
+            </button>
+          ))}
+        </div>
+        <span className="text-szary">
+          {!progi
+            ? `Cele w ${JEDNOSTKA[rodzajDomyslny]} – wartości zawodnika zobaczysz w kalendarzu.`
+            : progCelu(rodzajDomyslny, progi)
+              ? `Próg zawodnika: ${zakresWartosci(rodzajDomyslny, 100, 100, progCelu(rodzajDomyslny, progi)!, sport)} ${jednostkaCelu(rodzajDomyslny, sport)}`
+              : ""}
+        </span>
+      </div>
+      {progi && !progCelu(rodzajDomyslny, progi) && (
+        <p className="m-0 rounded-md bg-ostrzezenie-tlo px-2.5 py-1.5 text-[12px] text-ostrzezenie">
+          Brak progu zawodnika ({rodzajDomyslny === "pace" ? "tempo progowe" : rodzajDomyslny === "hr" ? "tętno progowe" : "FTP"}) dla tego sportu. Ustaw go w intervals.icu, inaczej zegarek nie
+          przeliczy celu.
+        </p>
+      )}
+
       {/* Paleta klocków */}
       <div className="flex flex-wrap items-center gap-1">
         {KLOCKI.map((k) => (
@@ -322,7 +361,7 @@ export function EdytorSchodkow({
                 type="button"
                 className="font-bold text-glowny"
                 onClick={() => {
-                  zmien(kroki.map((x, i) => (i === zazn.e && x.typ === "blok" ? { ...x, kroki: [...x.kroki, { typ: "krok", czas: 120, cel: { rodzaj: rodzajDomyslny, od: 60, do: 60 }, opis: "" }] } : x)));
+                  zmien(kroki.map((x, i) => (i === zazn.e && x.typ === "blok" ? { ...x, kroki: [...x.kroki, { typ: "krok", czas: 120, cel: celTlenowy(rodzajDomyslny), opis: "" }] } : x)));
                   setZazn({ e: zazn.e, k: elZazn.kroki.length });
                 }}
               >
@@ -408,13 +447,23 @@ export function EdytorSchodkow({
   );
 }
 
-function PanelKroku({ krok, zmien, progi, sport }: { krok: Krok; zmien: (k: Krok) => void; progi?: { ftp?: number | null; lthr?: number | null }; sport?: string }) {
+const celTlenowy = (r: RodzajCelu) => (zmienCele([{ typ: "krok", czas: 60, cel: { rodzaj: "power", od: 60, do: 60 } }], r)[0] as Krok).cel;
+
+function zmianaRodzaju(krok: Krok, r: RodzajCelu | ""): Partial<Krok> {
+  if (!r) return { cel: null, rampa: false };
+  if (!krok.cel) return { cel: celTlenowy(r), rampa: false };
+  const k = zmienCele([krok], r)[0] as Krok;
+  return { cel: k.cel, rampa: k.rampa };
+}
+
+function PanelKroku({ krok, zmien, progi, sport }: { krok: Krok; zmien: (k: Krok) => void; progi?: Progi; sport?: string }) {
   const naDystans = !krok.czas && !!krok.dystans;
   const cel = krok.cel;
   const tryb: "wartosc" | "zakres" | "rampa" = !cel ? "wartosc" : krok.rampa ? "rampa" : cel.od === cel.do ? "wartosc" : "zakres";
   const ust = (od: number, doo: number) => cel && zmien({ ...krok, cel: { ...cel, od, do: doo } });
   const liczba = (v: string) => Math.min(250, Number(v.replace(/\D/g, "")) || 0);
-  const wat = (p: number) => (cel?.rodzaj === "power" && progi?.ftp ? ` ${Math.round((p / 100) * progi.ftp)} W` : cel?.rodzaj === "hr" && progi?.lthr ? ` ${Math.round((p / 100) * progi.lthr)} bpm` : "");
+  const prog = cel ? progCelu(cel.rodzaj, progi) : null;
+  const wartosci = cel && prog ? zakresWartosci(cel.rodzaj, cel.od, cel.do, prog, sport, krok.rampa ? "→" : "–") : "";
 
   return (
     <div className="grid grid-cols-2 gap-2 text-[12px] sm:grid-cols-3">
@@ -475,7 +524,7 @@ function PanelKroku({ krok, zmien, progi, sport }: { krok: Krok; zmien: (k: Krok
           <select
             className="pole w-auto py-1.5"
             value={cel?.rodzaj ?? ""}
-            onChange={(e) => zmien({ ...krok, cel: e.target.value ? { od: cel?.od ?? 60, do: cel?.do ?? 60, rodzaj: e.target.value as RodzajCelu } : null, rampa: e.target.value ? krok.rampa : false })}
+            onChange={(e) => zmien({ ...krok, ...zmianaRodzaju(krok, e.target.value as RodzajCelu | "") })}
           >
             <option value="power">% FTP</option>
             <option value="hr">% LTHR</option>
@@ -493,7 +542,7 @@ function PanelKroku({ krok, zmien, progi, sport }: { krok: Krok; zmien: (k: Krok
                 else zmien({ ...krok, rampa: true, cel: { ...cel, do: cel.od === cel.do ? cel.od + 20 : cel.do } });
               }}
             >
-              <option value="wartosc">wartość (ERG)</option>
+              <option value="wartosc">{cel.rodzaj === "power" ? "wartość (ERG)" : "wartość"}</option>
               <option value="zakres">zakres</option>
               <option value="rampa">rampa</option>
             </select>
@@ -507,11 +556,28 @@ function PanelKroku({ krok, zmien, progi, sport }: { krok: Krok; zmien: (k: Krok
                   <input className="pole w-14 py-1.5" inputMode="numeric" value={cel.do} aria-label="do" onChange={(e) => ust(cel.od, liczba(e.target.value))} />
                 </>
               )}
-              <span className="text-szary">
-                {JEDNOSTKA[cel.rodzaj]}
-                {wat(cel.od)}
-                {tryb !== "wartosc" ? ` –${wat(cel.do)}` : ""}
-              </span>
+              <span className="text-szary">{JEDNOSTKA[cel.rodzaj]}</span>
+              {prog && (
+                <label className="flex items-center gap-1">
+                  <span className="text-szary">=</span>
+                  <input
+                    key={wartosci}
+                    className="pole w-28 py-1.5 font-bold"
+                    defaultValue={wartosci}
+                    aria-label={`Cel w ${jednostkaCelu(cel.rodzaj, sport)}`}
+                    onBlur={(e) => {
+                      if (e.target.value.trim() === wartosci) return;
+                      const p = procentyZWartosci(cel.rodzaj, e.target.value, prog, sport);
+                      const bezZmian = !p || (p.od === cel.od && p.do === cel.do);
+                      if (bezZmian) e.target.value = wartosci;
+                      else if (krok.rampa && p.od !== p.do) ust(p.od, p.do);
+                      else zmien({ ...krok, rampa: false, cel: { ...cel, od: Math.min(p.od, p.do), do: Math.max(p.od, p.do) } });
+                    }}
+                    onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+                  />
+                  <span className="text-szary">{jednostkaCelu(cel.rodzaj, sport)}</span>
+                </label>
+              )}
             </>
           )}
         </div>
