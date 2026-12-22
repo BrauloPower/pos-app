@@ -9,7 +9,7 @@ import { NotatkaPodglad, SAMOPOCZUCIE } from "@/components/plan/NotatkaPodglad";
 import { Schodki } from "@/components/plan/Schodki";
 import { czas, czasGodz, liczbaPL, procent } from "@/lib/format-sport";
 import { dataPL, dniTygodnia, dodajDni, krotkiDzien, numerTygodnia, poniedzialek, roznicaDni } from "@/lib/daty";
-import { parsujKroki, SPORTY } from "@/lib/plan/kroki";
+import { kadencjaTekst, kadencjaTreningu, parsujKroki, SPORTY } from "@/lib/plan/kroki";
 import type { ElementPlanu, TydzienKalendarza } from "@/lib/plan/kalendarz";
 import { dodajZBiblioteki, pobierzKalendarz, usunTreningi, wklej, wyslijTydzien, zapiszTrening, zapiszWBibliotece } from "./actions";
 
@@ -31,7 +31,7 @@ type Wynik = { ok?: string; blad?: string };
 const KLUCZ = "pos-schowek-planu";
 const DOCZYTAJ = 4;
 const SPORT: Record<string, string> = Object.fromEntries(SPORTY.map((s) => [s.kod, s.nazwa]));
-const SKROT_SPORTU: Record<string, string> = { Ride: "ROWER", VirtualRide: "ERG", Run: "BIEG", Swim: "PŁYW.", WeightTraining: "SIŁA", Other: "INNE" };
+const SKROT_SPORTU: Record<string, string> = { Ride: "ROWER", VirtualRide: "ERG", Run: "BIEG", Swim: "PŁYW.", WeightTraining: "SIŁA", Yoga: "JOGA", NordicSki: "NARTY", Hike: "GÓRY", Other: "INNE" };
 
 function czytajSchowek(): Schowek | null {
   try {
@@ -396,7 +396,7 @@ export function KalendarzTrenera({
                 if (w.ok) await odswiez();
                 return w;
               }}
-              zapiszWBibliotece={(x) => zapiszWBibliotece({ name: x.name, sport: x.sport, description: x.description, steps: x.steps })}
+              zapiszWBibliotece={(x) => zapiszWBibliotece({ name: x.name, sport: x.sport, description: x.description, steps: x.steps, reczne: x.reczne })}
             />
           </div>
         </div>
@@ -529,7 +529,7 @@ function Tydzien({
                   <Karta
                     key={e.id}
                     e={e}
-                    otworz={() => otworz({ id: e.id, name: e.name, sport: e.sport, description: e.description, steps: e.steps, day: e.day })}
+                    otworz={() => otworz({ id: e.id, name: e.name, sport: e.sport, description: e.description, steps: e.steps, duration_secs: e.duration_secs, tss_est: e.tss_est, day: e.day })}
                     kopiuj={() => doSchowka("kopiuj", [e], e.name)}
                     wytnij={() => doSchowka("wytnij", [e], e.name)}
                     usun={() => usun(e)}
@@ -585,6 +585,7 @@ function Wiersz({ e, v }: { e: string; v: string }) {
 function Karta({ e, otworz, kopiuj, wytnij, usun }: { e: ElementPlanu; otworz: () => void; kopiuj: () => void; wytnij: () => void; usun: () => void }) {
   const w = e.wykonanie;
   const kroki = parsujKroki(e.steps);
+  const kadencja = kadencjaTreningu(kroki);
   return (
     <div
       draggable
@@ -608,7 +609,15 @@ function Karta({ e, otworz, kopiuj, wytnij, usun }: { e: ElementPlanu; otworz: (
               {" · "}
               <b className="text-atrament">{liczbaPL(e.tss_est)}</b> TSS
             </>
+          ) : e.tss_est === null && !w ? (
+            <b className="text-ostrzezenie"> · wpisz TSS</b>
           ) : null}
+          {kadencja && (
+            <span title={e.sport === "Run" ? "Kadencja, kroki/min" : "Kadencja, obr./min"}>
+              {" · "}
+              {kadencjaTekst(kadencja)} {e.sport === "Run" ? "kr." : "rpm"}
+            </span>
+          )}
           {w && typeof w === "object" && <b className="text-ok"> · {w.realizacja !== null ? procent(w.realizacja) : "✓"}</b>}
           {w === "pominięty" && <b className="text-[#E04848]"> · pominięty</b>}
           {!w && e.wysylka === "zmieniony" && <b className="text-ostrzezenie"> · zmieniony</b>}
