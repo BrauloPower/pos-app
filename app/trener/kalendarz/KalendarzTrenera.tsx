@@ -2,20 +2,24 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Suspense, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Komunikat } from "@/components/Komunikat";
 import { EdytorTreningu, type Kategoria, type TreningWEdytorze } from "@/components/plan/EdytorTreningu";
 import { NotatkaPodglad, SAMOPOCZUCIE } from "@/components/plan/NotatkaPodglad";
-import { Schodki } from "@/components/plan/Schodki";
-import { czas, czasGodz, liczbaPL, ODCZUCIA, procent } from "@/lib/format-sport";
+import { Schodki, Slupki } from "@/components/plan/Schodki";
+import { zlaOcena } from "@/lib/ocena";
+import { czas, czasGodz, KOLOR_SPORTU, liczbaPL, ODCZUCIA, procent, rodzajSportu } from "@/lib/format-sport";
 import { dataPL, dniTygodnia, dodajDni, krotkiDzien, numerTygodnia, poniedzialek, roznicaDni } from "@/lib/daty";
-import { kadencjaTekst, kadencjaTreningu, parsujKroki, SPORTY } from "@/lib/plan/kroki";
+import { parsujKroki, SPORTY } from "@/lib/plan/kroki";
 import type { ProgiSportow } from "@/lib/plan/progi";
-import type { ElementPlanu, TydzienKalendarza, Wykonanie } from "@/lib/plan/kalendarz";
+import type { ElementPlanu, InnyWpis, TydzienKalendarza, Wykonanie } from "@/lib/plan/kalendarz";
 import { ciastkoKalendarza } from "@/lib/plan/ostatni-kalendarz";
 import type { Analiza } from "@/lib/plan/analiza";
-import { OknoFtp } from "./OknoFtp";
+import type { Porownanie } from "@/lib/plan/porownanie";
+import { ocenaWykonania, type StanWykonania } from "@/lib/plan/strefy-czas";
+import { OknoFtp, type Mftp } from "./OknoFtp";
 import { PanelAnalizy, PrzyciskAnalizy } from "./PanelAnalizy";
+import { PanelPorownania, StrefyTygodnia, Tsb } from "./Strefy";
 import { WyborZawodnika, type ZawodnikNaLiscie } from "./WyborZawodnika";
 import { dodajZBiblioteki, pobierzKalendarz, usunTreningi, wklej, wyslijTydzien, zapiszTrening, zapiszWBibliotece } from "./actions";
 
@@ -36,8 +40,8 @@ type Wynik = { ok?: string; blad?: string };
 
 const KLUCZ = "pos-schowek-planu";
 const DOCZYTAJ = 4;
-/** Na komputerze mieszczą się dokładnie 3 tygodnie: wysokość okna minus nagłówek dni i odstępy. */
-const WYSOKOSCI = { "--kal": "max(600px, calc(100dvh - 170px))", "--tydz": "calc((var(--kal) - 54px) / 3)" } as React.CSSProperties;
+/** Na komputerze mieszczą się 2 tygodnie i sam pasek trzeciego (widać, że można przewinąć dalej). */
+const WYSOKOSCI = { "--kal": "max(620px, calc(100dvh - 150px))", "--tydz": "calc((var(--kal) - 84px) / 2)" } as React.CSSProperties;
 /** Zwarty czas: „1:35 h” → „1:35”. */
 const hmm = (s: number | null) => czasGodz(s).replace(" h", "");
 const znak = (x: number, dec = 0) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${liczbaPL(Math.abs(x), dec)}`;
@@ -53,16 +57,9 @@ function czytajSchowek(): Schowek | null {
   }
 }
 
-/** Kolor paska statusu (jak „compliance” w TrainingPeaks). */
-function kolorStatusu(e: ElementPlanu): string {
-  const w = e.wykonanie;
-  if (w === "pominięty") return "#FF6B6B";
-  if (w && typeof w === "object") {
-    if (w.realizacja === null) return "#2DB37A";
-    return w.realizacja >= 85 ? "#2DB37A" : w.realizacja >= 70 ? "#F2C230" : "#F08A2C";
-  }
-  return e.wysylka === "wysłany" ? "#17B7EC" : e.wysylka === "zmieniony" ? "#F08A2C" : "#6F8AA0";
-}
+const OPIS_STANU: Record<StanWykonania, string> = { zielony: "zgodnie z planem (±15%)", pomaranczowy: "inaczej niż w planie", czerwony: "poniżej 30% planu", niebieski: "zrobiony, bez porównania z planem" };
+const OPIS_WYSYLKI = { niewysłany: "Jeszcze niewysłany do intervals.icu", zmieniony: "Zmieniony po wysłaniu – wyślij ponownie do intervals.icu" };
+const kolorSportu = (sport: string | null) => KOLOR_SPORTU[rodzajSportu(sport)];
 
 export function KalendarzTrenera({
   zawodnicy,
@@ -75,6 +72,7 @@ export function KalendarzTrenera({
   progi,
   mftp,
   analiza,
+  porownanie,
 }: {
   zawodnicy: ZawodnikNaLiscie[];
   zawodnik: { id: string; nazwa: string; polaczony: boolean };
@@ -83,18 +81,21 @@ export function KalendarzTrenera({
   poczatek: TydzienKalendarza[];
   biblioteka: PozycjaBiblioteki[];
   kategorie: Kategoria[];
-  progi: ProgiSportow;
-  mftp: { waty: number; dzien: string } | null;
+  progi: Promise<ProgiSportow>; // dochodzą po kalendarzu (intervals.icu)
+  mftp: Promise<Mftp>;
   analiza: Analiza;
+  porownanie: Porownanie;
 }) {
   const router = useRouter();
   const [tygodnie, setTygodnie] = useState(poczatek);
   const [schowek, setSchowek] = useState<Schowek | null>(null);
   const [edytor, setEdytor] = useState<TreningWEdytorze | null>(null);
-  const [panel, setPanel] = useState<"biblioteka" | "analiza" | null>(null);
+  const [panel, setPanel] = useState<"biblioteka" | "analiza" | "porownanie" | null>(null);
   const [notatka, setNotatka] = useState<string | null>(null);
   const [stan, setStan] = useState<Wynik>({});
   const [trwa, start] = useTransition();
+  const [zmienia, zmien] = useTransition();
+  const [nowyZawodnik, setNowyZawodnik] = useState(zawodnik.id);
   const [laduje, setLaduje] = useState<"gora" | "dol" | null>(null);
   const [szukaj, setSzukaj] = useState("");
   const [kat, setKat] = useState("");
@@ -262,36 +263,49 @@ export function KalendarzTrenera({
     return biblioteka.filter((b) => (!kat || b.category_id === kat || b.subtype_id === kat) && (!q || b.name.toLowerCase().includes(q)));
   }, [biblioteka, szukaj, kat]);
 
+  const biezacy = tygodnie.find((t) => t.pon === poniedzialek(dzis))?.podsumowanie;
+
   return (
     <section className="flex flex-col gap-2" aria-label="Kalendarz treningów">
       {/* Pasek narzędzi */}
       <div className="flex flex-wrap items-center gap-1.5 rounded-lg bg-okno p-2 shadow-karta">
-        <WyborZawodnika zawodnicy={zawodnicy} wybrany={zawodnik.id} wybierz={(id) => router.push(`/trener/kalendarz?z=${id}&w=${widocznyTydzien}`)} />
+        <WyborZawodnika zawodnicy={zawodnicy} wybrany={zmienia ? nowyZawodnik : zawodnik.id}
+          wybierz={(id) => {
+            setNowyZawodnik(id);
+            zmien(() => router.push(`/trener/kalendarz?z=${id}&w=${widocznyTydzien}`));
+          }}
+        />
         <div className="flex items-center gap-0.5">
-          <button type="button" className="przycisk-jasny min-h-8 px-2" title="Miesiąc wcześniej" onClick={() => idzDo(dodajDni(widocznyTydzien, -28))}>
-            «
-          </button>
           <button type="button" className="przycisk-jasny min-h-8 px-2" title="Tydzień wcześniej" onClick={() => idzDo(dodajDni(widocznyTydzien, -7))}>
             ‹
           </button>
-          <input type="month" className="pole w-auto py-1.5" value={widocznyTydzien.slice(0, 7)} onChange={(e) => e.target.value && idzDo(`${e.target.value}-01`)} aria-label="Miesiąc" />
+          <input type="month" className="pole w-[118px] px-2 py-1.5 md:w-auto md:px-3" value={widocznyTydzien.slice(0, 7)} onChange={(e) => e.target.value && idzDo(`${e.target.value}-01`)} aria-label="Miesiąc" />
           <button type="button" className="przycisk-jasny min-h-8 px-2" title="Tydzień później" onClick={() => idzDo(dodajDni(widocznyTydzien, 7))}>
             ›
           </button>
-          <button type="button" className="przycisk-jasny min-h-8 px-2" title="Miesiąc później" onClick={() => idzDo(dodajDni(widocznyTydzien, 28))}>
-            »
-          </button>
-          <button type="button" className="przycisk-jasny min-h-8 px-2.5" onClick={() => idzDo(dodajDni(dzis, -7))} title="Poprzedni, bieżący i następny tydzień">
-            Dziś
-          </button>
+        </div>
+        <div role="group" aria-label="Widoczne tygodnie" className="flex rounded-full border border-ramka bg-tlo p-0.5">
+          {(
+            [
+              ["Zeszły i ten", -7],
+              ["Ten i następny", 0],
+            ] as const
+          ).map(([nazwa, dni]) => {
+            const pon = dodajDni(poniedzialek(dzis), dni);
+            return (
+              <button key={dni} type="button" aria-pressed={widocznyTydzien === pon} onClick={() => idzDo(pon)} className={`min-h-7 rounded-full px-2.5 text-[13px] font-semibold whitespace-nowrap ${widocznyTydzien === pon ? "bg-white text-ciemny" : "text-atrament hover:bg-wybrany"}`}>
+                {nazwa}
+              </button>
+            );
+          })}
         </div>
         <button type="button" className={`min-h-8 px-2.5 ${panel === "biblioteka" ? "przycisk" : "przycisk-jasny"}`} onClick={() => setPanel(panel === "biblioteka" ? null : "biblioteka")}>
           Biblioteka
         </button>
-        <Link href={`/trener/biblioteka?z=${zawodnik.id}&w=${widocznyTydzien}`} className="text-[12px] font-bold">
-          zarządzaj biblioteką
-        </Link>
         <PrzyciskAnalizy analiza={analiza} otwarty={panel === "analiza"} przelacz={() => setPanel(panel === "analiza" ? null : "analiza")} />
+        <button type="button" aria-expanded={panel === "porownanie"} title="Ostatnie 6 tygodni na tle 3 miesięcy: strefy, TSS, czas, CTL" className={`min-h-8 px-2.5 ${panel === "porownanie" ? "przycisk" : "przycisk-jasny"}`} onClick={() => setPanel(panel === "porownanie" ? null : "porownanie")}>
+          6 tyg. / 3 mies.
+        </button>
         {schowek && (
           <span className="flex items-center gap-1.5 rounded bg-blekit px-2 py-1 text-[12px]">
             schowek: <b>{schowek.opis}</b> ({schowek.tryb === "kopiuj" ? "kopia" : "wycięte"})
@@ -301,17 +315,24 @@ export function KalendarzTrenera({
           </span>
         )}
         {!zawodnik.polaczony && <span className="text-[12px] text-ostrzezenie">niepołączony z intervals.icu – plan tylko w aplikacji</span>}
-        {trwa && <span className="text-[12px] text-szary">zapisuję…</span>}
-        {zawodnik.polaczony && <OknoFtp zawodnikId={zawodnik.id} ftp={progi.rower?.ftp ?? null} mftp={mftp} />}
+        {(trwa || zmienia) && <span role="status" className="text-[12px] text-szary">{zmienia ? "wczytuję plan…" : "zapisuję…"}</span>}
+        <div className="ml-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md border border-ramka px-2.5 py-1 md:w-auto md:justify-start md:gap-x-4 md:px-3">
+          {biezacy && <Tsb duzy dzien={dodajDni(poniedzialek(dzis), 6)} ctl={biezacy.ctl} atl={biezacy.atl} prognoza={biezacy.prognoza} />}
+          {zawodnik.polaczony && (
+            <Suspense fallback={<span className="text-[12px] text-szary">FTP – wczytuję…</span>}>
+              <OknoFtp zawodnikId={zawodnik.id} progi={progi} mftp={mftp} />
+            </Suspense>
+          )}
+        </div>
       </div>
       {stan.ok && <Komunikat rodzaj="ok">{stan.ok}</Komunikat>}
       {stan.blad && <Komunikat rodzaj="blad">{stan.blad}</Komunikat>}
 
-      <div style={WYSOKOSCI} className={`flex gap-2 ${panel === "analiza" ? "flex-col-reverse lg:flex-row" : ""}`}>
+      <div style={WYSOKOSCI} aria-busy={zmienia} className={`flex gap-2 transition-opacity ${zmienia ? "pointer-events-none opacity-40" : ""} ${panel === "analiza" || panel === "porownanie" ? "flex-col-reverse lg:flex-row" : ""}`}>
         {/* Tygodnie */}
         <div ref={przewijak} onScroll={naPrzewiniecie} className="relative h-(--kal) min-w-0 snap-y snap-proximity scroll-pt-[30px] flex-1 overflow-y-auto overscroll-contain">
           {/* Nagłówek dni tygodnia */}
-          <div className="sticky top-0 z-10 hidden grid-cols-[repeat(7,minmax(0,1fr))_148px] gap-px rounded-md bg-panel text-[12px] font-semibold text-szary shadow-karta lg:grid">
+          <div className="sticky top-0 z-10 hidden grid-cols-[repeat(7,minmax(0,1fr))_186px] gap-px rounded-md bg-panel text-[12px] font-semibold text-szary shadow-karta lg:grid">
             {["pon", "wt", "śr", "czw", "pt", "sob", "nd", "tydzień"].map((d) => (
               <span key={d} className="px-1.5 py-1">
                 {d}
@@ -349,12 +370,16 @@ export function KalendarzTrenera({
         </div>
 
         {panel === "analiza" && <PanelAnalizy analiza={analiza} nazwa={zawodnik.nazwa} zamknij={() => setPanel(null)} />}
+        {panel === "porownanie" && <PanelPorownania p={porownanie} nazwa={zawodnik.nazwa} zamknij={() => setPanel(null)} />}
 
         {/* Biblioteka – przeciągnij trening na dzień */}
         {panel === "biblioteka" && (
           <aside className="flex h-(--kal) w-60 shrink-0 flex-col gap-1.5 rounded-lg bg-okno p-2 shadow-karta">
             <div className="flex items-center justify-between">
               <span className="text-sm font-extrabold">Biblioteka</span>
+              <Link href={`/trener/biblioteka?z=${zawodnik.id}&w=${widocznyTydzien}`} className="mr-auto ml-2 text-[12px] font-bold">
+                zarządzaj
+              </Link>
               <button type="button" className="text-szary" onClick={() => setPanel(null)} aria-label="Zamknij">
                 ×
               </button>
@@ -379,7 +404,8 @@ export function KalendarzTrenera({
                     e.dataTransfer.setData("text/biblioteka", b.id);
                     e.dataTransfer.effectAllowed = "copy";
                   }}
-                  className="cursor-grab rounded-md border border-ramka bg-tlo px-1.5 py-1 hover:border-glowny"
+                  className="cursor-grab rounded-md border border-l-4 border-ramka bg-tlo px-1.5 py-1 hover:border-glowny"
+                  style={{ borderLeftColor: kolorSportu(b.sport) }}
                 >
                   <span className="block truncate text-[13px] font-bold">{b.name}</span>
                   <span className="block font-mono text-[12px] font-semibold text-szary">
@@ -397,7 +423,8 @@ export function KalendarzTrenera({
       {edytor && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/60" onClick={() => setEdytor(null)}>
           <div className="h-full w-full max-w-3xl overflow-y-auto bg-panel p-3 shadow-2xl sm:p-4" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
-            <EdytorTreningu
+            <Suspense fallback={<p className="text-sm text-szary">Wczytuję progi zawodnika…</p>}>
+            <EdytorZProgami
               key={edytor.id ?? edytor.day ?? "nowy"}
               tytul={edytor.id ? "Edytuj trening" : "Nowy trening"}
               poczatek={edytor}
@@ -407,16 +434,22 @@ export function KalendarzTrenera({
               zapisz={async (x) => {
                 const w = await zapiszTrening({ ...x, id: x.id ?? null, athlete_id: zawodnik.id, day: x.day ?? dzis });
                 setStan(w);
-                if (w.ok) await odswiez();
+                if (w.ok) void odswiez(); // edytor zamyka się od razu, kalendarz dogrywa się w tle
                 return w;
               }}
               zapiszWBibliotece={(x) => zapiszWBibliotece({ name: x.name, sport: x.sport, description: x.description, steps: x.steps, reczne: x.reczne })}
             />
+            </Suspense>
           </div>
         </div>
       )}
     </section>
   );
+}
+
+/** Edytor potrzebuje progów zawodnika, które mogą dojść chwilę po kalendarzu. */
+function EdytorZProgami({ progi, ...reszta }: Omit<React.ComponentProps<typeof EdytorTreningu>, "progi"> & { progi: Promise<ProgiSportow> }) {
+  return <EdytorTreningu {...reszta} progi={use(progi)} />;
 }
 
 function Tydzien({
@@ -456,10 +489,11 @@ function Tydzien({
 
   return (
     <div data-tydzien={t.pon} className="flex snap-start flex-col gap-px">
-      <div className={`flex flex-wrap items-center gap-x-3 gap-y-0.5 lg:h-[30px] lg:flex-nowrap rounded-t-xl px-3 py-1 text-[12px] text-white ${biezacy ? "bg-marka" : "bg-karta-planu"}`}>
+      <div className={`flex flex-wrap items-center gap-x-3 gap-y-0.5 lg:h-[30px] lg:flex-nowrap rounded-t-xl px-3 py-1 text-[12px] text-white ${biezacy ? "bg-linear-to-r from-[#0a6fb3] to-[#6a4bd8]" : "bg-karta-planu"}`}>
         <span className="shrink-0 font-extrabold">
           Tydz. {numerTygodnia(t.pon)} · {dataPL(t.pon)} – {dataPL(dodajDni(t.pon, 6), { day: "numeric", month: "short", year: "numeric" })}
         </span>
+        <Tsb dzien={dodajDni(t.pon, 6)} ctl={p.ctl} atl={p.atl} prognoza={p.prognoza} />
         {t.notatka ? (
           <button type="button" className="min-w-0 truncate text-left" onClick={przelaczNotatke} title="Pokaż całą notatkę tygodniową">
             <b className="text-akcent">
@@ -470,7 +504,7 @@ function Tydzien({
         ) : t.pon < poniedzialek(dzis) ? (
           <span className="text-ostrzezenie">brak notatki</span>
         ) : null}
-        <span className="ml-auto flex shrink-0 flex-wrap gap-2.5 font-bold">
+        <span className="ml-auto flex shrink-0 flex-wrap items-center gap-2.5 font-bold">
           <button type="button" className="text-blekit-jasny hover:text-white" onClick={() => doSchowka("kopiuj", t.elementy, `tydz. ${numerTygodnia(t.pon)}`)}>
             kopiuj tydz.
           </button>
@@ -489,7 +523,7 @@ function Tydzien({
       </div>
       {pokazNotatke && t.notatka && <NotatkaPodglad notatka={t.notatka} tytul={`Notatka – tydz. ${numerTygodnia(t.pon)}`} />}
 
-      <div className="grid grid-cols-1 gap-px overflow-hidden lg:h-[calc(var(--tydz)-31px)] rounded-b-xl border border-siatka bg-siatka lg:grid-cols-[repeat(7,minmax(0,1fr))_148px]">
+      <div className="grid grid-cols-1 gap-px overflow-hidden lg:h-[calc(var(--tydz)-31px)] rounded-b-xl border border-siatka bg-siatka lg:grid-cols-[repeat(7,minmax(0,1fr))_186px]">
         {dni.map((d) => {
           const el = t.elementy.filter((e) => e.day === d);
           const inn = t.inne.filter((x) => x.day === d);
@@ -510,14 +544,14 @@ function Tydzien({
                 setCel(null);
                 upusc(e, d);
               }}
-              className={`group/dzien flex min-h-[56px] gap-1 p-1 lg:min-h-0 lg:flex-col lg:overflow-y-auto lg:[scrollbar-width:thin] ${d === dzis ? "bg-dzien-dzis" : d < dzis ? "bg-dzien-byly" : "bg-dzien"} ${cel === d ? "outline-2 -outline-offset-2 outline-akcent" : ""}`}
+              className={`group/dzien flex min-h-[56px] gap-1 p-1 lg:min-h-0 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:[scrollbar-width:thin] ${d === dzis ? "bg-dzien-dzis" : d < dzis ? "bg-dzien-byly" : "bg-dzien"} ${cel === d ? "outline-2 -outline-offset-2 outline-akcent" : ""}`}
             >
               <div className="flex w-12 shrink-0 flex-col items-start gap-0.5 lg:w-auto lg:flex-row lg:items-center lg:justify-between">
                 <span className={`font-mono text-[12px] font-bold ${d === dzis ? "rounded-full bg-akcent px-1.5 text-ciemny" : "text-atrament"}`}>
                   <span className="lg:hidden">{krotkiDzien(d)} </span>
                   {d.endsWith("-01") ? <b className="text-atrament">{dataPL(d, { day: "numeric", month: "short" })}</b> : dataPL(d, { day: "numeric" })}
                 </span>
-                <span className="flex gap-1.5 text-[11px] font-bold lg:opacity-0 lg:group-hover/dzien:opacity-100">
+                <span className="flex flex-col items-start gap-1 text-[11px] font-bold lg:flex-row lg:gap-1.5 lg:opacity-0 lg:group-hover/dzien:opacity-100">
                   <button type="button" className="text-glowny" title="Nowy trening" onClick={() => otworz({ name: "", sport: "Ride", description: "", steps: [], day: d })}>
                     + nowy
                   </button>
@@ -556,48 +590,34 @@ function Tydzien({
                   />
                 ))}
                 {inn.map((x) => (
-                  <div key={x.id} className="rounded border border-dashed border-ramka bg-karta-planu px-1 py-0.5">
-                    <span className="block truncate text-[14px] leading-tight font-bold">{x.name}</span>
-                    <span className="flex flex-wrap items-center gap-1 font-mono text-[13px] text-szary">
-                      {!x.wykonanie && (
-                        <>
-                          <b className="text-atrament">{hmm(x.czas)}</b>
-                          {x.tss ? (
-                            <>
-                              · <b className="text-atrament">{liczbaPL(x.tss)}</b> TSS
-                            </>
-                          ) : null}
-                        </>
-                      )}
-                      <span className={`rounded px-1 font-sans text-[11px] font-bold ${x.rodzaj === "intervals" ? "bg-blekit text-glowny" : "bg-tlo text-szary"}`}>
-                        {x.rodzaj === "intervals" ? "z intervals.icu" : "poza planem"}
-                      </span>
-                      {x.rodzaj === "intervals" && !x.wykonanie && x.day < dzis && <b className="text-[#FF8A8A]">pominięty</b>}
-                    </span>
-                    {x.wykonanie && <Zrobione w={x.wykonanie} planCzas={x.rodzaj === "intervals" ? x.czas : null} planTss={x.rodzaj === "intervals" ? x.tss : null} zawodnikId={zawodnikId} />}
-                  </div>
+                  <InnaKarta key={x.id} x={x} pominiety={x.rodzaj === "intervals" && !x.wykonanie && x.day < dzis} zawodnikId={zawodnikId} />
                 ))}
               </div>
             </div>
           );
         })}
         {/* Podsumowanie tygodnia */}
-        <div className="grid grid-cols-3 gap-x-2 gap-y-1 bg-panel p-2 font-mono text-[12px] text-white lg:grid-cols-1 lg:content-start">
-          <Wiersz e="TSS" v={`${liczbaPL(p.tssWyk)}/${liczbaPL(p.tssPlan)}`} opis="Wykonany / zaplanowany" />
+        <div className="grid grid-cols-3 gap-x-2 gap-y-1 bg-panel p-2 font-mono text-[12px] text-white lg:grid-cols-1 lg:content-start lg:gap-y-0 lg:overflow-y-auto lg:px-2 lg:py-1.5 lg:leading-[19px]">
           <Wiersz
-            e="vs poprz."
-            v={poprzedni?.podsumowanie.obciazenie ? `${znak((p.obciazenie / poprzedni.podsumowanie.obciazenie - 1) * 100)}%` : "—"}
-            opis="Zmiana TSS względem poprzedniego tygodnia (wykonane + to, co zostało w planie)"
+            e="TSS"
+            v={`${liczbaPL(p.tssWyk)}/${liczbaPL(p.tssPlan)}`}
+            dodatek={poprzedni?.podsumowanie.obciazenie ? `${znak((p.obciazenie / poprzedni.podsumowanie.obciazenie - 1) * 100)}%` : undefined}
+            opis="Wykonany / zaplanowany. Obok zmiana względem poprzedniego tygodnia (wykonane + to, co zostało w planie)"
           />
           <Wiersz e="Czas" v={`${hmm(p.czasWyk)}/${hmm(p.czasPlan)}`} opis="Wykonany / zaplanowany" />
-          <Wiersz e="Treningi" v={p.doWykonania ? `${p.wykonane}/${p.doWykonania}` : "—"} opis="Wykonane / zaplanowane do dziś" />
-          <Wiersz e="Realizacja" v={procent(p.realizacja)} />
+          <Wiersz
+            e="Realizacja"
+            v={procent(p.realizacja)}
+            dodatek={p.doWykonania ? `${p.wykonane}/${p.doWykonania}` : undefined}
+            opis="Średni % czasu w zakresach planu. Obok treningi wykonane / zaplanowane do dziś"
+          />
           <Wiersz
             e={p.prognoza ? "CTL prog." : "CTL"}
-            v={p.ctl === null ? "—" : `${liczbaPL(p.ctl)}${poprzedni && poprzedni.podsumowanie.ctl !== null ? ` (${znak(p.ctl - poprzedni.podsumowanie.ctl, 1)})` : ""}`}
-            opis="Fitness na koniec tygodnia, w nawiasie zmiana w tygodniu"
+            v={p.ctl === null ? "—" : liczbaPL(p.ctl)}
+            dodatek={p.ctl !== null && poprzedni && poprzedni.podsumowanie.ctl !== null ? znak(p.ctl - poprzedni.podsumowanie.ctl, 1) : undefined}
+            opis="Fitness na koniec tygodnia. Obok zmiana w tygodniu"
           />
-          <Wiersz e={p.prognoza ? "TSB prog." : "TSB"} v={p.tsb === null ? "—" : znak(p.tsb)} opis="Forma na koniec tygodnia (CTL − ATL)" />
+          <StrefyTygodnia strefy={p.strefy} plan={t.pon > dzis ? p.strefyPlan : null} />
         </div>
       </div>
     </div>
@@ -610,45 +630,110 @@ function skrotNotatki(n: NonNullable<TydzienKalendarza["notatka"]>): string {
   return [n.wellbeing_text, n.realization_text, kolejny && `kolejny tydzień: ${kolejny}`].filter(Boolean).join(" · ");
 }
 
-/** Pod treningiem: wykonanie względem planu, RPE, samopoczucie i komentarz zawodnika. */
-function Zrobione({ w, planCzas, planTss, zawodnikId }: { w: Wykonanie; planCzas: number | null; planTss: number | null; zawodnikId: string }) {
+/** Zrobiony trening: czas i TSS względem planu, realizacja, RPE, samopoczucie i komentarz zawodnika. */
+function Zrobione({ w, plan, zawodnikId }: { w: Wykonanie; plan: { czas: number | null; tss: number | null }; zawodnikId: string }) {
   const [caly, setCaly] = useState(false);
-  const kolor = w.realizacja === null || w.realizacja >= 85 ? "text-ok" : "text-ostrzezenie";
-  const odczucia = [w.rpe ? `RPE ${liczbaPL(w.rpe)}` : "", w.odczucie ? (ODCZUCIA[w.odczucie] ?? "") : ""].filter(Boolean).join(" · ");
+  const ocena = ocenaWykonania(plan, w);
+  // Ocena z aplikacji (1–10) zastępuje ogólne samopoczucie z intervals.icu
+  const samopoczucie = w.ocena?.samopoczucie ? `samop. ${w.ocena.samopoczucie}` : w.odczucie ? (ODCZUCIA[w.odczucie] ?? "") : "";
+  const odczucia = [samopoczucie, w.ocena?.zmeczenie ? `zmęcz. ${w.ocena.zmeczenie}` : "", w.rpe ? `RPE ${liczbaPL(w.rpe)}` : ""].filter(Boolean);
+  const zle = (w.ocena?.samopoczucie ? false : (w.odczucie ?? 0) >= 4) || (w.rpe ?? 0) >= 9 || zlaOcena(w.ocena && { feel: w.ocena.samopoczucie, fatigue: w.ocena.zmeczenie });
+  const komentarz = [w.ocena?.komentarz, w.komentarz].filter(Boolean).join("\n");
   return (
-    <div className="mt-0.5 flex flex-col gap-0.5 border-t border-ramka pt-0.5 text-[12px] leading-snug">
+    <div className="flex flex-col gap-0.5 text-[12px] leading-tight">
       <Link
         href={`/trener/raport/${zawodnikId}?a=${w.id}`}
-        className="flex flex-wrap gap-x-1.5 font-mono text-szary no-underline"
-        title={`Otwórz raport. Wykonane / plan${w.interwaly !== null ? `; interwały w zakresie: ${procent(w.interwaly)}` : ""}`}
+        className="flex flex-wrap items-baseline gap-x-1.5 font-mono text-szary no-underline"
+        title={`Otwórz raport. Wykonane / plan: ${OPIS_STANU[ocena.stan]}${w.interwaly !== null ? `; interwały w zakresie: ${procent(w.interwaly)}` : ""}`}
       >
-        <b className={kolor}>{w.realizacja !== null ? procent(w.realizacja) : "✓"}</b>
-        <span>
-          <b className="text-atrament">{hmm(w.czas)}</b>
-          {planCzas ? `/${hmm(planCzas)}` : ""}
-        </span>
-        {w.tss !== null && (
-          <span>
-            <b className="text-atrament">{liczbaPL(w.tss)}</b>
-            {planTss ? `/${liczbaPL(planTss)}` : ""} TSS
-          </span>
+        {ocena.procent !== null ? (
+          <b className="text-[13px] text-atrament">
+            {ocena.wg === "TSS" ? "TSS " : ""}
+            {ocena.procent}%
+          </b>
+        ) : (
+          <b className="text-[13px] text-atrament">✓</b>
         )}
+        {w.czas ? (
+          <span>
+            <b className="text-atrament">{hmm(w.czas)}</b>
+            {plan.czas ? `/${hmm(plan.czas)}` : ""}
+          </span>
+        ) : null}
       </Link>
-      {odczucia && <span className={(w.odczucie ?? 0) >= 4 || (w.rpe ?? 0) >= 9 ? "font-semibold text-ostrzezenie" : "text-szary"}>{odczucia}</span>}
-      {w.komentarz && (
-        <button type="button" onClick={() => setCaly(!caly)} aria-expanded={caly} title={caly ? "Zwiń" : "Pokaż cały komentarz"} className={`text-left whitespace-pre-line text-atrament italic ${caly ? "" : "line-clamp-3"}`}>
-          „{w.komentarz}”
+      {(w.tss !== null || w.realizacja !== null) && (
+        <span className="flex flex-wrap gap-x-1.5 font-mono text-szary *:whitespace-nowrap">
+          {w.tss !== null && (
+            <span title="TSS wykonany / zaplanowany">
+              <b className="text-atrament">{liczbaPL(w.tss)}</b>
+              {plan.tss ? `/${liczbaPL(plan.tss)}` : ""} TSS
+            </span>
+          )}
+          {w.realizacja !== null && (
+            <span title="% czasu treningu w zakresach planu">
+              zakres <b className="text-atrament">{procent(w.realizacja)}</b>
+            </span>
+          )}
+        </span>
+      )}
+      {odczucia.length > 0 && <span title="Samopoczucie na treningu (10 = najlepsze), zmęczenie po treningu (10 = największe), RPE" className={`flex flex-wrap gap-x-1.5 *:whitespace-nowrap ${zle ? "font-bold text-ostrzezenie" : "text-szary"}`}>{odczucia.map((o) => <span key={o}>{o}</span>)}</span>}
+      <Slupki slupki={w.slupki} className="wykres-karty" />
+      {komentarz && (
+        <button type="button" onClick={() => setCaly(!caly)} aria-expanded={caly} title={caly ? "Zwiń" : "Pokaż cały komentarz"} className={`text-left whitespace-pre-line text-atrament italic ${caly ? "" : "line-clamp-2 lg:line-clamp-4"}`}>
+          „{komentarz}”
         </button>
       )}
     </div>
   );
 }
 
-function Wiersz({ e, v, opis }: { e: string; v: string; opis?: string }) {
+function Wiersz({ e, v, dodatek, opis }: { e: string; v: string; dodatek?: string; opis?: string }) {
   return (
-    <span className="flex justify-between gap-1 whitespace-nowrap" title={opis}>
+    <span className="flex items-baseline justify-between gap-1 whitespace-nowrap" title={opis}>
       <span className="text-szary">{e}</span>
-      <b className="text-white">{v}</b>
+      <span>
+        <b className="text-white">{v}</b>
+        {dodatek && <span className="ml-1 text-[11px] text-szary">{dodatek}</span>}
+      </span>
+    </span>
+  );
+}
+
+/** Trening z intervals.icu albo zrobiony poza planem. */
+function InnaKarta({ x, pominiety, zawodnikId }: { x: InnyWpis; pominiety: boolean; zawodnikId: string }) {
+  const zPlanu = x.rodzaj === "intervals";
+  const plan = zPlanu ? { czas: x.czas, tss: x.tss } : { czas: null, tss: null };
+  const stan = x.wykonanie ? ocenaWykonania(plan, x.wykonanie).stan : pominiety ? "czerwony" : null;
+  return (
+    <div className={`relative overflow-hidden rounded-md border py-0.5 pr-1 pl-2.5 ${stan ? `okienko okienko-${stan}` : "border-dashed border-ramka bg-karta-planu"}`} title={zPlanu ? "Trening zaplanowany w intervals.icu" : "Trening poza planem"}>
+      <span className="absolute top-0 bottom-0 left-0 w-1.5" style={{ background: kolorSportu(x.sport) }} />
+      <NazwaTreningu sport={x.sport} nazwa={x.name} />
+      {x.wykonanie ? (
+        <Zrobione w={x.wykonanie} plan={plan} zawodnikId={zawodnikId} />
+      ) : (
+        <>
+          <span className="block font-mono text-[12px] text-szary">
+            <b className="text-atrament">{hmm(x.czas)}</b>
+            {x.tss ? (
+              <>
+                {" · "}
+                <b className="text-atrament">{liczbaPL(x.tss)}</b> TSS
+              </>
+            ) : null}
+            {pominiety ? <b className="text-atrament"> · pominięty</b> : " · intervals.icu"}
+          </span>
+          <Slupki slupki={x.plan} className="wykres-karty" />
+        </>
+      )}
+    </div>
+  );
+}
+
+function NazwaTreningu({ sport, nazwa }: { sport: string; nazwa: string }) {
+  return (
+    <span className="flex items-baseline gap-1">
+      {SKROT_SPORTU[sport] && <span className="font-mono text-[11px] font-bold text-szary">{SKROT_SPORTU[sport]}</span>}
+      <span className="truncate text-[13px] leading-tight font-bold text-atrament">{nazwa}</span>
     </span>
   );
 }
@@ -656,8 +741,9 @@ function Wiersz({ e, v, opis }: { e: string; v: string; opis?: string }) {
 function Karta({ e, zawodnikId, otworz, kopiuj, wytnij, usun }: { e: ElementPlanu; zawodnikId: string; otworz: () => void; kopiuj: () => void; wytnij: () => void; usun: () => void }) {
   const w = e.wykonanie;
   const kroki = parsujKroki(e.steps);
-  const kadencja = kadencjaTreningu(kroki);
   const zrobiony = w && typeof w === "object" ? w : null;
+  const plan = { czas: e.duration_secs, tss: e.tss_est };
+  const stan = zrobiony ? ocenaWykonania(plan, zrobiony).stan : w === "pominięty" ? "czerwony" : null;
   return (
     <div
       draggable
@@ -665,18 +751,15 @@ function Karta({ e, zawodnikId, otworz, kopiuj, wytnij, usun }: { e: ElementPlan
         ev.dataTransfer.setData("text/plan", JSON.stringify({ id: e.id, day: e.day }));
         ev.dataTransfer.effectAllowed = "copyMove";
       }}
-      className="group/karta relative cursor-grab overflow-hidden rounded border border-ramka bg-karta-planu py-0.5 pr-1 pl-2.5 hover:border-glowny"
+      className={`group/karta relative cursor-grab overflow-hidden rounded-md border py-0.5 pr-1 pl-2.5 ${stan ? `okienko okienko-${stan}` : "border-ramka bg-karta-planu hover:border-glowny"}`}
       title={`${SPORT[e.sport] ?? e.sport} – przeciągnij na inny dzień (Alt = kopia)`}
     >
-      <span className="absolute top-0 bottom-0 left-0 w-1 rounded-l" style={{ background: kolorStatusu(e) }} />
+      <span className="absolute top-0 bottom-0 left-0 w-1.5" style={{ background: kolorSportu(e.sport) }} />
       <button type="button" onClick={otworz} className="block w-full text-left">
-        <span className="flex items-baseline gap-1">
-          <span className="font-mono text-[11px] font-bold text-szary">{SKROT_SPORTU[e.sport] ?? ""}</span>
-          <span className="truncate text-[14px] leading-tight font-bold text-atrament">{e.name}</span>
-        </span>
+        <NazwaTreningu sport={e.sport} nazwa={e.name} />
         {!zrobiony && (
-          <span className="block font-mono text-[13px] text-szary">
-            <b className="text-atrament">{czas(e.duration_secs)}</b>
+          <span className="block font-mono text-[12px] text-szary">
+            <b className="text-atrament">{hmm(e.duration_secs)}</b>
             {e.tss_est ? (
               <>
                 {" · "}
@@ -685,20 +768,17 @@ function Karta({ e, zawodnikId, otworz, kopiuj, wytnij, usun }: { e: ElementPlan
             ) : e.tss_est === null && !w ? (
               <b className="text-ostrzezenie"> · wpisz TSS</b>
             ) : null}
-            {kadencja && (
-              <span title={e.sport === "Run" ? "Kadencja, kroki/min" : "Kadencja, obr./min"}>
-                {" · "}
-                {kadencjaTekst(kadencja)} {e.sport === "Run" ? "kr." : "rpm"}
-              </span>
+            {w === "pominięty" && <b className="text-atrament"> · pominięty</b>}
+            {!w && e.wysylka !== "wysłany" && (
+              <b className={`ml-1 ${e.wysylka === "zmieniony" ? "text-ostrzezenie" : "text-glowny"}`} role="img" aria-label={OPIS_WYSYLKI[e.wysylka]} title={OPIS_WYSYLKI[e.wysylka]}>
+                ↑
+              </b>
             )}
-            {w === "pominięty" && <b className="text-[#FF8A8A]"> · pominięty</b>}
-            {!w && e.wysylka === "zmieniony" && <b className="text-ostrzezenie"> · zmieniony</b>}
-            {!w && e.wysylka === "niewysłany" && <span> · niewysłany</span>}
           </span>
         )}
-        {kroki.length > 0 && <Schodki kroki={kroki} sport={e.sport} className={`mt-0.5 w-full ${zrobiony ? "h-3" : "h-5"}`} />}
+        {kroki.length > 0 && !zrobiony?.slupki.length && <Schodki kroki={kroki} sport={e.sport} className="wykres-karty" />}
       </button>
-      {zrobiony && <Zrobione w={zrobiony} planCzas={e.duration_secs} planTss={e.tss_est} zawodnikId={zawodnikId} />}
+      {zrobiony && <Zrobione w={zrobiony} plan={plan} zawodnikId={zawodnikId} />}
       <span className="absolute top-0.5 right-0.5 hidden gap-1 rounded bg-panel px-0.5 text-[11px] font-bold group-hover/karta:flex">
         <button type="button" className="text-glowny" onClick={kopiuj} title="Kopiuj">
           kop.

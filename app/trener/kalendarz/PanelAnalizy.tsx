@@ -5,11 +5,13 @@ const KOLOR_POZIOMU: Record<Poziom, string> = { alarm: "#E5484D", uwaga: "#F08A2
 const NAZWA_POZIOMU: Record<Poziom, string> = { alarm: "Alarm", uwaga: "Uwaga", ok: "W normie" };
 
 /** Przycisk w pasku kalendarza: zalecenie widać bez otwierania okna. */
+const SKROT_ZALECENIA: Record<Analiza["zalecenie"], string> = { odpoczynek: "odpoczynek", mniej: "mniej", utrzymaj: "utrzymaj", wiecej: "więcej", "brak-danych": "brak danych" };
+
 export function PrzyciskAnalizy({ analiza, otwarty, przelacz }: { analiza: Analiza; otwarty: boolean; przelacz: () => void }) {
   return (
-    <button type="button" aria-expanded={otwarty} title={analiza.uzasadnienie} className={`min-h-8 gap-1.5 px-2.5 ${otwarty ? "przycisk" : "przycisk-jasny"}`} onClick={przelacz}>
+    <button type="button" aria-expanded={otwarty} title={`${analiza.tytul}. ${analiza.uzasadnienie}`} className={`min-h-8 gap-1.5 px-2.5 ${otwarty ? "przycisk" : "przycisk-jasny"}`} onClick={przelacz}>
       <span className="inline-block size-2.5 rounded-full" style={{ background: KOLOR_ZALECENIA[analiza.zalecenie] }} aria-hidden="true" />
-      Analiza: {analiza.tytul.charAt(0).toLowerCase() + analiza.tytul.slice(1)}
+      Analiza: {SKROT_ZALECENIA[analiza.zalecenie]}
     </button>
   );
 }
@@ -21,7 +23,7 @@ export function PanelAnalizy({ analiza, nazwa, zamknij }: { analiza: Analiza; na
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col">
           <h2 className="m-0 text-base font-bold">Analiza zawodnika</h2>
-          <span className="text-[12px] text-szary">{nazwa} · ostatnie 7 tygodni</span>
+          <span className="text-[12px] text-szary">{nazwa} · 7 tygodni, strefy z 3 miesięcy</span>
         </div>
         <button type="button" className="px-1 text-lg leading-none text-szary" onClick={zamknij} aria-label="Zamknij analizę">
           ×
