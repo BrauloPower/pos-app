@@ -291,6 +291,11 @@ export function KalendarzTrenera({
             </button>
           </span>
         )}
+        {zawodnik.polaczony && (
+          <Link href={`/trener/zawodnicy/${zawodnik.id}#progi`} className="text-[12px] font-bold">
+            Progi i strefy
+          </Link>
+        )}
         {!zawodnik.polaczony && <span className="text-[12px] text-ostrzezenie">niepołączony z intervals.icu – plan tylko w aplikacji</span>}
         {trwa && <span className="text-[12px] text-szary">zapisuję…</span>}
       </div>

@@ -5,6 +5,8 @@ import { rodzajSportu } from "@/lib/format-sport";
 import { intervalsSkonfigurowane, klientIntervals } from "@/lib/intervals/client";
 import type { Progi, ProgiSportow } from "./progi";
 
+export const TAG_PROGOW = "progi-sportow";
+
 const SPORTY = [
   ["rower", "Ride"],
   ["bieg", "Run"],
@@ -39,7 +41,7 @@ const zIntervals = unstable_cache(
     }
   },
   ["progi-sportow"],
-  { revalidate: 600 }
+  { revalidate: 600, tags: [TAG_PROGOW] }
 );
 
 /** Progi zawodnika: ustawienia intervals.icu, a gdy ich brak – FTP i LTHR z ostatnich treningów w danym sporcie. */

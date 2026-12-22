@@ -236,8 +236,8 @@ export function EdytorSchodkow({
       </div>
       {progi && !progCelu(rodzajDomyslny, progi) && (
         <p className="m-0 rounded-md bg-ostrzezenie-tlo px-2.5 py-1.5 text-[12px] text-ostrzezenie">
-          Brak progu zawodnika ({rodzajDomyslny === "pace" ? "tempo progowe" : rodzajDomyslny === "hr" ? "tętno progowe" : "FTP"}) dla tego sportu. Ustaw go w intervals.icu, inaczej zegarek nie
-          przeliczy celu.
+          Brak progu zawodnika ({rodzajDomyslny === "pace" ? "tempo progowe" : rodzajDomyslny === "hr" ? "tętno progowe" : "FTP"}) dla tego sportu. Ustaw go w profilu zawodnika („Progi i strefy”), inaczej
+          zegarek nie przeliczy celu.
         </p>
       )}
 
