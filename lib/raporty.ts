@@ -1,4 +1,5 @@
 import "server-only";
+import { KOLUMNY_OCENY, type Ocena } from "@/lib/ocena";
 import { parsujKroki, workoutDoc } from "@/lib/plan/kroki";
 import { progiDla, type ProgiSportow } from "@/lib/plan/progi";
 import { progiZawodnika } from "@/lib/plan/progi-serwer";
@@ -109,6 +110,7 @@ const KOLUMNY_PLANU = "id, day, sport, name, description, steps, duration_secs, 
 export function strefy(v: unknown): number[] {
   if (!Array.isArray(v)) return [];
   return v
+    .filter((x) => !(typeof x === "object" && x && (x as { id?: unknown }).id === "SS")) // sweet spot nakłada się na strefy 3–4
     .map((x) => (typeof x === "number" ? x : typeof x === "object" && x && "secs" in x ? Number((x as { secs: unknown }).secs) : 0))
     .filter((x) => Number.isFinite(x));
 }
@@ -140,7 +142,7 @@ export async function daneTreningu(athleteId: string, activityId?: string) {
   }
   const aktywnosc = akt as Aktywnosc;
 
-  const [{ data: plan }, { data: przebieg }, { data: alerty }, { data: well }] = await Promise.all([
+  const [{ data: plan }, { data: przebieg }, { data: alerty }, { data: well }, { data: ocena }] = await Promise.all([
     aktywnosc.app_plan_id
       ? supabase.from("plan_items").select(KOLUMNY_PLANU).eq("id", aktywnosc.app_plan_id).maybeSingle()
       : aktywnosc.plan_id
@@ -149,6 +151,7 @@ export async function daneTreningu(athleteId: string, activityId?: string) {
     supabase.from("activity_streams").select("step_secs, streams").eq("activity_id", id).maybeSingle(),
     supabase.from("alerts").select("*").eq("activity_id", id).order("created_at"),
     supabase.from("wellness").select("*").eq("athlete_id", athleteId).eq("day", aktywnosc.day).maybeSingle(),
+    supabase.from("activity_feedback").select(KOLUMNY_OCENY).eq("activity_id", id).maybeSingle(),
   ]);
 
   const progi = plan && aktywnosc.app_plan_id ? await progiZawodnika(supabase, athleteId) : undefined;
@@ -160,6 +163,7 @@ export async function daneTreningu(athleteId: string, activityId?: string) {
     przebiegi: (przebieg?.streams ?? null) as Record<string, (number | null)[]> | null,
     alerty: (alerty ?? []) as AlertRaportu[],
     wellnessDnia: well as Wellness | null,
+    ocena: ocena as Ocena | null,
   };
 }
 

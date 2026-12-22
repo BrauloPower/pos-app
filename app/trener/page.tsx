@@ -96,7 +96,7 @@ export default async function Pulpit() {
   return (
     <>
       <div className="grid gap-5 lg:grid-cols-2">
-        <header className="relative flex min-h-[200px] flex-col justify-between gap-6 overflow-hidden hero p-[30px] text-white">
+        <header className="relative flex flex-col justify-between gap-3 overflow-hidden hero p-[30px] md:min-h-[200px] md:gap-6 text-white">
           <div className="relative flex flex-col gap-2">
             <span className="text-[13px] text-blekit-jasny">{data}</span>
             <h1 className="m-0 text-[34px] leading-[1.1] font-extrabold tracking-[-0.03em]">Dzień dobry{profil.first_name ? `, ${profil.first_name}` : ""}</h1>
@@ -115,8 +115,8 @@ export default async function Pulpit() {
         </header>
 
         <section aria-label="Podsumowanie" className="grid grid-cols-2 gap-4">
-          {kpi.map((k) => (
-            <div key={k.l} className="flex items-center justify-between gap-3 rounded-lg bg-okno p-5 shadow-karta">
+          {kpi.map((k, i) => (
+            <div key={k.l} className={`kafel kafel-${(i % 4) + 1} flex items-center justify-between gap-3 rounded-lg p-3 shadow-karta md:p-5`}>
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="etykieta">{k.l}</span>
                 <span className="font-mono text-[30px] leading-none font-bold" style={k.c ? { color: k.c } : undefined}>

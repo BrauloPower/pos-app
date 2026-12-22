@@ -1,11 +1,17 @@
 import Link from "next/link";
+import { use } from "react";
+import type { ProgiSportow } from "@/lib/plan/progi";
+
+export type Mftp = { waty: number; dzien: string } | null;
 
 /** Aktualny próg FTP i FTP szacowane przez intervals.icu (mFTP) przy kalendarzu zawodnika. */
-export function OknoFtp({ zawodnikId, ftp, mftp }: { zawodnikId: string; ftp: number | null; mftp: { waty: number; dzien: string } | null }) {
+export function OknoFtp({ zawodnikId, progi, mftp: szacunek }: { zawodnikId: string; progi: Promise<ProgiSportow>; mftp: Promise<Mftp> }) {
+  const ftp = use(progi).rower?.ftp ?? null;
+  const mftp = use(szacunek);
   const roznica = ftp && mftp ? mftp.waty - ftp : null;
   const procent = roznica !== null && ftp ? Math.round((roznica / ftp) * 100) : 0;
   return (
-    <section className="ml-auto flex items-center gap-4 rounded-md border border-ramka px-3 py-1" aria-label="FTP zawodnika">
+    <section className="flex items-center gap-2.5 md:gap-4" aria-label="FTP zawodnika">
       <Wartosc nazwa="FTP" waty={ftp} />
       <div title={mftp ? `Szacowane przez intervals.icu, stan na ${mftp.dzien.split("-").reverse().join(".")}` : "intervals.icu nie ma jeszcze szacunku z ostatnich 4 tygodni"}>
         <Wartosc nazwa="mFTP" waty={mftp?.waty ?? null}>
@@ -17,8 +23,8 @@ export function OknoFtp({ zawodnikId, ftp, mftp }: { zawodnikId: string; ftp: nu
           )}
         </Wartosc>
       </div>
-      <Link href={`/trener/zawodnicy/${zawodnikId}#progi`} className="text-[12px] font-bold">
-        Progi i strefy
+      <Link href={`/trener/zawodnicy/${zawodnikId}#progi`} className="text-[12px] font-bold" title="Progi i strefy zawodnika">
+        Progi
       </Link>
     </section>
   );

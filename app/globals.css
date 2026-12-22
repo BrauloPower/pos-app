@@ -73,9 +73,10 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(70% 55% at 0% 0%, rgb(10 90 143 / 0.75), transparent 70%),
-    radial-gradient(60% 50% at 100% 42%, rgb(23 183 236 / 0.2), transparent 72%),
-    radial-gradient(70% 45% at 10% 100%, rgb(14 116 130 / 0.32), transparent 72%),
+    radial-gradient(70% 55% at 0% 0%, rgb(9 112 184 / 0.8), transparent 70%),
+    radial-gradient(55% 50% at 100% 0%, rgb(118 74 226 / 0.5), transparent 72%),
+    radial-gradient(60% 50% at 100% 70%, rgb(23 183 236 / 0.26), transparent 72%),
+    radial-gradient(70% 45% at 10% 100%, rgb(12 158 138 / 0.42), transparent 72%),
     var(--color-strona);
 }
 
@@ -107,7 +108,7 @@ body::before {
   /* Wyróżnione okno na górze ekranu */
   .hero {
     @apply rounded-lg text-white shadow-karta;
-    background: linear-gradient(135deg, rgb(10 90 143 / 0.95), rgb(13 74 116 / 0.75) 55%, rgb(23 183 236 / 0.28));
+    background: linear-gradient(135deg, #0a6fb3, #4a4fd0 60%, #8a4bd8);
   }
   .etykieta {
     @apply text-[13px] text-szary;
@@ -127,7 +128,104 @@ body::before {
   .przycisk-jasny {
     @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-ramka bg-tlo px-4 text-sm font-semibold text-atrament no-underline transition hover:bg-wybrany hover:text-white disabled:opacity-50;
   }
+  /* Kafle z liczbami: każdy w innym odcieniu */
+  .kafel {
+    background: linear-gradient(140deg, color-mix(in srgb, var(--odcien) 46%, transparent), color-mix(in srgb, var(--odcien) 14%, transparent)), var(--color-okno);
+  }
+  .kafel-1 {
+    --odcien: #1e9bff;
+  }
+  .kafel-2 {
+    --odcien: #9b6bff;
+  }
+  .kafel-3 {
+    --odcien: #14c8a4;
+  }
+  .kafel-4 {
+    --odcien: #f04fa8;
+  }
+  /* Zrobiony trening w kalendarzu: całe okienko w kolorze wykonania, ciemny tekst */
+  .okienko {
+    --color-atrament: #06202f;
+    --color-szary: #34505f;
+    --color-ostrzezenie: #9c1f12;
+    --color-glowny: #0a5a8f;
+    --color-panel: #ffffff;
+    border-color: rgb(255 255 255 / 0.5);
+    color: var(--color-atrament);
+  }
+  .okienko-zielony {
+    background: linear-gradient(180deg, #c2f9d5, #97efb8);
+  }
+  .okienko-pomaranczowy {
+    background: linear-gradient(180deg, #ffdcae, #ffc07a);
+  }
+  .okienko-czerwony {
+    background: linear-gradient(180deg, #ffc2be, #ff9b97);
+  }
+  .okienko-niebieski {
+    background: linear-gradient(180deg, #d5eaff, #b0d6fb);
+  }
+  .wykres-karty {
+    @apply mt-0.5 block h-5 w-full lg:h-8 rounded-sm px-0.5 pt-0.5;
+    background: #0b2136;
+  }
   .znaczek {
     @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold;
+  }
+}
+
+/* Telefon: zwarty układ – mniejsze pismo, okna i odstępy. Klasy Tailwinda liczone w rem maleją razem
+   z rozmiarem bazowym, a rozmiary podane w px przeliczamy tutaj (reguły poza warstwami mają pierwszeństwo). */
+@media (max-width: 767px) {
+  html {
+    font-size: 13px;
+  }
+  .text-\[34px\] {
+    font-size: 24px;
+  }
+  .text-\[30px\],
+  .text-\[28px\],
+  .text-\[26px\] {
+    font-size: 19px;
+  }
+  .text-\[22px\] {
+    font-size: 17px;
+  }
+  .text-\[17px\] {
+    font-size: 14.5px;
+  }
+  .text-\[15px\] {
+    font-size: 13px;
+  }
+  .text-\[13px\] {
+    font-size: 11.5px;
+  }
+  .text-\[12px\] {
+    font-size: 11px;
+  }
+  .text-\[11px\] {
+    font-size: 10.5px;
+  }
+  .karta,
+  .hero {
+    padding: 12px;
+    border-radius: 16px;
+  }
+  .rounded-lg {
+    border-radius: 16px;
+  }
+  /* palcem nadal trzeba trafić */
+  .przycisk,
+  .przycisk-akcent,
+  .przycisk-jasny {
+    min-height: 34px;
+    padding-inline: 12px;
+  }
+  /* iPhone przybliża stronę, gdy pole ma pismo mniejsze niż 16 px */
+  input:focus,
+  select:focus,
+  textarea:focus {
+    font-size: 16px;
   }
 }

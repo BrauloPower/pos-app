@@ -1,8 +1,10 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dniTygodnia, dodajDni } from "@/lib/daty";
-import { skrot } from "@/lib/plan/kroki";
+import { ocenaZ } from "@/lib/ocena";
+import { parsujKroki, skrot } from "@/lib/plan/kroki";
 import { brakujacyTss } from "@/lib/plan/obciazenie";
+import { ILE_STREF, slupkiPlanu, slupkiWykonania, strefyPlanu, sumaStref, type Slupek, type SumaStref } from "@/lib/plan/strefy-czas";
 import { pobierzWskazniki } from "@/lib/wskazniki";
 import type { Notatka } from "@/components/plan/NotatkaPodglad";
 
@@ -18,6 +20,8 @@ export interface Wykonanie {
   rpe: number | null; // 1–10
   odczucie: number | null; // skala intervals.icu: 1 = najlepiej, 5 = najgorzej
   komentarz: string | null;
+  ocena: { samopoczucie: number | null; zmeczenie: number | null; komentarz: string | null } | null; // z aplikacji, skala 1–10
+  slupki: Slupek[]; // uproszczony wykres z kolorami stref
 }
 
 export interface ElementPlanu {
@@ -41,6 +45,7 @@ export interface InnyWpis {
   sport: string;
   czas: number | null;
   tss: number | null;
+  plan: Slupek[]; // wykres planu z intervals.icu
   wykonanie: Wykonanie | null;
 }
 
@@ -59,9 +64,12 @@ export interface TydzienKalendarza {
     doWykonania: number;
     realizacja: number | null;
     ctl: number | null;
-    tsb: number | null; // forma na koniec tygodnia (CTL − ATL)
+    atl: number | null;
+    tsb: number | null; // forma na koniec tygodnia, w niedzielę (CTL − ATL)
     prognoza: boolean;
     obciazenie: number; // TSS wykonany + to, co zostało w planie od dziś
+    strefy: SumaStref; // czas w strefach z wykonanych treningów
+    strefyPlan: number[]; // to samo z zaplanowanych kroków
   };
 }
 
@@ -81,14 +89,14 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
       .order("sort"),
     supabase
       .from("planned_workouts")
-      .select("id, day, name, sport, moving_time, training_load")
+      .select("id, day, name, sport, moving_time, training_load, workout_doc")
       .eq("athlete_id", athleteId)
       .gte("day", odPon)
       .lte("day", koniec)
       .is("external_id", null),
     supabase
       .from("activities")
-      .select("id, day, name, sport, moving_time, training_load, plan_id, app_plan_id, realization_pct, intervals_ok_pct, rpe, feel, description")
+      .select("id, day, name, sport, moving_time, training_load, plan_id, app_plan_id, realization_pct, intervals_ok_pct, rpe, feel, description, intervals, ftp, lthr, power_zone_times, hr_zone_times, activity_feedback(feel, fatigue, comment)")
       .eq("athlete_id", athleteId)
       .gte("day", odPon)
       .lte("day", koniec)
@@ -113,8 +121,15 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
     training_load: (a.training_load as number | null) ?? brak.treningi.get(a.id as string) ?? null,
     name: (a.name as string | null) ?? (a.sport ? null : "Trening ze Stravy"),
   }));
+  const zOceny = (a: { activity_feedback?: unknown }): Wykonanie["ocena"] => {
+    const o = ocenaZ(a);
+    if (!o) return null;
+    const skale = widoczny("feel", "coach");
+    return { samopoczucie: skale ? o.feel : null, zmeczenie: skale ? o.fatigue : null, komentarz: widoczny("description", "coach") ? o.comment : null };
+  };
   const wykonanieZ = (a: (typeof aktywnosci)[number]): Wykonanie => ({
     id: a.id as string,
+    ocena: zOceny(a),
     realizacja: a.realization_pct as number | null,
     interwaly: a.intervals_ok_pct as number | null,
     tss: a.training_load as number | null,
@@ -122,6 +137,7 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
     rpe: widoczny("rpe", "coach") ? (a.rpe as number | null) : null,
     odczucie: widoczny("feel", "coach") ? (a.feel as number | null) : null,
     komentarz: widoczny("description", "coach") ? ((a.description as string | null)?.trim() || null) : null,
+    slupki: slupkiWykonania(a),
   });
   const formaDnia = new Map((ctl.data ?? []).map((w) => [w.day as string, { ctl: w.ctl as number, atl: w.atl as number | null }]));
   // Prognoza formy: od ostatniej znanej wartości, dalej z planowanym TSS (CTL 42 dni, ATL 7 dni)
@@ -182,6 +198,7 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
         sport: p.sport as string,
         czas: p.moving_time as number | null,
         tss: p.training_load as number | null,
+        plan: slupkiPlanu(p.workout_doc),
         wykonanie: wyk ? wykonanieZ(wyk) : null,
       });
     }
@@ -195,6 +212,7 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
         sport: a.sport as string,
         czas: a.moving_time as number | null,
         tss: a.training_load as number | null,
+        plan: [],
         wykonanie: wykonanieZ(a),
       });
     }
@@ -235,12 +253,18 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
         doWykonania: doDzis.length,
         realizacja: real.length ? real.reduce((s, x) => s + x, 0) / real.length : null,
         ctl: ctlKonca,
+        atl: atlKonca,
         tsb: ctlKonca !== null && atlKonca !== null ? ctlKonca - atlKonca : null,
         prognoza,
         obciazenie:
           tssWyk +
           elementy.filter((e) => e.day >= dzis && !e.wykonanie).reduce((s, e) => s + (e.tss_est ?? 0), 0) +
           inne.filter((x) => x.day >= dzis && !x.wykonanie).reduce((s, x) => s + (x.tss ?? 0), 0),
+        strefy: sumaStref(aktT),
+        strefyPlan: [...elementy.map((e) => strefyPlanu(parsujKroki(e.steps), e.sport)), ...inne.map((x) => x.plan.reduce((w, [sek, , z]) => ((w[z - 1] += sek), w), new Array<number>(ILE_STREF).fill(0)))].reduce(
+          (w, s) => w.map((x, i) => x + s[i]),
+          new Array<number>(ILE_STREF).fill(0)
+        ),
       },
     });
   }

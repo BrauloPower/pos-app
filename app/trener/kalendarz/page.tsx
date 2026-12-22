@@ -25,15 +25,33 @@ export default async function Kalendarz({ searchParams }: { searchParams: Promis
   // Tydzień na górze ekranu; domyślnie poprzedni, pod nim bieżący i następny
   const cel = w && /^\d{4}-\d{2}-\d{2}$/.test(w) ? poniedzialek(w) : dodajDni(poniedzialek(dzis), -7);
 
+  const daneZawodnika = (id: string) =>
+    Promise.all([
+      daneKalendarza(supabase, id, dodajDni(cel, -7 * PRZED), PRZED + 1 + PO, dzis),
+      analizaZawodnika(supabase, id, dzis),
+      supabase
+        .from("races")
+        .select("id, name, day, sport, distance, priority, proposed_priority, goal, created_by")
+        .eq("athlete_id", id)
+        .gte("day", dzis)
+        .order("day")
+        .limit(30),
+    ]);
+  // Zawodnik z adresu: dane ruszają od razu, razem z listą (prawa dostępu sprawdza baza)
+  const wstepne = z && /^[0-9a-f-]{36}$/i.test(z) ? daneZawodnika(z) : null;
+  wstepne?.catch(() => {}); // błąd obsłuży await niżej
+
   // Dni z planem wszystkich zawodników – do kropek na liście wyboru
   const { jutro, koniec, zapas } = zakresStanu(dzis);
-  const [{ data: lista }, ...dniPlanu] = await Promise.all([
+  const [{ data: lista }, biblioteka, kategorie, ...dniPlanu] = await Promise.all([
     supabase
       .from("profiles")
       .select("id, first_name, last_name, email, athlete_profiles(intervals_athlete_id)")
       .eq("role", "athlete")
       .eq("is_active", true)
       .order("last_name"),
+    supabase.from("workout_library").select("id, name, sport, category_id, subtype_id, description, steps, duration_secs, tss_est").order("name"),
+    supabase.from("workout_categories").select("id, name, parent_id").order("sort").order("name"),
     supabase.from("plan_items").select("athlete_id, day").gte("day", jutro).lte("day", zapas),
     supabase.from("planned_workouts").select("athlete_id, day").is("external_id", null).gte("day", jutro).lte("day", zapas),
     supabase.from("races").select("athlete_id, day").gte("day", jutro).lte("day", koniec),
@@ -58,21 +76,10 @@ export default async function Kalendarz({ searchParams }: { searchParams: Promis
     );
   }
 
-  const [tygodnie, biblioteka, kategorie, progi, mftp, analiza, zawody] = await Promise.all([
-    daneKalendarza(supabase, wybrany.id, dodajDni(cel, -7 * PRZED), PRZED + 1 + PO, dzis),
-    supabase.from("workout_library").select("id, name, sport, category_id, subtype_id, description, steps, duration_secs, tss_est").order("name"),
-    supabase.from("workout_categories").select("id, name, parent_id").order("sort").order("name"),
-    progiZawodnika(supabase, wybrany.id),
-    mftpZawodnika(supabase, wybrany.id, dzis),
-    analizaZawodnika(supabase, wybrany.id, dzis),
-    supabase
-      .from("races")
-      .select("id, name, day, sport, distance, priority, proposed_priority, goal, created_by")
-      .eq("athlete_id", wybrany.id)
-      .gte("day", dzis)
-      .order("day")
-      .limit(30),
-  ]);
+  // Progi i mFTP pochodzą z intervals.icu, więc kalendarz na nie nie czeka – dochodzą, gdy są gotowe
+  const progi = progiZawodnika(supabase, wybrany.id);
+  const mftp = mftpZawodnika(supabase, wybrany.id, dzis);
+  const [tygodnie, { analiza, porownanie }, zawody] = await (wstepne && wybrany.id === z ? wstepne : daneZawodnika(wybrany.id));
 
   return (
     <>
@@ -88,6 +95,7 @@ export default async function Kalendarz({ searchParams }: { searchParams: Promis
         progi={progi}
         mftp={mftp}
         analiza={analiza}
+        porownanie={porownanie}
       />
       <Zawody
         zawodnikId={wybrany.id}

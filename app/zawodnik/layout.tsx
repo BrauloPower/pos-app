@@ -9,14 +9,20 @@ import { NoweKomunikaty } from "@/components/komunikaty/NoweKomunikaty";
 import { sumaNieprzeczytanych } from "@/lib/czat";
 import { kwotaPL, zaleglosc } from "@/lib/platnosci";
 import { OknoZaleglosci } from "@/components/platnosci/OknoZaleglosci";
+import { PoTreningu } from "@/components/ocena/PoTreningu";
 import Pakiet from "./pakiet/page";
 
 export default async function UkladZawodnika({ children }: { children: React.ReactNode }) {
   const ja = await requireOnboarded("athlete");
   // Notatka tygodniowa jest obowiązkowa – do czasu wypełnienia aplikacja jest zablokowana.
   const supabase = await createClient();
-  if (await wymaganaNotatka(supabase, ja.id, ja.onboarded_at)) redirect("/notatka");
-  const [ustawienia, nieprzeczytane, zal] = await Promise.all([getAppSettings(), sumaNieprzeczytanych(), zaleglosc(supabase, ja.id)]);
+  const [notatka, ustawienia, nieprzeczytane, zal] = await Promise.all([
+    wymaganaNotatka(supabase, ja.id, ja.onboarded_at),
+    getAppSettings(),
+    sumaNieprzeczytanych(),
+    zaleglosc(supabase, ja.id),
+  ]);
+  if (notatka) redirect("/notatka");
 
   const pozycje: PozycjaMenu[] = [
     { href: "/zawodnik", ikona: "start" as const, etykieta: "Start", dokladnie: true },
@@ -43,6 +49,7 @@ export default async function UkladZawodnika({ children }: { children: React.Rea
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-3 pt-[max(12px,env(safe-area-inset-top))] pb-28">
       <NoweKomunikaty athleteId={ja.id} />
       {zal.od && <OknoZaleglosci kwota={kwotaPL(zal.kwota)} od={zal.od.split("-").reverse().join(".")} />}
+      <PoTreningu athleteId={ja.id} />
       <main className="flex flex-col gap-3">{children}</main>
       <DolnaNawigacja pozycje={pozycje} />
     </div>

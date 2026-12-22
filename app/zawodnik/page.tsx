@@ -4,6 +4,8 @@ import { getAppSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { pobierzWskazniki } from "@/lib/wskazniki";
 import { Logo } from "@/components/Logo";
+import { PrzyciskOceny } from "@/components/ocena/OcenaTreningu";
+import { ocenaZ } from "@/lib/ocena";
 import { Pierscien } from "@/components/Pierscien";
 import { dataPL, dniTygodnia, dodajDni, dzisiaj, krotkiDzien, poniedzialek } from "@/lib/daty";
 import { czas, liczbaPL, NAZWA_SPORTU, procent, rodzajSportu, tempoLubPredkosc } from "@/lib/format-sport";
@@ -29,7 +31,7 @@ export default async function StartZawodnika() {
   const [pon, nd] = [tydzien[0], tydzien[6]];
 
   const [{ data: ostatni }, { data: plan }, { data: forma }, { data: ap }, { data: planTyg }, { data: zIntervals }, { data: wykTyg }] = await Promise.all([
-    supabase.from("activities").select("*").eq("athlete_id", ja.id).order("start_local", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("activities").select("*, activity_feedback(feel, fatigue, comment)").eq("athlete_id", ja.id).order("start_local", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("planned_workouts").select("id, day, name, sport, moving_time, training_load").eq("athlete_id", ja.id).in("day", [dzis, jutro]).order("day"),
     supabase.from("wellness").select("day, ctl").eq("athlete_id", ja.id).gte("day", dodajDni(dzis, -42)).order("day"),
     supabase.from("athlete_profiles").select("intervals_athlete_id").eq("athlete_id", ja.id).maybeSingle(),
@@ -93,7 +95,7 @@ export default async function StartZawodnika() {
       {widoczny("week_completion") && (
         <section className="karta flex flex-col gap-4" aria-label="Ten tydzień">
           <div className="flex items-center gap-5">
-            <Pierscien pct={zaplanowane.length ? (zrobione / zaplanowane.length) * 100 : null} rozmiar={104} grubosc={11}>
+            <Pierscien pct={zaplanowane.length ? (zrobione / zaplanowane.length) * 100 : null} rozmiar={88} grubosc={9}>
               <span className="text-[22px] font-bold">{zaplanowane.length ? procent((zrobione / zaplanowane.length) * 100) : "—"}</span>
             </Pierscien>
             <div className="flex min-w-0 flex-col gap-1">
@@ -131,6 +133,7 @@ export default async function StartZawodnika() {
       )}
 
       {ostatni ? (
+        <div className="flex flex-col gap-2">
         <Link href={`/zawodnik/raport?a=${ostatni.id}`} className="relative flex flex-col gap-3.5 overflow-hidden hero p-[22px] text-white no-underline hover:text-white">
           <span className="self-start rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">
             Raport · {dataPL(ostatni.day as string, { weekday: "short", day: "numeric", month: "short" })}
@@ -147,6 +150,13 @@ export default async function StartZawodnika() {
             ))}
           </div>
         </Link>
+        <PrzyciskOceny
+          id={ostatni.id as string}
+          nazwa={(ostatni.name as string | null) ?? NAZWA_SPORTU[rodzajSportu(ostatni.sport as string)]}
+          opis={dataPL(ostatni.day as string, { weekday: "short", day: "numeric", month: "short" })}
+          ocena={ocenaZ(ostatni)}
+        />
+        </div>
       ) : (
         <section className="relative flex flex-col gap-2 overflow-hidden hero p-[22px] text-white">
           <span className="text-[22px] leading-tight font-extrabold tracking-[-0.03em]">Tu zobaczysz raport ostatniego treningu</span>

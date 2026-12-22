@@ -47,7 +47,7 @@ export function WyborZawodnika({ zawodnicy, wybrany, wybierz }: { zawodnicy: Zaw
       <button
         ref={przycisk}
         type="button"
-        className="pole flex w-auto min-w-44 items-center gap-2 py-1.5 text-left font-bold"
+        className="pole flex w-auto min-w-36 md:min-w-44 items-center gap-2 py-1.5 text-left font-bold"
         aria-expanded={otwarte}
         aria-label={`Zawodnik: ${z?.nazwa ?? ""}, ${z?.stan.opis ?? ""}. Zmień`}
         title={z?.stan.opis}

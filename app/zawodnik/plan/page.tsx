@@ -7,6 +7,8 @@ import { opisKroku, parsujKroki, rozwin, SPORTY } from "@/lib/plan/kroki";
 import { progiDla } from "@/lib/plan/progi";
 import { progiZawodnika } from "@/lib/plan/progi-serwer";
 import { Zawody, type WpisZawodow } from "@/components/plan/Zawody";
+import { PrzyciskOceny } from "@/components/ocena/OcenaTreningu";
+import { ocenaZ } from "@/lib/ocena";
 import { Schodki } from "@/components/plan/Schodki";
 
 export const metadata = { title: "Plan" };
@@ -28,10 +30,19 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
       .lte("day", nd)
       .is("external_id", null)
       .order("day"),
-    supabase.from("activities").select("id, day, name, sport, moving_time, training_load, plan_id, app_plan_id, realization_pct").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd).order("start_local"),
+    supabase.from("activities").select("id, day, name, sport, moving_time, training_load, plan_id, app_plan_id, realization_pct, activity_feedback(feel, fatigue, comment)").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd).order("start_local"),
     supabase.from("races").select("id, name, day, sport, distance, priority, proposed_priority, goal").eq("athlete_id", ja.id).gte("day", dzis).order("day").limit(20),
     progiZawodnika(supabase, ja.id),
   ]);
+
+  const ocena = (y: NonNullable<typeof akt>[number]) => (
+    <PrzyciskOceny
+      id={y.id as string}
+      nazwa={(y.name as string | null) ?? NAZWA_SPORTU[rodzajSportu(y.sport as string)]}
+      opis={dataPL(y.day as string, { weekday: "short", day: "numeric", month: "short" })}
+      ocena={ocenaZ(y)}
+    />
+  );
 
   return (
     <>
@@ -71,8 +82,10 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
           const elementyPlanu = p.map((x) => {
             const struktura = parsujKroki(x.steps);
             const kroki = rozwin(struktura);
+            const wyk = a.find((y) => y.app_plan_id === x.id);
             return (
-              <details key={x.id as string} className="group">
+              <div key={x.id as string} className="flex flex-col gap-2">
+              <details className="group">
                 <summary className="flex cursor-pointer list-none flex-wrap items-start justify-between gap-x-3 gap-y-1">
                   <span className="flex min-w-0 flex-[1_1_55%] flex-col">
                     <span className="font-bold">{x.name as string}</span>
@@ -82,10 +95,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
                       <span className="text-glowny group-open:hidden"> · szczegóły</span>
                     </span>
                   </span>
-                  {wykonanie(
-                    a.find((y) => y.app_plan_id === x.id),
-                    dz < dzis
-                  )}
+                  {wykonanie(wyk, dz < dzis)}
                   {struktura.length > 0 && <Schodki kroki={struktura} sport={x.sport as string} className="h-5 w-full group-open:hidden" />}
                 </summary>
                 <div className="mt-2 flex flex-col gap-1.5 rounded-2xl bg-tlo p-3 text-sm">
@@ -100,10 +110,15 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
                   )}
                 </div>
               </details>
+              {wyk && ocena(wyk)}
+              </div>
             );
           });
-          const elementyIntervals = pi.map((x) => (
-            <div key={x.id as string} className="flex items-start justify-between gap-3">
+          const elementyIntervals = pi.map((x) => {
+            const wyk = a.find((y) => y.plan_id === x.id);
+            return (
+            <div key={x.id as string} className="flex flex-col gap-2">
+            <div className="flex items-start justify-between gap-3">
               <span className="flex flex-col">
                 <span className="font-bold">{(x.name as string | null) ?? NAZWA_SPORTU[rodzajSportu(x.sport as string)]}</span>
                 <span className="text-[13px] text-szary">
@@ -111,12 +126,12 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
                   {x.training_load ? ` · TSS ${liczbaPL(x.training_load as number)}` : ""}
                 </span>
               </span>
-              {wykonanie(
-                a.find((y) => y.plan_id === x.id),
-                dz < dzis
-              )}
+              {wykonanie(wyk, dz < dzis)}
             </div>
-          ));
+            {wyk && ocena(wyk)}
+            </div>
+            );
+          });
           const pozaPlanem = a.filter((y) => !powiazane.has(y.id as string));
 
           if (!p.length && !pi.length && !a.length) {
@@ -137,13 +152,16 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
               {elementyPlanu}
               {elementyIntervals}
               {pozaPlanem.map((y) => (
-                <Link key={y.id as string} href={`/zawodnik/raport?a=${y.id}`} className="flex items-center justify-between gap-3 text-atrament no-underline">
+                <div key={y.id as string} className="flex flex-col gap-2">
+                <Link href={`/zawodnik/raport?a=${y.id}`} className="flex items-center justify-between gap-3 text-atrament no-underline">
                   <span className="flex flex-col">
                     <span className="font-bold">{(y.name as string | null) ?? NAZWA_SPORTU[rodzajSportu(y.sport as string)]}</span>
                     <span className="text-[13px] text-szary">poza planem · {czas(y.moving_time as number | null)}</span>
                   </span>
                   <span className="znaczek bg-blekit text-glowny">raport</span>
                 </Link>
+                {ocena(y)}
+                </div>
               ))}
             </li>
           );

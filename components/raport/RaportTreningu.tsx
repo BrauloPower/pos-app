@@ -14,15 +14,16 @@ import {
   ODCZUCIA,
 } from "@/lib/format-sport";
 import { dataPL } from "@/lib/daty";
+import type { Ocena } from "@/lib/ocena";
 import { pasmaPlanu, strefy, type AlertRaportu, type Aktywnosc, type Plan, type Wellness } from "@/lib/raporty";
 
 type Widoczny = (klucz: string) => boolean;
 
 export function Kafel({ etykieta, wartosc, pod, kolor }: { etykieta: string; wartosc: string; pod?: string; kolor?: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-3xl bg-tlo-pole p-4">
+    <div className="flex flex-col gap-0.5 rounded-2xl bg-tlo-pole p-2.5 md:gap-1 md:rounded-3xl md:p-4">
       <span className="etykieta">{etykieta}</span>
-      <span className="font-mono text-2xl font-medium" style={kolor ? { color: kolor } : undefined}>
+      <span className="font-mono text-lg font-medium md:text-2xl" style={kolor ? { color: kolor } : undefined}>
         {wartosc}
       </span>
       {pod ? <span className="text-xs text-szary">{pod}</span> : null}
@@ -62,6 +63,7 @@ export function RaportTreningu({
   przebiegi,
   alerty,
   wellnessDnia,
+  ocena,
   widoczny,
   progInterwalu,
   dla,
@@ -71,6 +73,7 @@ export function RaportTreningu({
   przebiegi: Record<string, (number | null)[]> | null;
   alerty: AlertRaportu[];
   wellnessDnia: Wellness | null;
+  ocena?: Ocena | null; // ocena zawodnika z aplikacji (w raporcie trenera)
   widoczny: Widoczny;
   progInterwalu: number;
   dla: "trener" | "zawodnik";
@@ -327,14 +330,17 @@ export function RaportTreningu({
           )
         : null}
 
-      {(widoczny("rpe") || widoczny("feel") || widoczny("description")) && (akt.rpe || akt.feel || akt.description)
+      {(widoczny("rpe") || widoczny("feel") || widoczny("description")) && (akt.rpe || akt.feel || akt.description || ocena)
         ? sekcja(
             "Odczucia zawodnika",
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap gap-3">
+                {widoczny("feel") && ocena?.feel ? <Kafel etykieta="Samopoczucie na treningu" wartosc={`${ocena.feel}/10`} kolor={ocena.feel <= 4 ? "var(--color-ostrzezenie)" : undefined} /> : null}
+                {widoczny("feel") && ocena?.fatigue ? <Kafel etykieta="Zmęczenie po treningu" wartosc={`${ocena.fatigue}/10`} kolor={ocena.fatigue >= 9 ? "var(--color-ostrzezenie)" : undefined} /> : null}
                 {widoczny("rpe") && akt.rpe ? <Kafel etykieta="RPE" wartosc={`${liczbaPL(akt.rpe)}/10`} /> : null}
                 {widoczny("feel") && akt.feel ? <Kafel etykieta="Samopoczucie" wartosc={ODCZUCIA[akt.feel] ?? `${liczbaPL(akt.feel)}/5`} /> : null}
               </div>
+              {widoczny("description") && ocena?.comment ? <p className="m-0 text-sm font-semibold whitespace-pre-line">„{ocena.comment}”</p> : null}
               {widoczny("description") && akt.description ? <p className="m-0 text-sm whitespace-pre-line">{akt.description}</p> : null}
             </div>
           )
