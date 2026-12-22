@@ -11,6 +11,7 @@ import {
   tempo,
   tempoLubPredkosc,
   FAZA_CYKLU,
+  ODCZUCIA,
 } from "@/lib/format-sport";
 import { dataPL } from "@/lib/daty";
 import { pasmaPlanu, strefy, type AlertRaportu, type Aktywnosc, type Plan, type Wellness } from "@/lib/raporty";
@@ -37,7 +38,7 @@ export function ListaAlertow({ alerty, pusty }: { alerty: AlertRaportu[]; pusty?
         <li key={a.id} className="grid grid-cols-[4px_1fr] gap-3 border-t border-linia py-2.5 first:border-t-0">
           <span className={`rounded-sm ${a.severity === "warn" ? "bg-ostrzezenie-jasny" : "bg-akcent"}`} />
           <span className="flex flex-col gap-0.5">
-            <span className={`font-mono text-[11px] font-semibold tracking-[0.06em] uppercase ${a.severity === "warn" ? "text-ostrzezenie" : "text-glowny"}`}>
+            <span className={`text-[13px] font-semibold ${a.severity === "warn" ? "text-ostrzezenie" : "text-glowny"}`}>
               {a.title}
               {a.resolved_at ? " · zamknięty" : ""}
             </span>
@@ -148,32 +149,32 @@ export function RaportTreningu({
     <>
       {/* Góra raportu: realizacja i alerty */}
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="relative flex flex-col gap-4 overflow-hidden rounded-lg bg-glowny p-6 text-white">
-          <span className="font-mono text-xs tracking-[0.08em] text-blekit-jasny uppercase">
+        <div className="relative flex flex-col gap-4 overflow-hidden hero p-6 text-white">
+          <span className="text-[13px] text-blekit-jasny first-letter:uppercase">
             {dataPL(akt.day, { weekday: "long", day: "numeric", month: "long" })} · {NAZWA_SPORTU[sport]}
           </span>
           <h1 className="m-0 text-[28px] leading-tight font-extrabold tracking-[-0.03em]">{akt.name ?? "Trening"}</h1>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {widoczny("realization") && (
-              <div className="rounded-2xl bg-[#0D4E7A] p-3">
+              <div className="rounded-2xl bg-white/10 p-3">
                 <span className="block text-[11px] text-blekit-jasny">Realizacja treningu</span>
                 <span className="text-2xl font-extrabold">{procent(akt.realization_pct)}</span>
               </div>
             )}
             {widoczny("interval_realization") && (
-              <div className="rounded-2xl bg-[#0D4E7A] p-3">
+              <div className="rounded-2xl bg-white/10 p-3">
                 <span className="block text-[11px] text-blekit-jasny">Interwały w zakresie</span>
                 <span className="text-2xl font-extrabold">{procent(akt.intervals_ok_pct)}</span>
               </div>
             )}
             {widoczny("training_load") && (
-              <div className="rounded-2xl bg-[#0D4E7A] p-3">
+              <div className="rounded-2xl bg-white/10 p-3">
                 <span className="block text-[11px] text-blekit-jasny">TSS</span>
                 <span className="text-2xl font-extrabold">{liczbaPL(akt.training_load)}</span>
               </div>
             )}
           </div>
-          {!plan ? <span className="text-sm text-[#E3F4FC]">Brak planu na ten trening – realizacji nie liczymy.</span> : null}
+          {!plan ? <span className="text-sm text-blekit-jasny">Brak planu na ten trening – realizacji nie liczymy.</span> : null}
         </div>
         <div className="karta flex flex-col gap-2">
           <h2 className="naglowek text-lg">Alerty treningu</h2>
@@ -190,13 +191,13 @@ export function RaportTreningu({
                 etykieta="TSS wyk. / plan"
                 wartosc={`${liczbaPL(akt.training_load)} / ${liczbaPL(plan.training_load)}`}
                 pod={tssOdch !== null ? `${tssOdch > 0 ? "+" : ""}${liczbaPL(tssOdch)}%` : undefined}
-                kolor={tssOdch !== null && Math.abs(tssOdch) > 10 ? "#954006" : undefined}
+                kolor={tssOdch !== null && Math.abs(tssOdch) > 10 ? "var(--color-ostrzezenie)" : undefined}
               />
               <Kafel
                 etykieta="Czas wyk. / plan"
                 wartosc={`${czas(akt.moving_time)} / ${czas(plan.moving_time)}`}
                 pod={czasOdch !== null ? `${czasOdch > 0 ? "+" : ""}${liczbaPL(czasOdch)}%` : undefined}
-                kolor={czasOdch !== null && Math.abs(czasOdch) > 10 ? "#954006" : undefined}
+                kolor={czasOdch !== null && Math.abs(czasOdch) > 10 ? "var(--color-ostrzezenie)" : undefined}
               />
             </div>
           )
@@ -230,12 +231,12 @@ export function RaportTreningu({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] border-collapse text-sm">
                 <thead>
-                  <tr className="text-left font-mono text-[11px] tracking-[0.06em] text-szary">
-                    <th className="border-b border-atrament p-2 font-medium">NR</th>
-                    <th className="border-b border-atrament p-2 font-medium">CZAS</th>
-                    <th className="border-b border-atrament p-2 font-medium">CEL</th>
-                    <th className="border-b border-atrament p-2 text-right font-medium">ŚREDNIO</th>
-                    <th className="border-b border-atrament p-2 font-medium">W ZAKRESIE</th>
+                  <tr className="text-left text-[13px] text-szary">
+                    <th className="border-b border-ramka p-2 font-medium">Nr</th>
+                    <th className="border-b border-ramka p-2 font-medium">Czas</th>
+                    <th className="border-b border-ramka p-2 font-medium">Cel</th>
+                    <th className="border-b border-ramka p-2 text-right font-medium">Średnio</th>
+                    <th className="border-b border-ramka p-2 font-medium">W zakresie</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -249,7 +250,7 @@ export function RaportTreningu({
                       <td className="p-2 text-right font-mono">{i.cel && i.srednia !== null ? jednostkaCelu(i.cel.rodzaj, i.srednia, akt.sport) : "—"}</td>
                       <td className="p-2">
                         <span className="flex items-center gap-2">
-                          <span className="block h-1.5 w-14 rounded-sm bg-[#E3F1F8]">
+                          <span className="block h-1.5 w-14 rounded-sm bg-wybrany">
                             <span
                               className="block h-1.5 rounded-sm"
                               style={{ width: `${Math.min(100, i.w_zakresie_pct ?? 0)}%`, background: kolorRealizacji(i.w_zakresie_pct === null ? null : i.w_zakresie_pct >= progInterwalu ? 100 : 0) }}
@@ -275,12 +276,12 @@ export function RaportTreningu({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] border-collapse text-sm">
                 <thead>
-                  <tr className="text-left font-mono text-[11px] tracking-[0.06em] text-szary">
-                    <th className="border-b border-atrament p-2 font-medium">NR</th>
-                    <th className="border-b border-atrament p-2 font-medium">CZAS</th>
-                    <th className="border-b border-atrament p-2 text-right font-medium">{maMoc ? "MOC" : "TEMPO"}</th>
-                    <th className="border-b border-atrament p-2 text-right font-medium">TĘTNO</th>
-                    <th className="border-b border-atrament p-2 text-right font-medium">DRYF</th>
+                  <tr className="text-left text-[13px] text-szary">
+                    <th className="border-b border-ramka p-2 font-medium">Nr</th>
+                    <th className="border-b border-ramka p-2 font-medium">Czas</th>
+                    <th className="border-b border-ramka p-2 text-right font-medium">{maMoc ? "Moc" : "Tempo"}</th>
+                    <th className="border-b border-ramka p-2 text-right font-medium">Tętno</th>
+                    <th className="border-b border-ramka p-2 text-right font-medium">Dryf</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -332,7 +333,7 @@ export function RaportTreningu({
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap gap-3">
                 {widoczny("rpe") && akt.rpe ? <Kafel etykieta="RPE" wartosc={`${liczbaPL(akt.rpe)}/10`} /> : null}
-                {widoczny("feel") && akt.feel ? <Kafel etykieta="Samopoczucie" wartosc={`${liczbaPL(akt.feel)}/5`} /> : null}
+                {widoczny("feel") && akt.feel ? <Kafel etykieta="Samopoczucie" wartosc={ODCZUCIA[akt.feel] ?? `${liczbaPL(akt.feel)}/5`} /> : null}
               </div>
               {widoczny("description") && akt.description ? <p className="m-0 text-sm whitespace-pre-line">{akt.description}</p> : null}
             </div>

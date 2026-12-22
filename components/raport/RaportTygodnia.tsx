@@ -51,13 +51,13 @@ export function RaportTygodnia({ d, widoczny, hrefTreningu }: { d: Dane; widoczn
   return (
     <>
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4 rounded-lg bg-glowny p-6 text-white">
-          <span className="font-mono text-xs tracking-[0.08em] text-blekit-jasny uppercase">
+        <div className="flex flex-col gap-4 hero p-6 text-white">
+          <span className="text-[13px] text-blekit-jasny first-letter:uppercase">
             {dataPL(d.pon)} – {dataPL(d.biezacy ? d.doDnia : d.nd)} {d.biezacy ? "· tydzień do dziś" : ""}
           </span>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {widoczny("week_completion") && (
-              <div className="rounded-2xl bg-[#0D4E7A] p-3">
+              <div className="rounded-2xl bg-white/10 p-3">
                 <span className="block text-[11px] text-blekit-jasny">Wykonanie do dziś</span>
                 <span className="text-2xl font-extrabold">{planDoDzis.length ? procent((wykonaneDoDzis.length / planDoDzis.length) * 100) : "—"}</span>
                 <span className="block text-[11px] text-blekit-jasny">
@@ -66,7 +66,7 @@ export function RaportTygodnia({ d, widoczny, hrefTreningu }: { d: Dane; widoczn
               </div>
             )}
             {widoczny("week_completion") && (
-              <div className="rounded-2xl bg-[#0D4E7A] p-3">
+              <div className="rounded-2xl bg-white/10 p-3">
                 <span className="block text-[11px] text-blekit-jasny">Cały tydzień</span>
                 <span className="text-2xl font-extrabold">{d.plan.length ? procent((wykonaneCalosc.length / d.plan.length) * 100) : "—"}</span>
                 <span className="block text-[11px] text-blekit-jasny">
@@ -75,13 +75,13 @@ export function RaportTygodnia({ d, widoczny, hrefTreningu }: { d: Dane; widoczn
               </div>
             )}
             {widoczny("interval_realization") && (
-              <div className="rounded-2xl bg-[#0D4E7A] p-3">
+              <div className="rounded-2xl bg-white/10 p-3">
                 <span className="block text-[11px] text-blekit-jasny">Realizacja interwałów</span>
                 <span className="text-2xl font-extrabold">{procent(sred(interwaly))}</span>
               </div>
             )}
             {widoczny("realization") && (
-              <div className="rounded-2xl bg-[#0D4E7A] p-3">
+              <div className="rounded-2xl bg-white/10 p-3">
                 <span className="block text-[11px] text-blekit-jasny">Czas w zakresach</span>
                 <span className="text-2xl font-extrabold">{procent(czasWZakresie)}</span>
                 <span className="block text-[11px] text-blekit-jasny">śr. realizacja {procent(sred(realizacje))}</span>
@@ -122,13 +122,13 @@ export function RaportTygodnia({ d, widoczny, hrefTreningu }: { d: Dane; widoczn
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-sm">
               <thead>
-                <tr className="text-left font-mono text-[11px] tracking-[0.06em] text-szary">
-                  <th className="border-b border-atrament p-2 font-medium">DZIEŃ</th>
-                  <th className="border-b border-atrament p-2 font-medium">PLAN</th>
-                  <th className="border-b border-atrament p-2 font-medium">WYKONANIE</th>
-                  <th className="border-b border-atrament p-2 text-right font-medium">TSS</th>
-                  <th className="border-b border-atrament p-2 text-right font-medium">CZAS</th>
-                  <th className="border-b border-atrament p-2 text-right font-medium">REALIZACJA</th>
+                <tr className="text-left text-[13px] text-szary">
+                  <th className="border-b border-ramka p-2 font-medium">Dzień</th>
+                  <th className="border-b border-ramka p-2 font-medium">Plan</th>
+                  <th className="border-b border-ramka p-2 font-medium">Wykonanie</th>
+                  <th className="border-b border-ramka p-2 text-right font-medium">TSS</th>
+                  <th className="border-b border-ramka p-2 text-right font-medium">Czas</th>
+                  <th className="border-b border-ramka p-2 text-right font-medium">Realizacja</th>
                 </tr>
               </thead>
               <tbody>
@@ -212,13 +212,13 @@ export function RaportTygodnia({ d, widoczny, hrefTreningu }: { d: Dane; widoczn
             <div className="overflow-x-auto">
               <table className="w-full min-w-[420px] border-collapse text-sm">
                 <thead>
-                  <tr className="text-left font-mono text-[11px] tracking-[0.06em] text-szary">
-                    <th className="border-b border-atrament p-2 font-medium">DZIEŃ</th>
-                    {widoczny("hrv") && <th className="border-b border-atrament p-2 text-right font-medium">HRV</th>}
-                    {widoczny("resting_hr") && <th className="border-b border-atrament p-2 text-right font-medium">HR SP.</th>}
-                    {widoczny("sleep") && <th className="border-b border-atrament p-2 text-right font-medium">SEN</th>}
-                    {widoczny("weight") && <th className="border-b border-atrament p-2 text-right font-medium">WAGA</th>}
-                    {widoczny("fatigue") && <th className="border-b border-atrament p-2 font-medium">ZMĘCZENIE</th>}
+                  <tr className="text-left text-[13px] text-szary">
+                    <th className="border-b border-ramka p-2 font-medium">Dzień</th>
+                    {widoczny("hrv") && <th className="border-b border-ramka p-2 text-right font-medium">HRV</th>}
+                    {widoczny("resting_hr") && <th className="border-b border-ramka p-2 text-right font-medium">HR sp.</th>}
+                    {widoczny("sleep") && <th className="border-b border-ramka p-2 text-right font-medium">Sen</th>}
+                    {widoczny("weight") && <th className="border-b border-ramka p-2 text-right font-medium">Waga</th>}
+                    {widoczny("fatigue") && <th className="border-b border-ramka p-2 font-medium">Zmęczenie</th>}
                   </tr>
                 </thead>
                 <tbody>
