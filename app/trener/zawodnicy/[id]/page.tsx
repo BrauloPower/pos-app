@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOnboarded, imieNazwisko, inicjaly } from "@/lib/auth";
@@ -5,10 +6,19 @@ import { createClient } from "@/lib/supabase/server";
 import { DYSCYPLINY, NAZWY_ROL } from "@/lib/moduly";
 import { ZGODY, zgodyDlaRoli } from "@/lib/zgody";
 import type { AktualnaZgoda, Profil, ProfilZawodnika } from "@/lib/types";
+import { Komunikat } from "@/components/Komunikat";
 import { ustawAktywnosc } from "../actions";
+import { wczytajProgi, zapiszProgi } from "./progi-actions";
+import { ProgiIStrefy } from "./ProgiIStrefy";
 
 const NAZWA_DYSCYPLINY = Object.fromEntries(DYSCYPLINY.map((d) => [d.klucz, d.nazwa]));
 const data = (s: string | null) => (s ? new Date(s).toLocaleDateString("pl-PL", { timeZone: "Europe/Warsaw" }) : "—");
+
+async function Progi({ id }: { id: string }) {
+  const w = await wczytajProgi(id);
+  if (!w.sporty?.length) return <Komunikat rodzaj="blad">{w.blad ?? "Zawodnik nie ma ustawień sportów w intervals.icu."}</Komunikat>;
+  return <ProgiIStrefy poczatek={w.sporty} ostrzezenie={w.ostrzezenie} zapisz={zapiszProgi.bind(null, id)} />;
+}
 
 export default async function Osoba({ params }: { params: Promise<{ id: string }> }) {
   await requireOnboarded("head_coach");
@@ -72,6 +82,16 @@ export default async function Osoba({ params }: { params: Promise<{ id: string }
           </div>
         ) : null}
       </section>
+
+      {zawodnik && (
+        <section id="progi" className="karta flex flex-col gap-3">
+          <h2 className="naglowek">Progi i strefy</h2>
+          <p className="m-0 text-sm text-szary">Zapisują się w intervals.icu. Z progów liczą się cele treningów w watach, min/km i uderzeniach serca.</p>
+          <Suspense fallback={<p className="m-0 text-sm text-szary">Wczytuję z intervals.icu…</p>}>
+            <Progi id={id} />
+          </Suspense>
+        </section>
+      )}
 
       <section className="karta flex flex-col gap-3">
         <h2 className="naglowek">Zgody RODO</h2>
