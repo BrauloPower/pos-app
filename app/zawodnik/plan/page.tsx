@@ -3,7 +3,7 @@ import { requireOnboarded } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { dataPL, dniTygodnia, dodajDni, dzisiaj, krotkiDzien, poniedzialek } from "@/lib/daty";
 import { czas, liczbaPL, NAZWA_SPORTU, procent, rodzajSportu } from "@/lib/format-sport";
-import { opisKroku, parsujKroki, rozwin } from "@/lib/plan/kroki";
+import { opisKroku, parsujKroki, rozwin, SPORTY } from "@/lib/plan/kroki";
 import { Zawody, type WpisZawodow } from "@/components/plan/Zawody";
 import { Schodki } from "@/components/plan/Schodki";
 
@@ -76,7 +76,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
                   <span className="flex flex-col">
                     <span className="font-bold">{x.name as string}</span>
                     <span className="text-[13px] text-szary">
-                      {NAZWA_SPORTU[rodzajSportu(x.sport as string)]} · {czas(x.duration_secs as number | null)}
+                      {SPORTY.find((s) => s.kod === x.sport)?.nazwa ?? NAZWA_SPORTU[rodzajSportu(x.sport as string)]} · {czas(x.duration_secs as number | null)}
                       {x.tss_est ? ` · TSS ~${liczbaPL(x.tss_est as number)}` : ""}
                       <span className="text-glowny group-open:hidden"> · szczegóły</span>
                     </span>
@@ -93,7 +93,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
                   {kroki.length > 0 && (
                     <ol className="m-0 flex flex-col gap-0.5 pl-5">
                       {kroki.map((k, i) => (
-                        <li key={i}>{opisKroku(k, prog)}</li>
+                        <li key={i}>{opisKroku(k, prog, x.sport as string)}</li>
                       ))}
                     </ol>
                   )}
