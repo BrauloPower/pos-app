@@ -13,7 +13,7 @@ export default async function Onboarding() {
   const { company } = await getAppSettings();
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-5 px-5 py-8">
+    <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-5 px-5 pt-[max(32px,env(safe-area-inset-top))] pb-8">
       <header className="flex items-center gap-3">
         <Logo url={company.logo_url} nazwa={company.name} rozmiar={48} />
         <div>

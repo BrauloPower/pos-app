@@ -52,7 +52,7 @@ export function FormularzOnboardingu({
               {DYSCYPLINY.map((d) => (
                 <label
                   key={d.klucz}
-                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-tlo px-4 text-sm font-semibold has-[:checked]:bg-atrament has-[:checked]:text-white"
+                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-tlo px-4 text-sm font-semibold has-[:checked]:bg-wybrany has-[:checked]:text-white"
                 >
                   <input type="checkbox" name="sports" value={d.klucz} className="accent-akcent" />
                   {d.nazwa}
