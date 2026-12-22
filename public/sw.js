@@ -1,7 +1,7 @@
 // Service worker – Etap 1: instalowalność PWA i strona offline.
 // Dane zawodników NIE są zapisywane w pamięci podręcznej (dane zdrowotne).
 // Etap 4: powiadomienia push.
-const CACHE = "pos-shell-v2";
+const CACHE = "pos-shell-v3";
 const OFFLINE_URL = "/offline.html";
 const SHELL = [OFFLINE_URL, "/logo.png", "/icons/icon-192.png"];
 
