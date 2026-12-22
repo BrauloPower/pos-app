@@ -61,14 +61,14 @@ export default async function KalendarzMotoryczny({ searchParams }: { searchPara
         ) : (
           <table className="w-full min-w-[760px] border-collapse text-sm">
             <thead>
-              <tr className="text-left font-mono text-[11px] tracking-[0.06em] text-szary">
-                <th className="border-b border-atrament p-2 font-medium">ZAWODNIK</th>
+              <tr className="text-left text-[13px] text-szary">
+                <th className="border-b border-ramka p-2 font-medium">Zawodnik</th>
                 {dni.map((d) => (
-                  <th key={d} className={`border-b border-atrament p-2 text-center font-medium uppercase ${d === dzis ? "text-glowny" : ""}`}>
+                  <th key={d} className={`border-b border-ramka p-2 text-center font-medium first-letter:uppercase ${d === dzis ? "text-glowny" : ""}`}>
                     {krotkiDzien(d)} {dataPL(d, { day: "numeric" })}
                   </th>
                 ))}
-                <th className="border-b border-atrament p-2 text-right font-medium">TYDZIEŃ</th>
+                <th className="border-b border-ramka p-2 text-right font-medium">Tydzień</th>
               </tr>
             </thead>
             <tbody>
@@ -116,7 +116,7 @@ export default async function KalendarzMotoryczny({ searchParams }: { searchPara
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {(zawody ?? []).map((r) => (
               <li key={r.id as string} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-tlo px-3.5 py-2.5">
-                <span className={`znaczek ${PRIORYTET[r.priority as string] ?? "bg-white text-szary"}`}>{r.priority ? `priorytet ${r.priority}` : "bez priorytetu"}</span>
+                <span className={`znaczek ${PRIORYTET[r.priority as string] ?? "bg-tlo text-szary"}`}>{r.priority ? `priorytet ${r.priority}` : "bez priorytetu"}</span>
                 <span className="font-bold">{r.name as string}</span>
                 <span className="text-sm text-szary">
                   {imieNazwisko(zawodnicy.find((z) => z.id === r.athlete_id) ?? { first_name: null, last_name: null, email: "" })} ·{" "}
