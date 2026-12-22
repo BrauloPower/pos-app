@@ -17,10 +17,10 @@ export async function NoweKomunikaty({ athleteId }: { athleteId: string }) {
       {lista.map((x) => {
         const a = x.announcements as unknown as { title: string; body: string; created_at: string };
         return (
-          <section key={x.announcement_id as string} className="rounded-lg bg-atrament p-3 text-white shadow-[0_4px_14px_rgba(10,42,66,0.25)]">
-            <span className="font-mono text-[11px] tracking-[0.08em] text-akcent uppercase">Komunikat od trenera</span>
+          <section key={x.announcement_id as string} className="hero p-4">
+            <span className="text-[13px] font-semibold text-glowny">Komunikat od trenera</span>
             <h2 className="m-0 text-base font-extrabold">{a.title}</h2>
-            <p className="m-0 mt-1 text-sm whitespace-pre-line text-[#DCEAF3]">{a.body}</p>
+            <p className="m-0 mt-1 text-sm whitespace-pre-line text-blekit-jasny">{a.body}</p>
             <PrzyciskPrzeczytane id={x.announcement_id as string} />
           </section>
         );
