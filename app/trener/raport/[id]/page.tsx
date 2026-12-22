@@ -23,12 +23,14 @@ export default async function RaportTrenera({
   const { id } = await params;
   const { tryb = "trening", a, w } = await searchParams;
   const supabase = await createClient();
-  const { data: p } = await supabase.from("profiles").select("id, first_name, last_name, email, role").eq("id", id).maybeSingle();
+  const [{ data: p }, widocznosc, { data: regula }] = await Promise.all([
+    supabase.from("profiles").select("id, first_name, last_name, email, role").eq("id", id).maybeSingle(),
+    pobierzWskazniki(),
+    supabase.from("alert_rules").select("threshold").eq("key", "interval_realization").maybeSingle(),
+  ]);
   if (!p || p.role !== "athlete") notFound();
 
-  const widocznosc = await pobierzWskazniki();
   const widoczny = (k: string) => widocznosc(k, "coach");
-  const { data: regula } = await supabase.from("alert_rules").select("threshold").eq("key", "interval_realization").maybeSingle();
   const progInterwalu = (regula?.threshold as number | null) ?? 90;
 
   const base = `/trener/raport/${id}`;
@@ -126,6 +128,7 @@ async function SekcjaTreningu({
         przebiegi={d.przebiegi ?? null}
         alerty={d.alerty ?? []}
         wellnessDnia={d.wellnessDnia ?? null}
+        ocena={d.ocena ?? null}
         widoczny={widoczny}
         progInterwalu={progInterwalu}
         dla="trener"
