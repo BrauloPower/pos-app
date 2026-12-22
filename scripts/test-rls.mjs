@@ -125,6 +125,21 @@ try {
   const trWell = await trener.from("wellness").select("day").eq("athlete_id", ids.zawodnik1);
   sprawdz((trWell.data ?? []).length === 1, "trener główny widzi wellness");
 
+  // --- Ocena treningu przez zawodnika
+  const [a1, a2] = [`rls-a1-${sufiks}`, `rls-a2-${sufiks}`];
+  const z1Oc = await zawodnik1.from("activity_feedback").upsert({ activity_id: a1, athlete_id: ids.zawodnik1, feel: 8, fatigue: 6, comment: "test" });
+  sprawdz(!z1Oc.error, "zawodnik ocenia swój trening");
+  const z1OcObca = await zawodnik1.from("activity_feedback").upsert({ activity_id: a2, athlete_id: ids.zawodnik1, feel: 8 });
+  sprawdz(!!z1OcObca.error, "zawodnik nie oceni cudzego treningu");
+  const z2Oc = await zawodnik2.from("activity_feedback").upsert({ activity_id: a2, athlete_id: ids.zawodnik2, feel: 8 });
+  sprawdz(!!z2Oc.error, "bez zgody na dane o zdrowiu oceny nie da się zapisać");
+  const z2OcCzyta = await zawodnik2.from("activity_feedback").select("activity_id");
+  sprawdz((z2OcCzyta.data ?? []).length === 0, "zawodnik nie widzi cudzych ocen");
+  const scOc = await motoryczny.from("activity_feedback").select("activity_id");
+  sprawdz((scOc.data ?? []).length === 0, "trener motoryczny nie widzi ocen treningów");
+  const trOc = await trener.from("activities").select("id, activity_feedback(feel, comment)").eq("id", a1).single();
+  sprawdz([trOc.data?.activity_feedback].flat()[0]?.feel === 8, "trener główny widzi ocenę przy treningu");
+
   // --- Etap 3: plan, biblioteka, notatki, zawody
   const trPlan = await trener.from("plan_items").insert({ athlete_id: ids.zawodnik1, day: dzien, name: "Test", sport: "Ride", tss_est: 50, duration_secs: 3600 }).select("id");
   sprawdz(!trPlan.error, "trener główny dodaje trening do planu");
