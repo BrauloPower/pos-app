@@ -9,13 +9,13 @@ export default async function UkladMotorycznego({ children }: { children: React.
   const czat = (n: string) => (nieprzeczytane ? `${n} (${nieprzeczytane})` : n);
 
   const pozycje: PozycjaMenu[] = [
-    { href: "/motoryczny", etykieta: "Moi zawodnicy", dokladnie: true },
-    { href: "/motoryczny/kalendarz", etykieta: "Kalendarz" },
-    ...(modulWidoczny(ustawienia, "czat", "trener") ? [{ href: "/motoryczny/czat", etykieta: czat("Czat") }] : []),
+    { href: "/motoryczny", ikona: "zawodnicy" as const, etykieta: "Moi zawodnicy", dokladnie: true },
+    { href: "/motoryczny/kalendarz", ikona: "kalendarz" as const, etykieta: "Kalendarz" },
+    ...(modulWidoczny(ustawienia, "czat", "trener") ? [{ href: "/motoryczny/czat", ikona: "czat" as const, etykieta: czat("Czat") }] : []),
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-[1800px] flex-col gap-3 px-2 pt-3 pb-8 sm:px-4">
+    <div className="mx-auto flex w-full max-w-[1800px] flex-col gap-3 px-2 pt-[max(12px,env(safe-area-inset-top))] pb-8 sm:px-4">
       <GornaNawigacja
         pozycje={pozycje}
         logoUrl={ustawienia.company.logo_url}
