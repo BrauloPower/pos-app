@@ -23,15 +23,14 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  // Nie wstawiać kodu między createServerClient a getUser – odświeża sesję.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Nie wstawiać kodu między createServerClient a getClaims – odświeża sesję.
+  // getClaims sprawdza podpis tokenu na miejscu, bez pytania serwera logowania przy każdym kliknięciu.
+  const { data: sesja } = await supabase.auth.getClaims();
 
   const sciezka = request.nextUrl.pathname;
   const publiczna = PUBLICZNE.some((p) => sciezka === p || sciezka.startsWith(p + "/"));
 
-  if (!user && !publiczna) {
+  if (!sesja?.claims && !publiczna) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
