@@ -7,7 +7,7 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dodajDni, poniedzialek } from "@/lib/daty";
-import { parsujKroki, podsumuj, skrot, SPORTY, tekstIntervals } from "@/lib/plan/kroki";
+import { parsujKroki, podsumuj, poprawneReczne, reczneZBazy, skrot, SPORTY, tekstIntervals, type Reczne } from "@/lib/plan/kroki";
 import { BladIntervals, intervalsSkonfigurowane, klientIntervals, usunWydarzenie, wyslijPlan } from "@/lib/intervals/client";
 import type { WydarzenieDoWysylki } from "@/lib/intervals/client";
 import { daneKalendarza, type TydzienKalendarza } from "@/lib/plan/kalendarz";
@@ -26,20 +26,22 @@ export interface DaneTreningu {
   name: string;
   description?: string | null;
   steps: unknown;
+  reczne?: Reczne | null;
   library_id?: string | null;
 }
 
-function oczysc(d: { sport: string; name: string; description?: string | null; steps: unknown }) {
+function oczysc(d: { sport: string; name: string; description?: string | null; steps: unknown; reczne?: Reczne | null }) {
   const steps = parsujKroki(d.steps);
+  const r = poprawneReczne(d.reczne);
   const s = podsumuj(steps);
   return {
     sport: KODY_SPORTU.has(d.sport) ? d.sport : "Other",
     name: String(d.name ?? "").trim().slice(0, 120),
     description: (d.description ?? "").trim().slice(0, 4000) || null,
     steps,
-    duration_secs: s.sekundy || null,
+    duration_secs: r.sekundy ?? (s.sekundy || null),
     distance_m: s.metry || null,
-    tss_est: s.tss || null,
+    tss_est: r.tss ?? (s.tss || null),
   };
 }
 
@@ -82,7 +84,7 @@ export async function pobierzKalendarz(athleteId: string, odDnia: string, tygodn
 export async function dodajZBiblioteki(libraryId: string, athleteId: string, day: string): Promise<Wynik> {
   await requireRole("head_coach");
   const supabase = await createClient();
-  const { data: b } = await supabase.from("workout_library").select("id, name, sport, description, steps").eq("id", libraryId).maybeSingle();
+  const { data: b } = await supabase.from("workout_library").select("id, name, sport, description, steps, duration_secs, tss_est").eq("id", libraryId).maybeSingle();
   if (!b) return { blad: "Nie znaleziono treningu w bibliotece." };
   return zapiszTrening({
     athlete_id: athleteId,
@@ -91,6 +93,7 @@ export async function dodajZBiblioteki(libraryId: string, athleteId: string, day
     name: b.name as string,
     description: b.description as string | null,
     steps: b.steps,
+    reczne: reczneZBazy(b.steps, b.duration_secs as number | null, b.tss_est as number | null),
     library_id: b.id as string,
   });
 }
@@ -235,17 +238,18 @@ export async function wyslijTydzien(athleteId: string, dzien: string): Promise<W
   const supabase = await createClient();
   const { data } = await supabase
     .from("plan_items")
-    .select("id, day, sport, name, description, steps, sent_hash")
+    .select("id, day, sport, name, description, steps, duration_secs, tss_est, sent_hash")
     .eq("athlete_id", athleteId)
     .gte("day", pon)
     .lte("day", dodajDni(pon, 6));
   const doWysylki = (data ?? [])
-    .map((p) => ({ p, hash: skrot(p as { day: string; sport: string; name: string; description: string | null; steps: unknown }) }))
+    .map((p) => ({ p, hash: skrot(p as Parameters<typeof skrot>[0]) }))
     .filter(({ p, hash }) => p.sent_hash !== hash);
   if (!doWysylki.length) return { ok: "Wszystko jest już wysłane." };
 
   const wydarzenia: WydarzenieDoWysylki[] = doWysylki.map(({ p }) => {
-    const tekst = tekstIntervals(parsujKroki(p.steps));
+    const tekst = tekstIntervals(parsujKroki(p.steps), p.sport as string);
+    const r = reczneZBazy(p.steps, p.duration_secs as number | null, p.tss_est as number | null);
     return {
       external_id: `pos-${p.id}`,
       category: "WORKOUT",
@@ -253,6 +257,8 @@ export async function wyslijTydzien(athleteId: string, dzien: string): Promise<W
       type: p.sport as string,
       name: p.name as string,
       description: [((p.description as string | null) ?? "").trim(), tekst].filter(Boolean).join("\n\n"),
+      ...(r?.sekundy != null ? { moving_time: r.sekundy } : {}),
+      ...(r?.tss != null ? { icu_training_load: r.tss } : {}),
     };
   });
 
@@ -292,6 +298,7 @@ export interface DaneBiblioteki {
   subtype_id?: string | null;
   description?: string | null;
   steps: unknown;
+  reczne?: Reczne | null;
 }
 
 export async function zapiszWBibliotece(d: DaneBiblioteki): Promise<Wynik> {
@@ -310,6 +317,22 @@ export async function zapiszWBibliotece(d: DaneBiblioteki): Promise<Wynik> {
   if (error || !data) return { blad: "Nie udało się zapisać w bibliotece." };
   revalidatePath("/trener/biblioteka");
   return { ok: "Dodano do biblioteki.", id: data.id as string };
+}
+
+/** Szablony z plików (FIT, ZWO, MRC, ERG) – kroki przychodzą już przeliczone na % progu. */
+export async function importujSzablony(lista: DaneBiblioteki[]): Promise<Wynik> {
+  const ja = await requireRole("head_coach");
+  if (!Array.isArray(lista) || !lista.length) return { blad: "Zaznacz co najmniej jeden szablon." };
+  if (lista.length > 100) return { blad: "Wgraj najwyżej 100 szablonów naraz." };
+  const wiersze = lista
+    .map((d) => ({ ...oczysc(d), category_id: d.category_id || null, subtype_id: d.subtype_id || null, created_by: ja.id }))
+    .filter((w) => w.name && w.steps.length);
+  if (!wiersze.length) return { blad: "W plikach nie ma kroków treningu." };
+  const { error } = await (await createClient()).from("workout_library").insert(wiersze);
+  if (error) return { blad: "Nie udało się zapisać szablonów w bibliotece." };
+  revalidatePath("/trener/biblioteka");
+  revalidatePath("/trener/kalendarz");
+  return { ok: `Szablony dodane do biblioteki: ${wiersze.length}.` };
 }
 
 export async function usunZBiblioteki(id: string): Promise<Wynik> {

@@ -10,11 +10,18 @@ export interface Cel {
   do: number;
 }
 
+/** Zakres kadencji: rower w obr./min, bieg w krokach/min. */
+export interface Kadencja {
+  od: number;
+  do: number;
+}
+
 export interface Krok {
   typ: "krok";
   czas?: number | null; // sekundy
   dystans?: number | null; // metry
   cel?: Cel | null;
+  kadencja?: Kadencja | null;
   rampa?: boolean; // płynna zmiana od → do (np. rozgrzewka); w ERG trenażer narasta stopniowo
   opis?: string;
 }
@@ -33,8 +40,43 @@ export const SPORTY = [
   { kod: "Run", nazwa: "Bieg" },
   { kod: "Swim", nazwa: "Pływanie" },
   { kod: "WeightTraining", nazwa: "Siłownia" },
+  { kod: "Yoga", nazwa: "Joga / mobilność" },
+  { kod: "NordicSki", nazwa: "Narty biegowe" },
+  { kod: "Hike", nazwa: "Wędrówka" },
   { kod: "Other", nazwa: "Inne / regeneracja" },
 ] as const;
+
+/** Sporty planowane krokami; w pozostałych trener wpisuje czas i TSS ręcznie. */
+export const SPORTY_Z_KROKAMI = new Set<string>(["Ride", "VirtualRide", "Run", "Swim"]);
+
+export const jednostkaKadencji = (sport?: string | null) => (sport === "Run" ? "kroków/min" : "obr./min");
+
+function poprawnaKadencja(od: unknown, doo: unknown): Kadencja | null {
+  const [a, b] = [Math.round(Number(od)), Math.round(Number(doo))];
+  if (!(a >= 20 && b >= 20 && a <= 250 && b <= 250)) return null;
+  return { od: Math.min(a, b), do: Math.max(a, b) };
+}
+
+/** „85–95” albo „90”; puste lub niepoprawne = brak celu. */
+export function tekstNaKadencje(t: string): Kadencja | null {
+  const m = t.trim().match(/^(\d{2,3})(?:\s*[-–]\s*(\d{2,3}))?$/);
+  return m ? poprawnaKadencja(m[1], m[2] ?? m[1]) : null;
+}
+
+export function kadencjaTekst(k: Kadencja | null | undefined, lacznik = "–"): string {
+  return !k ? "" : k.od === k.do ? `${k.od}` : `${k.od}${lacznik}${k.do}`;
+}
+
+/** Kadencja najmocniejszego kroku, który ją ma – do karty w kalendarzu. */
+export function kadencjaTreningu(kroki: Element[]): Kadencja | null {
+  let wynik: Kadencja | null = null;
+  let moc = -1;
+  for (const k of kroki.flatMap((e) => (e.typ === "blok" ? e.kroki : [e]))) {
+    const m = k.cel ? k.cel.od + k.cel.do : 0;
+    if (k.kadencja && m > moc) [wynik, moc] = [k.kadencja, m];
+  }
+  return wynik;
+}
 
 export const NAZWA_CELU: Record<RodzajCelu, string> = {
   power: "% FTP",
@@ -60,7 +102,9 @@ export function parsujKroki(v: unknown): Element[] {
     const czas = n(o.czas);
     const dystans = n(o.dystans);
     if (!czas && !dystans) return null;
-    return { typ: "krok", czas, dystans, cel, ...(rampa ? { rampa } : {}), opis: typeof o.opis === "string" ? o.opis.slice(0, 80) : "" };
+    const kad = o.kadencja as Record<string, unknown> | null | undefined;
+    const kadencja = kad ? poprawnaKadencja(kad.od, kad.do) : null;
+    return { typ: "krok", czas, dystans, cel, ...(kadencja ? { kadencja } : {}), ...(rampa ? { rampa } : {}), opis: typeof o.opis === "string" ? o.opis.slice(0, 80) : "" };
   };
   const wynik: Element[] = [];
   for (const e of v) {
@@ -99,6 +143,28 @@ export function podsumuj(kroki: Element[]): { sekundy: number; metry: number; ts
   return { sekundy, metry, tss: Math.round(tss) };
 }
 
+/** Czas i TSS wpisane przez trenera; null = policz z kroków. */
+export interface Reczne {
+  sekundy: number | null;
+  tss: number | null;
+}
+
+export function poprawneReczne(r: unknown): Reczne {
+  const o = (r && typeof r === "object" ? r : {}) as Record<string, unknown>;
+  const n = (x: unknown, min: number, max: number) => (typeof x === "number" && Number.isFinite(x) && x >= min && x <= max ? Math.round(x) : null);
+  return { sekundy: n(o.sekundy, 1, 24 * 3600), tss: n(o.tss, 0, 2000) };
+}
+
+/** Wartości zapisane w bazie, jeśli różnią się od wyliczonych z kroków (czyli wpisane ręcznie). */
+export function reczneZBazy(steps: unknown, sekundy: number | null | undefined, tss: number | null | undefined): Reczne | null {
+  const s = podsumuj(parsujKroki(steps));
+  const r = {
+    sekundy: sekundy != null && sekundy !== s.sekundy ? sekundy : null,
+    tss: tss != null && Number(tss) !== (s.tss || null) ? Number(tss) : null,
+  };
+  return r.sekundy === null && r.tss === null ? null : r;
+}
+
 function czasTekst(s: number): string {
   if (s % 3600 === 0) return `${s / 3600}h`;
   if (s >= 60 && s % 60 === 0) return `${s / 60}m`;
@@ -115,23 +181,26 @@ function celTekst(c: Cel): string {
   return c.rodzaj === "power" ? zakres : c.rodzaj === "hr" ? `${zakres} LTHR` : `${zakres} Pace`;
 }
 
-function krokTekst(k: Krok): string {
-  const opis = (k.opis ?? "").replace(/[\r\n-]+/g, " ").trim();
+function krokTekst(k: Krok, sport?: string): string {
+  // Bieg: intervals.icu zna tylko cel w rpm, więc kroki/min idą jako wskazówka na zegarku.
+  const wskazowka = k.kadencja && sport === "Run" ? `kadencja ${kadencjaTekst(k.kadencja, " do ")}` : "";
+  const opis = [(k.opis ?? "").replace(/[\r\n-]+/g, " ").trim(), wskazowka].filter(Boolean).join(" ");
+  const kad = k.kadencja && sport !== "Run" ? ` ${kadencjaTekst(k.kadencja, "-")}rpm` : "";
   const ile = k.czas ? czasTekst(k.czas) : k.dystans ? dystansTekst(k.dystans) : "";
-  return `- ${opis ? opis + " " : ""}${ile}${k.cel ? (k.rampa ? " ramp " : " ") + celTekst(k.cel) : ""}`.trimEnd();
+  return `- ${opis ? opis + " " : ""}${ile}${k.cel ? (k.rampa ? " ramp " : " ") + celTekst(k.cel) : ""}${kad}`.trimEnd();
 }
 
 /** Opis treningu w składni intervals.icu (z niego intervals.icu buduje trening na zegarek). */
-export function tekstIntervals(kroki: Element[]): string {
+export function tekstIntervals(kroki: Element[], sport?: string): string {
   const linie: string[] = [];
   for (const e of kroki) {
     if (e.typ === "blok") {
       if (linie.length && linie.at(-1) !== "") linie.push("");
       linie.push(`${e.powtorzenia}x`);
-      for (const k of e.kroki) linie.push(krokTekst(k));
+      for (const k of e.kroki) linie.push(krokTekst(k, sport));
       linie.push("");
     } else {
-      linie.push(krokTekst(e));
+      linie.push(krokTekst(e, sport));
     }
   }
   return linie.join("\n").trim();
@@ -164,7 +233,7 @@ function zakresW(c: Cel, prog: number, jedn: string, rampa?: boolean): string {
 }
 
 /** Czytelny opis kroku po polsku, z wartościami bezwzględnymi, jeśli znamy progi zawodnika. */
-export function opisKroku(k: Krok, progi?: { ftp?: number | null; lthr?: number | null }): string {
+export function opisKroku(k: Krok, progi?: { ftp?: number | null; lthr?: number | null }, sport?: string | null): string {
   const ile = k.czas
     ? k.czas >= 60
       ? `${Math.floor(k.czas / 60)}′${k.czas % 60 ? `${k.czas % 60}″` : ""}`
@@ -185,12 +254,23 @@ export function opisKroku(k: Krok, progi?: { ftp?: number | null; lthr?: number 
       cel = `${zakres} tempa progowego`;
     }
   }
-  return [k.opis, ile, cel].filter(Boolean).join(" · ");
+  const kad = k.kadencja ? `${kadencjaTekst(k.kadencja)} ${jednostkaKadencji(sport)}` : "";
+  return [k.opis, ile, cel, kad].filter(Boolean).join(" · ");
 }
 
 /** Skrót treści treningu – do wykrywania zmian po wysyłce. */
-export function skrot(t: { day: string; sport: string; name: string; description: string | null; steps: unknown }): string {
-  const s = JSON.stringify([t.day, t.sport, t.name, t.description ?? "", t.steps]);
+export function skrot(t: {
+  day: string;
+  sport: string;
+  name: string;
+  description: string | null;
+  steps: unknown;
+  duration_secs: number | null;
+  tss_est: number | null;
+}): string {
+  // Ręczny czas / TSS dokładamy tylko, gdy jest – skróty wcześniej wysłanych treningów się nie zmieniają.
+  const r = reczneZBazy(t.steps, t.duration_secs, t.tss_est);
+  const s = JSON.stringify([t.day, t.sport, t.name, t.description ?? "", t.steps, ...(r ? [r.sekundy, r.tss] : [])]);
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);

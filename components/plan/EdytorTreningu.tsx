@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { EdytorSchodkow } from "./EdytorSchodkow";
+import { czasNaTekst, EdytorSchodkow, tekstNaCzas } from "./EdytorSchodkow";
 import { Komunikat } from "@/components/Komunikat";
-import { parsujKroki, podsumuj, rozwin, SPORTY, tekstIntervals, type Element } from "@/lib/plan/kroki";
+import { parsujKroki, podsumuj, reczneZBazy, rozwin, SPORTY, SPORTY_Z_KROKAMI, tekstIntervals, type Element, type Reczne } from "@/lib/plan/kroki";
 import { czas, liczbaPL } from "@/lib/format-sport";
 
 export interface TreningWEdytorze {
@@ -12,6 +12,8 @@ export interface TreningWEdytorze {
   sport: string;
   description: string | null;
   steps: unknown;
+  duration_secs?: number | null;
+  tss_est?: number | null;
   day?: string;
   category_id?: string | null;
   subtype_id?: string | null;
@@ -19,6 +21,7 @@ export interface TreningWEdytorze {
 }
 
 export type Kategoria = { id: string; name: string; parent_id: string | null };
+export type TreningDoZapisu = TreningWEdytorze & { steps: Element[]; reczne: Reczne | null };
 type Wynik = { ok?: string; blad?: string; id?: string };
 
 export function EdytorTreningu({
@@ -36,26 +39,34 @@ export function EdytorTreningu({
   dni?: { dzien: string; etykieta: string }[];
   kategorie?: Kategoria[];
   progi?: { ftp?: number | null; lthr?: number | null };
-  zapisz: (t: TreningWEdytorze & { steps: Element[] }) => Promise<Wynik>;
-  zapiszWBibliotece?: (t: TreningWEdytorze & { steps: Element[] }) => Promise<Wynik>;
+  zapisz: (t: TreningDoZapisu) => Promise<Wynik>;
+  zapiszWBibliotece?: (t: TreningDoZapisu) => Promise<Wynik>;
   zamknij: () => void;
 }) {
   const [t, setT] = useState<TreningWEdytorze>(poczatek);
   const [kroki, setKroki] = useState<Element[]>(() => parsujKroki(poczatek.steps));
+  const [reczne, setReczne] = useState<Reczne | null>(() => reczneZBazy(poczatek.steps, poczatek.duration_secs, poczatek.tss_est));
+  const [pokazKroki, setPokazKroki] = useState(false);
   const [tekst, setTekst] = useState(false);
   const [stan, setStan] = useState<Wynik>({});
   const [trwa, start] = useTransition();
   const sum = podsumuj(kroki);
-  const IF = sum.sekundy ? Math.sqrt(sum.tss / ((sum.sekundy / 3600) * 100)) : 0;
+  // Bez kroków czas i TSS zawsze wpisuje trener; z krokami może nadpisać wyliczenie.
+  const bezKrokow = kroki.length === 0;
+  const recznie = bezKrokow || reczne !== null;
+  const edytorKrokow = SPORTY_Z_KROKAMI.has(t.sport) || !bezKrokow || pokazKroki;
+  const sekundy = (recznie ? reczne?.sekundy : null) ?? sum.sekundy;
+  const tss = (recznie ? reczne?.tss : null) ?? sum.tss;
+  const IF = sekundy ? Math.sqrt(tss / ((sekundy / 3600) * 100)) : 0;
   const glowne = (kategorie ?? []).filter((k) => !k.parent_id);
   const podtypy = (kategorie ?? []).filter((k) => k.parent_id && k.parent_id === t.category_id);
   const rower = t.sport === "Ride" || t.sport === "VirtualRide";
   const bezMocy = rower && rozwin(kroki).some((k) => k.cel && k.cel.rodzaj !== "power");
   const zakresy = rower && rozwin(kroki).some((k) => k.cel && !k.rampa && k.cel.od !== k.cel.do);
 
-  const wykonaj = (f: (x: TreningWEdytorze & { steps: Element[] }) => Promise<Wynik>, zamykaj: boolean) =>
+  const wykonaj = (f: (x: TreningDoZapisu) => Promise<Wynik>, zamykaj: boolean) =>
     start(async () => {
-      const w = await f({ ...t, steps: kroki });
+      const w = await f({ ...t, steps: kroki, reczne });
       setStan(w);
       if (w.ok && zamykaj) zamknij();
     });
@@ -122,9 +133,16 @@ export function EdytorTreningu({
         )}
       </div>
 
+      <CzasITss
+        recznie={recznie}
+        bezKrokow={bezKrokow}
+        wartosci={{ sekundy: recznie ? (reczne?.sekundy ?? (sum.sekundy || null)) : sum.sekundy || null, tss: recznie ? (reczne?.tss ?? (sum.tss || null)) : sum.tss || null }}
+        zmien={setReczne}
+      />
+
       <div className="flex flex-wrap gap-x-4 gap-y-0.5 rounded-md bg-tlo px-2.5 py-1.5 font-mono text-[12px]">
         <span>
-          czas <b>{sum.sekundy ? czas(sum.sekundy) : "—"}</b>
+          czas <b>{sekundy ? czas(sekundy) : "—"}</b>
         </span>
         {sum.metry > 0 && (
           <span>
@@ -132,7 +150,7 @@ export function EdytorTreningu({
           </span>
         )}
         <span>
-          TSS <b>{sum.tss || "—"}</b>
+          TSS <b>{tss || "—"}</b>
         </span>
         <span>
           IF <b>{IF ? liczbaPL(IF, 2) : "—"}</b>
@@ -141,9 +159,15 @@ export function EdytorTreningu({
           {tekst ? "ukryj tekst intervals.icu" : "tekst intervals.icu"}
         </button>
       </div>
-      {tekst && <pre className="m-0 overflow-auto rounded-md bg-atrament p-2.5 font-mono text-[11px] text-white">{tekstIntervals(kroki) || "—"}</pre>}
+      {tekst && <pre className="m-0 overflow-auto rounded-md bg-atrament p-2.5 font-mono text-[11px] text-white">{tekstIntervals(kroki, t.sport) || "—"}</pre>}
 
-      <EdytorSchodkow kroki={kroki} zmien={setKroki} sport={t.sport} progi={progi} />
+      {edytorKrokow ? (
+        <EdytorSchodkow kroki={kroki} zmien={setKroki} sport={t.sport} progi={progi} />
+      ) : (
+        <button type="button" className="self-start text-[12px] font-bold text-glowny" onClick={() => setPokazKroki(true)}>
+          + dodaj kroki treningu
+        </button>
+      )}
 
       {rower && (bezMocy || zakresy) && (
         <p className="m-0 rounded-md bg-ostrzezenie-tlo px-2.5 py-1.5 text-[12px] text-ostrzezenie">
@@ -160,7 +184,7 @@ export function EdytorTreningu({
           value={t.description ?? ""}
           maxLength={4000}
           onChange={(e) => setT({ ...t, description: e.target.value })}
-          placeholder="Cel treningu, wskazówki, kadencja…"
+          placeholder={edytorKrokow ? "Cel treningu, wskazówki…" : "Ćwiczenia, serie, powtórzenia, wskazówki…"}
         />
       </label>
 
@@ -177,5 +201,68 @@ export function EdytorTreningu({
         {stan.blad && <Komunikat rodzaj="blad">{stan.blad}</Komunikat>}
       </div>
     </div>
+  );
+}
+
+/** Czas i TSS: wyliczone z kroków albo wpisane przez trenera (siłownia i inne formy – zawsze ręcznie). */
+function CzasITss({
+  recznie,
+  bezKrokow,
+  wartosci,
+  zmien,
+}: {
+  recznie: boolean;
+  bezKrokow: boolean;
+  wartosci: Reczne;
+  zmien: (r: Reczne | null) => void;
+}) {
+  return (
+    <fieldset className="m-0 flex flex-wrap items-end gap-2 rounded-md border border-ramka px-2.5 py-2">
+      <legend className="px-1 text-[12px] font-bold">Planowany czas i TSS</legend>
+      {!bezKrokow && (
+        <div className="flex gap-0.5 rounded-md bg-tlo p-0.5 text-[12px] font-bold" role="group" aria-label="Skąd czas i TSS">
+          <button type="button" aria-pressed={!recznie} className={`rounded px-2 py-1 ${recznie ? "" : "bg-atrament text-white"}`} onClick={() => zmien(null)}>
+            Z kroków
+          </button>
+          <button type="button" aria-pressed={recznie} className={`rounded px-2 py-1 ${recznie ? "bg-atrament text-white" : ""}`} onClick={() => !recznie && zmien(wartosci)}>
+            Ręcznie
+          </button>
+        </div>
+      )}
+      <label className="flex flex-col gap-0.5">
+        <span className="etykieta">Czas (min lub g:mm:ss)</span>
+        <input
+          key={`c${recznie}${wartosci.sekundy}`}
+          className="pole w-32 py-1.5"
+          defaultValue={czasNaTekst(wartosci.sekundy)}
+          disabled={!recznie}
+          placeholder="np. 60"
+          onBlur={(e) => {
+            const t = e.target.value.trim();
+            const s = tekstNaCzas(t);
+            if (t && (!s || s > 24 * 3600)) e.target.value = czasNaTekst(wartosci.sekundy);
+            else if (s !== wartosci.sekundy) zmien({ ...wartosci, sekundy: t ? s : null });
+          }}
+          onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+        />
+      </label>
+      <label className="flex flex-col gap-0.5">
+        <span className="etykieta">TSS</span>
+        <input
+          className="pole w-20 py-1.5"
+          inputMode="numeric"
+          value={wartosci.tss ?? ""}
+          disabled={!recznie}
+          placeholder="np. 40"
+          onChange={(e) => {
+            const t = e.target.value.replace(/\D/g, "").slice(0, 4);
+            zmien({ ...wartosci, tss: t ? Math.min(2000, Number(t)) : null });
+          }}
+        />
+      </label>
+      <span className="basis-full text-[11px] text-szary">
+        {bezKrokow ? "Wpisz czas i TSS – liczą się do sumy tygodnia i prognozy CTL." : recznie ? "Wpisane wartości zastępują wyliczenie z kroków." : "Wyliczone z kroków. Wybierz „Ręcznie”, aby wpisać własne."}
+      </span>
+    </fieldset>
   );
 }

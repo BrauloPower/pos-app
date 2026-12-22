@@ -160,6 +160,9 @@ export type WydarzenieDoWysylki = {
   type: string;
   name: string;
   description: string;
+  /** Tylko gdy trener wpisał czas / TSS ręcznie (np. siłownia). */
+  moving_time?: number;
+  icu_training_load?: number;
 };
 
 export function wyslijPlan(klient: IntervalsClient, athleteId: string, wydarzenia: WydarzenieDoWysylki[]) {

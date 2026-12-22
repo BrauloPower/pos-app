@@ -97,7 +97,7 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
     const elementy: ElementPlanu[] = (plan.data ?? [])
       .filter((p) => wTyg(p.day as string))
       .map((p) => {
-        const hash = skrot(p as { day: string; sport: string; name: string; description: string | null; steps: unknown });
+        const hash = skrot(p as Parameters<typeof skrot>[0]);
         const wyk = aktywnosci.find((a) => a.app_plan_id === p.id);
         return {
           id: p.id as string,
