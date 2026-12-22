@@ -1,4 +1,5 @@
 import { KOLORY_STREF, odcinki, strefa, type Element, type Odcinek } from "@/lib/plan/kroki";
+import type { Slupek } from "@/lib/plan/strefy-czas";
 
 // Wykres „schodków” treningu: szerokość = czas, wysokość = % progu, kolor = strefa.
 
@@ -67,6 +68,25 @@ export function Schodki({ kroki, sport, className = "h-5 w-full" }: { kroki: Ele
       {o.map((x, i) => (
         <KsztaltOdcinka key={i} o={x} x={(x.start / suma) * W} w={(x.dlugosc / suma) * W} h={H} skala={skala} />
       ))}
+    </svg>
+  );
+}
+
+/** Ten sam miniwykres z gotowych słupków: zrobiony trening albo plan z intervals.icu. */
+export function Slupki({ slupki, className = "h-5 w-full" }: { slupki: Slupek[]; className?: string }) {
+  if (!slupki.length) return null;
+  const suma = slupki.reduce((s, x) => s + x[0], 0);
+  const skala = Math.max(120, ...slupki.map((x) => x[1] + 10));
+  let start = 0;
+  return (
+    <svg viewBox="0 0 1000 100" preserveAspectRatio="none" className={className} aria-hidden="true">
+      {slupki.map(([sek, pct, z], i) => {
+        const x = (start / suma) * 1000;
+        const w = (sek / suma) * 1000;
+        start += sek;
+        const h = Math.max(8, (pct / skala) * 100);
+        return <rect key={i} x={x} y={100 - h} width={Math.max(1, w - (w > 8 ? 2 : 0))} height={h} fill={KOLORY_STREF[z - 1]} />;
+      })}
     </svg>
   );
 }
