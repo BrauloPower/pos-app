@@ -742,6 +742,17 @@ vch = rez_page("voucher", "Voucher na prezent", f"Podaruj konkretną usługę al
 page("/voucher", "Voucher na bikefitting i badania | Power of Science",
      "Voucher prezentowy dla kolarza, biegacza i triathlonisty: bikefitting, badanie wydolnościowe, trening lub dowolna kwota. Od razu na e-mail.", vch, scripts=REZ_JS)
 
+stu = '''<section class="rz-top"><div class="wrap"><h1>Rozlicz voucher</h1><p class="lead">Strona dla prowadzących. Sprawdź kod i odpisz kwotę, gdy klient umówił się telefonicznie.</p></div></section>
+<section class="rz-sec"><div class="wrap" style="max-width:640px"><form id="st" class="rz-k"><div class="rz-p">
+<label class="full">Hasło studia<input name="haslo" type="password" required autocomplete="current-password"></label>
+<label class="full">Kod vouchera<input name="kod" required placeholder="POS-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters"></label></div>
+<p style="margin-top:20px"><button class="btn btn-p">Sprawdź voucher</button></p></form>
+<form id="st2" class="rz-k" hidden><h2 tabindex="-1"></h2><p class="lead" style="margin-bottom:20px"></p><div class="rz-p">
+<label>Kwota do odpisania (zł)<input name="kwota" required inputmode="decimal" autocomplete="off"></label>
+<label>Za co<input name="za" required maxlength="200" autocomplete="off" placeholder="Na przykład badanie, Jan Kowalski"></label></div>
+<p style="margin-top:20px"><button class="btn btn-p">Odpisz kwotę</button></p></form><p class="rz-err" id="st-k" role="status"></p></div></section>'''
+page("/studio", "Rozlicz voucher | Power of Science", "Strona dla prowadzących.", stu, scripts=REZ_JS + '<script src="/assets/studio.js" defer></script>', noindex=True)
+
 page("/regulamin", "Regulamin rezerwacji i voucherów | Power of Science", "Regulamin rezerwacji online i voucherów Power of Science Performance Lab.",
      f'<section class="sec" style="padding-top:160px"><div class="wrap" style="max-width:820px"><h1 style="font-size:56px;margin-bottom:30px">Regulamin</h1><p>Przy usługach powyżej {REZ["ustawienia"]["zadatek_powyzej_zl"]} zł płacisz przy rezerwacji {REZ["ustawienia"]["zadatek_zl"]} zł zadatku, a resztę na miejscu. Tańsze usługi opłacasz w całości przy rezerwacji.</p><p>Najpóźniej {REZ["ustawienia"]["zmiana_h"]} godzin przed wizytą możesz przenieść ją na inny termin albo zmienić usługę i termin. Przy późniejszym odwołaniu zadatek nie podlega zwrotowi.</p><p>Pełna treść regulaminu zostanie uzupełniona przed uruchomieniem płatności online.</p></div></section>', noindex=True)
 

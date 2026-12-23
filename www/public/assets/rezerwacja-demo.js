@@ -48,6 +48,10 @@
     if (url.pathname === '/terminy') return { terminy: terminy(u) };
     if (url.pathname === '/status') return zapisane[url.searchParams.get('ref')] || blad('To była wersja próbna.');
     if (url.pathname === '/voucher/sprawdz') return d.kod.toUpperCase().trim() === kod ? { nazwa: 'Voucher próbny', saldo: 30000 } : blad(`Nie znaleźliśmy takiego vouchera. W wersji próbnej wpisz ${kod}.`);
+    if (url.pathname === '/studio/voucher') {
+      if (d.kod.toUpperCase().trim() !== kod) blad(`Nie znaleźliśmy takiego vouchera. W wersji próbnej wpisz ${kod}.`);
+      return { kod, nazwa: 'Voucher próbny', saldo: 30000 - (d.kwota || 0), wazny_do: Date.now() + 200 * 864e5 };
+    }
     if (url.pathname === '/anuluj') return {};
     const id = String(Date.now());
     if (url.pathname === '/rezerwacja') {

@@ -67,7 +67,7 @@ const dir = mkdtempSync(join(tmpdir(), "pos-")), stan = join(dir, "stan"), plik 
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
 writeFileSync(plik, Object.entries({
   ADRES: URL_, STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: SEKRET, GOOGLE_SA_EMAIL: "sa@test", GOOGLE_USER: "studio@example.com",
-  GOOGLE_SA_KEY: privateKey.replace(/\n/g, "\\n"), KALENDARZE: '{"studio":"s"}', KALENDARZE_ZAJETE: '["prywatny"]',
+  GOOGLE_SA_KEY: privateKey.replace(/\n/g, "\\n"), KALENDARZE: '{"studio":"s"}', KALENDARZE_ZAJETE: '["prywatny"]', HASLO_STUDIA: 'haslo-do-testu',
   STRIPE_API_URL: `http://127.0.0.1:${ATRAPA}`, GOOGLE_API_URL: `http://127.0.0.1:${ATRAPA}`, GOOGLE_OAUTH_URL: `http://127.0.0.1:${ATRAPA}`,
 }).map(([k, v]) => `${k}='${v}'`).join("\n"));
 const cfg = ["-c", join(WWW, "wrangler.live.toml")];
@@ -143,6 +143,18 @@ await post("/rezerwacja", { ...os, usluga: "fit-konsultacja", rower1: "Enduro", 
 const s3 = ost(); s3.payment_status = "paid"; s3.status = "complete";
 sql("UPDATE rezerwacje SET utworzono = utworzono - 600000 WHERE status = 'oczekuje'"); await fetch(`${URL_}/cdn-cgi/handler/scheduled`); await new Promise((r) => setTimeout(r, 1500));
 assert.equal(kal.length, 10);
+// prowadzący odpisuje kwotę z vouchera; dwa kliknięcia naraz odpisują raz
+{
+  const st = (x) => post("/studio/voucher", { haslo: "haslo-do-testu", kod, ...x });
+  assert.equal((await post("/studio/voucher", { haslo: "zle", kod })).s, 403);
+  assert.equal((await post("/studio/voucher", { kod })).s, 403);
+  assert.equal((await st({})).saldo, 20000);
+  assert.equal((await st({ kwota: 20001, saldo: 20000, za: "badanie" })).s, 400);
+  assert.equal((await st({ kwota: 5000, saldo: 30000, za: "badanie" })).s, 409); // prowadzący widział stary stan
+  assert.equal((await st({ kwota: -5, saldo: 20000, za: "badanie" })).s, 400);
+  const dwa = await Promise.all([1, 2].map(() => st({ kwota: 15000, saldo: 20000, za: "badanie" })));
+  assert.equal(dwa.filter((x) => x.s === 200).length, 1); assert.equal(await saldo(), 5000);
+}
 // zapisy online są tylko na usługi fittingowe
 assert.equal((await post("/rezerwacja", { ...os, usluga: "badanie", start: jutro + 6 * 3600000 })).s, 400);
 assert.deepEqual((await get("/terminy?usluga=badanie")).terminy, []);

@@ -1,4 +1,4 @@
-// API rezerwacji: /api/terminy, /api/rezerwacja, /api/voucher, /api/voucher/sprawdz, /api/status, /api/anuluj, /api/kontakt, /api/stripe
+// API rezerwacji: /api/terminy, /api/rezerwacja, /api/voucher, /api/voucher/sprawdz, /api/status, /api/anuluj, /api/kontakt, /api/stripe, /api/studio/voucher
 import DANE from "../uslugi.json";
 import { podziel, wolneTerminy, zajeteGodziny } from "./terminy.js";
 import { wydarzenia, dodajWydarzenie, wyslijMail } from "./google.js";
@@ -283,6 +283,25 @@ export async function sprzatanie(env) {
   }
 }
 
+const skrot = async (s) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+
+/** Dla prowadzących: sprawdzenie vouchera i odpisanie kwoty, gdy klient umówił się telefonicznie. */
+async function studioVoucher(env, d) {
+  if (!env.HASLO_STUDIA || env.HASLO_STUDIA.length < 12) throw new Blad(503, "Hasło studia nie jest jeszcze ustawione.");
+  const [a, b] = await Promise.all([skrot(String(d.haslo || "")), skrot(env.HASLO_STUDIA)]);
+  if (a.reduce((r, x, i) => r | (x ^ b[i]), 0)) throw new Blad(403, "Nieprawidłowe hasło.");
+  const v = await voucherPoKodzie(env, d.kod);
+  const opis = (saldo) => ({ kod: v.kod, nazwa: v.nazwa, dla: v.dla, saldo, wazny_do: v.wazny_do });
+  if (d.kwota === undefined) return opis(v.saldo);
+  if (!Number.isInteger(d.kwota) || d.kwota <= 0 || d.kwota > v.saldo) throw new Blad(400, `Wpisz kwotę od 0,01 zł do ${zl(v.saldo)}.`);
+  const za = tekst(d, "za", 200);
+  // saldo widziane przez prowadzącego musi się zgadzać, więc podwójne kliknięcie nie odpisze kwoty dwa razy
+  const r = await env.DB.prepare("UPDATE vouchery SET saldo = saldo - ?1 WHERE id = ?2 AND saldo = ?3 RETURNING saldo").bind(d.kwota, v.id, d.saldo ?? -1).first();
+  if (!r) throw new Blad(409, "Stan vouchera właśnie się zmienił. Sprawdź kod jeszcze raz.");
+  await doStudia(env, `Voucher ${v.kod}: odpisano ${zl(d.kwota)}`, tabela([["Voucher", v.nazwa], ["Dla", v.dla], ["Za co", za], ["Odpisano", zl(d.kwota)], ["Zostało", zl(r.saldo)]])).catch((e) => console.error("Mail o voucherze:", e.message));
+  return opis(r.saldo);
+}
+
 async function kontakt(env, d) {
   if (d.www) return { ok: true }; // pułapka na boty
   const imie = tekst(d, "imie", 100), mail = email(d);
@@ -312,6 +331,7 @@ export async function api(req, env) {
     if (sciezka === "/rezerwacja") return json(await zarezerwuj(env, d, adres));
     if (sciezka === "/voucher") return json(await kupVoucher(env, d, adres));
     if (sciezka === "/voucher/sprawdz") { const v = await voucherPoKodzie(env, d.kod); return json({ nazwa: v.nazwa, saldo: v.saldo, wazny_do: v.wazny_do }); }
+    if (sciezka === "/studio/voucher") return json(await studioVoucher(env, d));
     if (sciezka === "/anuluj") return json(await anuluj(env, d.ref));
     if (sciezka === "/kontakt") return json(await kontakt(env, d));
     throw new Blad(404, "Nie znaleziono.");
