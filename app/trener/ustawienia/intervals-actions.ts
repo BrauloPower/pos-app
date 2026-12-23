@@ -5,6 +5,7 @@ import { requireRole, imieNazwisko } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { klientIntervals, intervalsSkonfigurowane } from "@/lib/intervals/client";
 import { synchronizuj, type WynikSynchronizacji } from "@/lib/intervals/sync";
+import { ALERTY_SZCZEGOLOWE } from "@/lib/plan/motoryczny";
 import type { Profil } from "@/lib/types";
 
 export type ZawodnikIntervals = { id: string; name: string; email: string | null };
@@ -122,7 +123,7 @@ export async function zapiszProgi(_: { blad?: string; ok?: string }, fd: FormDat
       .from("alert_rules")
       .update({
         enabled: fd.get(`${k}.enabled`) === "on",
-        for_sc: fd.get(`${k}.for_sc`) === "on",
+        for_sc: fd.get(`${k}.for_sc`) === "on" && !ALERTY_SZCZEGOLOWE.includes(k),
         threshold: Number.isFinite(prog) ? prog : null,
         updated_by: ja.id,
         updated_at: new Date().toISOString(),
