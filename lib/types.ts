@@ -46,6 +46,7 @@ export interface DaneFirmy {
 /** Ustawienia płatności (bez sekretów – te są w Supabase Vault). */
 export interface UstawieniaPlatnosci {
   dni_na_zaplate?: number; // termin od 1. dnia miesiąca (0 = płatne 1.)
+  dni_na_zaplate_1na1?: number; // trening 1/1: termin od dnia treningu (domyślnie 7)
   fakturowo_url?: string; // adres API z konta Fakturowo (domyślnie https://www.fakturowo.pl/api)
   fakturowo_rodzaj?: number; // 0 = Faktura VAT, 6 = Rachunek, 12 = Faktura uproszczona…
   fakturowo_vat?: string; // 23, 8, zw, np…
