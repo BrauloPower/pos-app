@@ -1,81 +1,113 @@
+import Link from "next/link";
 import { requireOnboarded, imieNazwisko, inicjaly } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { dataPL, dodajDni, dzisiaj, poniedzialek } from "@/lib/daty";
+import { dataPL, dodajDni, dzisiaj, numerTygodnia, poniedzialek } from "@/lib/daty";
 import { czasGodz, liczbaPL } from "@/lib/format-sport";
+import { formaTeraz, stanFormy, tygodnieObciazenia, type FormaDnia, type ObciazenieDnia } from "@/lib/plan/forma";
 import type { Profil } from "@/lib/types";
 
 export const metadata = { title: "Moi zawodnicy" };
 
-type Obc = { athlete_id: string; day: string; actual_load: number | null; actual_secs: number | null; planned_load: number | null; planned_secs: number | null; sessions: number; planned_sessions: number };
+const TYGODNI = 6; // pięć poprzednich i bieżący
+const zeZnakiem = (x: number) => `${x > 0 ? "+" : ""}${liczbaPL(x)}`;
 
+// Trener motoryczny widzi samo obciążenie: bez treningów, komentarzy i wellness (pilnują tego funkcje i RLS w bazie).
 export default async function MoiZawodnicy() {
   const ja = await requireOnboarded("sc_coach");
   const supabase = await createClient();
-  const pon = poniedzialek(dzisiaj());
-  const ponPoprz = dodajDni(pon, -7);
+  const dzis = dzisiaj();
+  const pon = poniedzialek(dzis);
+  const od = dodajDni(pon, -7 * (TYGODNI - 1));
+  const pony = Array.from({ length: TYGODNI }, (_, i) => dodajDni(od, 7 * i));
 
-  // RLS: tylko przypisani zawodnicy; obciążenie przez funkcję load_by_day (bez wellness i szczegółów).
-  const [{ data }, { data: obc }, { data: alerty }] = await Promise.all([
-    supabase.from("profiles").select("id, first_name, last_name, email, is_active").eq("role", "athlete").eq("is_active", true).order("last_name"),
-    supabase.rpc("load_by_day", { p_from: ponPoprz, p_to: dodajDni(pon, 6) }),
-    supabase.from("alerts").select("id, athlete_id, day, title, detail, severity").is("resolved_at", null).gte("day", dodajDni(dzisiaj(), -14)).order("day", { ascending: false }),
+  const [{ data }, { data: obc }, { data: forma }, { data: alerty }] = await Promise.all([
+    supabase.from("profiles").select("id, first_name, last_name, email").eq("role", "athlete").eq("is_active", true).order("last_name"),
+    supabase.rpc("load_by_day", { p_from: od, p_to: dodajDni(pon, 6) }),
+    supabase.rpc("sc_forma", { p_from: dodajDni(od, -1), p_to: dzis }),
+    supabase.from("alerts").select("id, athlete_id, day, title, detail, severity").is("resolved_at", null).gte("day", dodajDni(dzis, -14)).order("day", { ascending: false }),
   ]);
   const zawodnicy = (data ?? []) as Pick<Profil, "id" | "first_name" | "last_name" | "email">[];
-  const o = (obc ?? []) as Obc[];
-  const suma = (lista: Obc[], k: keyof Obc) => lista.reduce((s, x) => s + ((x[k] as number | null) ?? 0), 0);
 
   return (
     <>
-      <header className="relative flex flex-col gap-2 overflow-hidden hero p-[30px] text-white">
-        <span className="text-[13px] text-blekit-jasny">Trener motoryczny</span>
-        <h1 className="m-0 text-[34px] leading-[1.05] font-extrabold tracking-[-0.03em]">Cześć{ja.first_name ? `, ${ja.first_name}` : ""}</h1>
-        <span className="text-[15px] text-blekit-jasny">Masz {zawodnicy.length} przypisanych zawodników</span>
-      </header>
+      <h1 className="m-0 text-2xl font-extrabold tracking-[-0.03em]">Cześć{ja.first_name ? `, ${ja.first_name}` : ""}</h1>
 
-      <section className="karta flex flex-col gap-3">
-        <h2 className="naglowek">Obciążenie</h2>
-        {zawodnicy.length === 0 ? (
-          <p className="m-0 text-sm text-szary">Trener główny nie przypisał Ci jeszcze zawodników.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-sm">
-              <thead>
-                <tr className="text-left text-[13px] text-szary">
-                  <th className="border-b border-ramka p-2 font-medium">Zawodnik</th>
-                  <th className="border-b border-ramka p-2 text-right font-medium">Poprzedni tydzień</th>
-                  <th className="border-b border-ramka p-2 text-right font-medium">Ten tydzień – zaplanowane</th>
-                  <th className="border-b border-ramka p-2 text-right font-medium">Ten tydzień – wykonane</th>
-                </tr>
-              </thead>
-              <tbody>
-                {zawodnicy.map((z) => {
-                  const poprz = o.filter((x) => x.athlete_id === z.id && x.day < pon);
-                  const ten = o.filter((x) => x.athlete_id === z.id && x.day >= pon);
-                  return (
-                    <tr key={z.id} className="border-b border-linia">
-                      <td className="p-2">
-                        <span className="flex items-center gap-2.5 font-bold">
-                          <span className="flex size-8 items-center justify-center rounded-full bg-blekit text-xs text-glowny">{inicjaly(z)}</span>
-                          {imieNazwisko(z)}
-                        </span>
-                      </td>
-                      <td className="p-2 text-right font-mono">
-                        TSS {liczbaPL(suma(poprz, "actual_load"))} · {czasGodz(suma(poprz, "actual_secs"))}
-                      </td>
-                      <td className="p-2 text-right font-mono">
-                        TSS {liczbaPL(suma(ten, "planned_load"))} · {czasGodz(suma(ten, "planned_secs"))}
-                      </td>
-                      <td className="p-2 text-right font-mono text-szary">
-                        TSS {liczbaPL(suma(ten, "actual_load"))} · {suma(ten, "sessions")}/{suma(ten, "planned_sessions")}
-                      </td>
+      {zawodnicy.length === 0 && (
+        <p className="karta m-0 text-sm text-szary">Trener główny nie przypisał Ci jeszcze zawodników.</p>
+      )}
+      <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+        {zawodnicy.map((z) => {
+          const f = ((forma ?? []) as FormaDnia[]).filter((x) => x.athlete_id === z.id);
+          const tygodnie = tygodnieObciazenia(((obc ?? []) as ObciazenieDnia[]).filter((x) => x.athlete_id === z.id), f, pony, dzis);
+          const teraz = formaTeraz(f, dzis);
+          const stan = teraz ? stanFormy(Math.round(teraz.tsb)) : null;
+          return (
+            <section key={z.id} className="karta flex min-w-0 flex-col gap-2.5" aria-label={imieNazwisko(z)}>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blekit text-xs font-bold text-glowny">{inicjaly(z)}</span>
+                <h2 className="naglowek min-w-0 flex-1 truncate">{imieNazwisko(z)}</h2>
+                <Link href={`/motoryczny/kalendarz?z=${z.id}`} className="przycisk-jasny min-h-8 px-3">
+                  Zaplanuj trening
+                </Link>
+              </div>
+              {teraz && stan ? (
+                <p className="m-0 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+                  <span>
+                    TSB{" "}
+                    <b className="text-xl" style={{ color: stan.kolor }}>
+                      {zeZnakiem(teraz.tsb)}
+                    </b>{" "}
+                    <span className="text-szary">{stan.nazwa}</span>
+                  </span>
+                  <span className="text-szary">
+                    CTL <b className="text-atrament">{liczbaPL(teraz.ctl)}</b>
+                  </span>
+                  <span className="text-szary">
+                    ATL <b className="text-atrament">{liczbaPL(teraz.atl)}</b>
+                  </span>
+                  <span className="text-[12px] text-szary">{teraz.day === dzis ? "dziś" : dataPL(teraz.day)}</span>
+                </p>
+              ) : (
+                <p className="m-0 text-sm text-szary">Brak danych o formie.</p>
+              )}
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-[13px]">
+                  <thead>
+                    <tr className="text-right text-[12px] text-szary">
+                      <th className="border-b border-ramka py-1 pr-2 text-left font-medium">Tydzień</th>
+                      <th className="border-b border-ramka px-1.5 py-1 font-medium">TSS</th>
+                      <th className="border-b border-ramka px-1.5 py-1 font-medium">Plan</th>
+                      <th className="border-b border-ramka px-1.5 py-1 font-medium">Czas</th>
+                      <th className="border-b border-ramka px-1.5 py-1 font-medium">CTL</th>
+                      <th className="border-b border-ramka px-1.5 py-1 font-medium">ATL</th>
+                      <th className="border-b border-ramka py-1 pl-1.5 font-medium">TSB nd</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+                  </thead>
+                  <tbody>
+                    {tygodnie.map((t) => (
+                      <tr key={t.pon} className={`border-b border-linia text-right font-mono last:border-b-0 ${t.pon === pon ? "font-bold" : ""}`}>
+                        <td className="py-1 pr-2 text-left whitespace-nowrap">
+                          {numerTygodnia(t.pon)} <span className="font-sans text-[12px] font-normal text-szary">{t.pon === pon ? "ten tydzień" : dataPL(t.pon, { day: "numeric", month: "numeric" })}</span>
+                        </td>
+                        <td className="px-1.5 py-1">{liczbaPL(t.tss)}</td>
+                        <td className="px-1.5 py-1 text-szary">{t.plan ? liczbaPL(t.plan) : "—"}</td>
+                        <td className="px-1.5 py-1 whitespace-nowrap">{czasGodz(t.sekundy)}</td>
+                        <td className="px-1.5 py-1">{liczbaPL(t.ctl)}</td>
+                        <td className="px-1.5 py-1">{liczbaPL(t.atl)}</td>
+                        <td className="py-1 pl-1.5" title={t.prognoza ? "Prognoza z zaplanowanego TSS" : undefined} style={t.tsb === null ? undefined : { color: stanFormy(Math.round(t.tsb)).kolor }}>
+                          {t.tsb === null ? "—" : zeZnakiem(t.tsb)}
+                          {t.prognoza ? "*" : ""}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          );
+        })}
+      </div>
+      {zawodnicy.length > 0 && <p className="m-0 text-[12px] text-szary">* prognoza na niedzielę z zaplanowanego TSS</p>}
 
       <section className="karta flex flex-col gap-2">
         <h2 className="naglowek">Alerty</h2>
@@ -97,7 +129,6 @@ export default async function MoiZawodnicy() {
             ))}
           </ul>
         )}
-        <p className="m-0 text-xs text-szary">Import treningów z Excela – Etap 6.</p>
       </section>
     </>
   );
