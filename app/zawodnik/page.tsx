@@ -7,6 +7,7 @@ import { Logo } from "@/components/Logo";
 import { PrzyciskOceny } from "@/components/ocena/OcenaTreningu";
 import { ocenaZ } from "@/lib/ocena";
 import { PytanieOZgode } from "@/components/ai/PytanieOZgode";
+import { wersjaZgody } from "@/lib/zgody";
 import { Pierscien } from "@/components/Pierscien";
 import { dataPL, dniTygodnia, dodajDni, dzisiaj, krotkiDzien, poniedzialek } from "@/lib/daty";
 import { czas, liczbaPL, NAZWA_SPORTU, procent, rodzajSportu, tempoLubPredkosc } from "@/lib/format-sport";
@@ -39,7 +40,7 @@ export default async function StartZawodnika() {
     supabase.from("plan_items").select("id, day, name").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd).order("sort"),
     supabase.from("planned_workouts").select("id, day, name").eq("athlete_id", ja.id).is("external_id", null).gte("day", pon).lte("day", nd),
     supabase.from("activities").select("day, plan_id, app_plan_id").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd),
-    company.ai?.polaczony ? supabase.from("current_consents").select("granted").eq("user_id", ja.id).eq("type", "ai").limit(1) : { data: null },
+    company.ai?.polaczony ? supabase.from("current_consents").select("granted").eq("user_id", ja.id).eq("type", "ai").eq("document_version", wersjaZgody("ai")).limit(1) : { data: null },
   ]);
 
   const nazwaDnia = new Date().toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Warsaw" });
