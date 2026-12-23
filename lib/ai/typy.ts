@@ -25,11 +25,13 @@ export interface WpisPamieci {
   status: "aktywna" | "propozycja" | "odrzucona";
   origin: "trener" | "agent";
   basis: string | null;
+  dla_zawodnika?: boolean; // asystent może o tym mówić zawodnikom
 }
 
 export interface Dodatki {
   treningi?: PropozycjaTreningu[];
   pamiec?: WpisPamieci[];
+  wiadomosci?: string[]; // szkice zawodnika do trenera (asystent)
 }
 
 export interface WiadomoscAI {
@@ -46,6 +48,7 @@ export type Zdarzenie =
   | { t: "stan"; v: string }
   | { t: "trening"; v: PropozycjaTreningu }
   | { t: "pamiec"; v: WpisPamieci }
+  | { t: "wiadomosc"; v: string }
   | { t: "blad"; v: string }
   | { t: "koniec" };
 

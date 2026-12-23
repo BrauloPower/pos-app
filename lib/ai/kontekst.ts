@@ -20,7 +20,7 @@ const dzien = (d: string) => `${d} (${krotkiDzien(d)})`;
 const jednaLinia = (t: unknown, max = 400) => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 const strefyTekst = (sek: number[]) => procentyStref(sek).map((p, i) => `Z${i + 1} ${Math.round(p)}%`).join(" ");
 
-export const KOLUMNY_PAMIECI = "id, athlete_id, category, content, status, origin, basis";
+export const KOLUMNY_PAMIECI = "id, athlete_id, category, content, status, origin, basis, dla_zawodnika";
 
 export async function osobyDoUkrycia(supabase: SupabaseClient, athleteId: string | null): Promise<(t: string) => string> {
   const { data } = await supabase.from("profiles").select("id, first_name, last_name, role").in("role", ["athlete", "sc_coach"]);
@@ -93,7 +93,7 @@ export interface KontekstZawodnika {
 export async function kontekstZawodnika(supabase: SupabaseClient, id: string, dzis = dzisiaj()): Promise<KontekstZawodnika> {
   const pon = poniedzialek(dzis);
   const od6 = dodajDni(pon, -42);
-  const [profil, progi, { analiza, porownanie }, akt, plan, planIcu, well, notatki, zawody, pliki, pamiec] = await Promise.all([
+  const [profil, progi, { analiza, porownanie }, akt, plan, planIcu, well, notatki, zawody, pliki, pamiec, pytania, komentarze] = await Promise.all([
     supabase.from("athlete_profiles").select("sports, birth_date, sex, goals").eq("athlete_id", id).maybeSingle(),
     progiZawodnika(supabase, id),
     analizaZawodnika(supabase, id, dzis),
@@ -105,6 +105,8 @@ export async function kontekstZawodnika(supabase: SupabaseClient, id: string, dz
     supabase.from("races").select("name, day, sport, distance, priority, goal").eq("athlete_id", id).gte("day", dzis).order("day").limit(8),
     supabase.from("athlete_files").select("category, title, test_date, metrics, note").eq("athlete_id", id).order("test_date", { ascending: false }).limit(10),
     supabase.from("ai_memory").select(KOLUMNY_PAMIECI).eq("athlete_id", id).in("status", ["aktywna", "propozycja"]).order("created_at").limit(150),
+    supabase.from("asystent_wiadomosci").select("created_at, content").eq("athlete_id", id).eq("role", "user").gte("created_at", `${dodajDni(dzis, -30)}T00:00:00Z`).order("id", { ascending: false }).limit(15),
+    supabase.from("plan_comments").select("day, content").eq("athlete_id", id).gte("day", dodajDni(dzis, -28)).lte("day", dodajDni(dzis, 28)).order("day").limit(60),
   ]);
 
   const p = profil.data as { sports?: string[]; birth_date?: string | null; sex?: string | null; goals?: string | null } | null;
@@ -157,6 +159,8 @@ export async function kontekstZawodnika(supabase: SupabaseClient, id: string, dz
         .map((f) => `- ${f.test_date ?? "bez daty"} ${f.category}: ${jednaLinia(f.title, 120)}${Object.keys((f.metrics as object) ?? {}).length ? ` | ${Object.entries(f.metrics as Record<string, unknown>).map(([k, v]) => `${k}: ${v}`).join(", ").slice(0, 600)}` : ""}${f.note ? ` | ${jednaLinia(f.note, 400)}` : ""}`)
         .join("\n") || "brak",
     ],
+    ["TWOJE KOMENTARZE DO DNI W KALENDARZU (pisał trener)", ((komentarze.data ?? []) as { day: string; content: string }[]).map((k) => `- ${k.day}: ${jednaLinia(k.content, 300)}`).join("\n") || "brak"],
+    ["PYTANIA ZAWODNIKA DO JEGO ASYSTENTA AI Z 30 DNI", ((pytania.data ?? []) as { created_at: string; content: string }[]).map((x) => `- ${x.created_at.slice(0, 10)}: „${jednaLinia(x.content, 250)}”`).join("\n") || "brak"],
     ["PAMIĘĆ O TYM ZAWODNIKU", pamiecTekst((pamiec.data ?? []) as WpisPamieci[]) || "jeszcze pusta"],
   ];
   return { tekst: czesci.map(([t, v]) => `## ${t}\n${v}`).join("\n\n"), progi };

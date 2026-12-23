@@ -30,6 +30,14 @@ export const MODELE: readonly { id: string; dostawca: Dostawca; nazwa: string; w
 export const REGION_DOMYSLNY = "eu-central-1";
 export const modelDomyslny = (d: Dostawca): string => MODELE.find((m) => m.dostawca === d)!.id;
 
+/** Zawodnicy pytają o proste rzeczy, więc domyślnie najtańszy model dostawcy. */
+export const modelDomyslnyZawodnika = (d: Dostawca): string => MODELE.filter((m) => m.dostawca === d).reduce((a, b) => (b.wyjscie < a.wyjscie ? b : a)).id;
+export const LIMIT_DOMYSLNY = 20;
+export const poprawnyLimit = (x: unknown): number => {
+  const n = Math.round(Number(x));
+  return Number.isFinite(n) && n >= 1 ? Math.min(n, 200) : LIMIT_DOMYSLNY;
+};
+
 export const poprawnyDostawca = (d: unknown): d is Dostawca => DOSTAWCY.some((x) => x.kod === d);
 export const poprawnyRegion = (r: unknown): r is string => REGIONY.some((x) => x.kod === r);
 export const poprawnyModel = (m: unknown, d: Dostawca): m is string => MODELE.some((x) => x.id === m && x.dostawca === d);
@@ -39,6 +47,8 @@ export interface PolaczenieAI {
   dostawca: Dostawca;
   region: string;
   model: string;
+  modelZawodnika: string;
+  limitZawodnika: number;
 }
 
 export function ustawieniaAI(u: UstawieniaAI | null | undefined): PolaczenieAI {
@@ -48,6 +58,8 @@ export function ustawieniaAI(u: UstawieniaAI | null | undefined): PolaczenieAI {
     dostawca,
     region: poprawnyRegion(u?.region) ? u.region : REGION_DOMYSLNY,
     model: poprawnyModel(u?.model, dostawca) ? u.model : modelDomyslny(dostawca),
+    modelZawodnika: poprawnyModel(u?.model_zawodnika, dostawca) ? u.model_zawodnika : modelDomyslnyZawodnika(dostawca),
+    limitZawodnika: poprawnyLimit(u?.limit_zawodnika),
   };
 }
 
