@@ -140,6 +140,7 @@ ${razem ? '<p class="i">BLIK, karta, Apple Pay lub Google Pay. Bezpieczną płat
       if (teraz > 0 && teraz < 200) { teraz = 200; voucher = Math.min(voucher, c - teraz); }
       return { voucher, teraz, potem: c - voucher - teraz };
     }
+    const online = () => !!grupy.find(g => g.nazwa === stan.grupa)?.online;
     const rowery = () => $$('.wz-r input:checked').map(i => i.value);
     const blad = t => { err.textContent = t || ''; };
     const krotki = t => `${fmt(t, { weekday: 'short', day: 'numeric', month: 'short' })}, ${godz(t)}`;
@@ -154,8 +155,9 @@ ${razem ? '<p class="i">BLIK, karta, Apple Pay lub Google Pay. Bezpieczną płat
         $('span', b).textContent = i < k ? [stan.grupa, stan.usluga?.nazwa, stan.start && krotki(stan.start), form.imie.value][i] || '' : '';
       });
       wstecz.hidden = !k; wstecz.disabled = stan.trwa;
-      kwota.innerHTML = cena() && k > 1 ? `<span>${kwoty().potem ? `Cena ${zl(cena())}, teraz` : 'Do zapłaty'}</span><b>${zl(kwoty().teraz)}</b>` : '';
-      dalej.hidden = k < 1;
+      kwota.innerHTML = cena() && k > 1 && online() ? `<span>${kwoty().potem ? `Cena ${zl(cena())}, teraz` : 'Do zapłaty'}</span><b>${zl(kwoty().teraz)}</b>` : '';
+      dalej.hidden = k < 1 || (k === 2 && !online());
+      document.querySelector('.rz-help').toggleAttribute('hidden', k === 2 && !online()); // telefon i formularz są już w kroku
       dalej.disabled = stan.trwa || (k < 3 && !gotowe[k]);
       if (k < 4) dalej.innerHTML = strzalka;
       else dalej.textContent = stan.trwa ? 'Chwileczkę…' : kwoty().teraz ? `Zapłać ${zl(kwoty().teraz)}` : 'Zarezerwuj';
@@ -203,6 +205,12 @@ ${razem ? '<p class="i">BLIK, karta, Apple Pay lub Google Pay. Bezpieczną płat
     async function wczytaj() {
       const nr = ++zapytanie;
       terminy = [];
+      $('.wz-th').textContent = online() ? 'Wybierz termin' : 'Umów termin';
+      if (!online()) {
+        const tel = document.querySelector('.rz-help-b a');
+        poleT.innerHTML = `<h3>${h(stan.usluga.nazwa)}, ${stan.usluga.cena} zł</h3><p>Na tę usługę umawiamy telefonicznie lub przez formularz.</p><div class="hero-cta"><a class="btn btn-p" href="${tel.href}">${h(tel.textContent)}</a><a class="btn btn-g" href="/kontakt?usluga=${encodeURIComponent(stan.usluga.temat)}">Napisz przez formularz</a></div>`;
+        return;
+      }
       poleT.innerHTML = '<p>Sprawdzamy wolne terminy…</p>';
       try {
         const o = await api(`/terminy?usluga=${stan.usluga.id}`);

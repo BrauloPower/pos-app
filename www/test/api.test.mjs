@@ -114,8 +114,8 @@ const s2 = ost(); assert.equal(s2.kwota, 4000); assert.equal((await post("/vouch
 s2.status = "expired"; await Promise.all([hook(s2, "checkout.session.expired"), hook(s2, "checkout.session.expired")]);
 assert.equal(await saldo(), 6000); sql(`UPDATE vouchery SET saldo = 50000`);
 gmailPada = true;
-const pelna = await post("/rezerwacja", { ...os, usluga: "motoryczny-1", start: jutro + 3 * 3600000, voucher: kod });
-assert.equal(pelna.ok, true); assert.equal(await saldo(), 35000); assert.equal(kal.length, 9); assert.match(kal[8].description, /Voucher imienny dla: Ola/);
+const pelna = await post("/rezerwacja", { ...os, usluga: "fit-konsultacja", rower1: "Enduro", start: jutro + 3 * 3600000, voucher: kod });
+assert.equal(pelna.ok, true); assert.equal(await saldo(), 20000); assert.equal(kal.length, 9); assert.match(kal[8].description, /Voucher imienny dla: Ola/);
 // mail padł: zadanie cykliczne wysyła go później, bez drugiego wpisu w kalendarzu
 gmailPada = false; const przed = maile.length;
 sql("UPDATE rezerwacje SET blokada = 0"); await fetch(`${URL_}/cdn-cgi/handler/scheduled`); await new Promise((r) => setTimeout(r, 1500));
@@ -125,14 +125,14 @@ await post("/rezerwacja", { ...os, usluga: "fit-konsultacja", rower1: "Enduro", 
 const s3 = ost(); s3.payment_status = "paid"; s3.status = "complete";
 sql("UPDATE rezerwacje SET utworzono = utworzono - 600000 WHERE status = 'oczekuje'"); await fetch(`${URL_}/cdn-cgi/handler/scheduled`); await new Promise((r) => setTimeout(r, 1500));
 assert.equal(kal.length, 10);
-// tańsza usługa: cała kwota online
-assert.equal((await post("/rezerwacja", { ...os, usluga: "motoryczny-1", start: jutro + 6 * 3600000 })).s, 200); assert.equal(ost().kwota, 15000);
+// zapisy online są tylko na usługi fittingowe
+assert.equal((await post("/rezerwacja", { ...os, usluga: "badanie", start: jutro + 6 * 3600000 })).s, 400);
+assert.deepEqual((await get("/terminy?usluga=badanie")).terminy, []);
 // walidacja
 assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-2", rower1: "Enduro", start: jutro })).blad, "Wybierz rodzaj roweru.");
 assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-szosa", rower1: "Triathlonowy lub TT", start: jutro })).s, 400);
-assert.equal((await post("/rezerwacja", { ...os, usluga: "tlen", start: jutro })).s, 400);
-assert.equal((await post("/rezerwacja", { ...os, usluga: "tlen", start: jutro + 60000, warunek: true })).s, 409);
-assert.equal((await post("/rezerwacja", { ...os, email: "a@b.pl,c@d.pl", usluga: "tlen", start: jutro, warunek: true })).s, 400);
+assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-wkladki", start: jutro + 60000 })).s, 409);
+assert.equal((await post("/rezerwacja", { ...os, email: "a@b.pl,c@d.pl", usluga: "fit-wkladki", start: jutro })).s, 400);
 assert.equal((await post("/kontakt", { imie: "Ala", email: "ala@example.com", msg: "Hej" })).s, 200);
 assert.equal((await fetch(`${URL_}/rezerwacja`)).status, 200);
 console.log("OK: wszystkie sprawdzenia przeszły");

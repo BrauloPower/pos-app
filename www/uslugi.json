@@ -10,7 +10,7 @@
     "voucher_max_zl": 3000
   },
   "grupy": [
-    { "nazwa": "Bikefitting", "opis": "Ustawienie roweru, siodło i wkładki", "img": "fit-lab", "zabierz": "Rower, buty kolarskie i pedały, strój kolarski, ręcznik i bidon z wodą." },
+    { "nazwa": "Bikefitting", "online": true, "opis": "Ustawienie roweru, siodło i wkładki", "img": "fit-lab", "zabierz": "Rower, buty kolarskie i pedały, strój kolarski, ręcznik i bidon z wodą." },
     { "nazwa": "Badania", "opis": "Progi, limitery i strefy treningowe", "img": "badanie-maska", "zabierz": "Strój i buty sportowe oraz ręcznik. Możesz przyjechać z własnym rowerem." },
     { "nazwa": "Trening", "opis": "Motoryczny, kolarski i za skuterem", "img": "gym" },
     { "nazwa": "Regeneracja", "opis": "Tlenoterapia i masaż", "img": "tlen-komora" }
@@ -23,14 +23,14 @@
     { "id": "fit-konsultacja", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Konsultacja bikefittingowa", "opis": "Drobne korekty ustawienia", "cena": 300, "min": 60, "kalendarz": "studio", "rowery": [["Szosowy", "Gravelowy", "MTB XC / XCM", "Enduro", "Downhill", "E-MTB", "Ostre koło (tor)", "Turystyczny", "Triathlonowy lub TT"]] },
     { "id": "fit-siodlo", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Dobór siodła", "opis": "Na matach tensometrycznych Gebiomized", "cena": 400, "min": 90, "kalendarz": "studio", "rowery": [["Szosowy", "Gravelowy", "MTB XC / XCM", "Enduro", "Downhill", "E-MTB", "Ostre koło (tor)", "Turystyczny", "Triathlonowy lub TT"]] },
     { "id": "fit-wkladki", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Wkładki FootBalance", "opis": "Indywidualne, wykonane na miejscu", "cena": 400, "min": 60, "kalendarz": "studio" },
-    { "id": "badanie", "grupa": "Badania", "haslo": "badania", "nazwa": "Badanie wydolnościowe", "opis": "NIRS, MOXY i PNOE, kompleksowa ocena", "cena": 450, "min": 90, "kalendarz": "studio" },
-    { "id": "motoryczny-1", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening motoryczny, 1 osoba", "opis": "Siła, moc i stabilizacja", "cena": 150, "min": 90, "kalendarz": "studio" },
-    { "id": "motoryczny-2", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening motoryczny, 2 osoby", "opis": "Cena łączna za dwie osoby", "cena": 200, "min": 90, "kalendarz": "studio" },
-    { "id": "kolarski-1", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening kolarski z trenerem, 1 osoba", "opis": "Wspólna jazda z trenerem", "cena": 250, "min": 120, "kalendarz": "studio" },
-    { "id": "kolarski-2", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening kolarski z trenerem, 2 osoby", "opis": "Cena łączna za dwie osoby", "cena": 300, "min": 120, "kalendarz": "studio" },
-    { "id": "skuter-1", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening za skuterem, 1 osoba", "opis": "Jazda szybkościowa za skuterem", "cena": 200, "min": 90, "kalendarz": "studio" },
-    { "id": "skuter-2", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening za skuterem, 2 osoby", "opis": "Cena łączna za dwie osoby", "cena": 250, "min": 90, "kalendarz": "studio" },
-    { "id": "tlen", "grupa": "Regeneracja", "haslo": "tlenoterapia", "nazwa": "Tlenoterapia hiperbaryczna", "opis": "Jedna sesja w komorze", "cena": 130, "min": 60, "kalendarz": "studio",
+    { "id": "badanie", "temat": "Badanie wydolnościowe", "grupa": "Badania", "haslo": "badania", "nazwa": "Badanie wydolnościowe", "opis": "NIRS, MOXY i PNOE, kompleksowa ocena", "cena": 450, "min": 90, "kalendarz": "studio" },
+    { "id": "motoryczny-1", "temat": "Trening motoryczny", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening motoryczny, 1 osoba", "opis": "Siła, moc i stabilizacja", "cena": 150, "min": 90, "kalendarz": "studio" },
+    { "id": "motoryczny-2", "temat": "Trening motoryczny", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening motoryczny, 2 osoby", "opis": "Cena łączna za dwie osoby", "cena": 200, "min": 90, "kalendarz": "studio" },
+    { "id": "kolarski-1", "temat": "Trening kolarski", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening kolarski z trenerem, 1 osoba", "opis": "Wspólna jazda z trenerem", "cena": 250, "min": 120, "kalendarz": "studio" },
+    { "id": "kolarski-2", "temat": "Trening kolarski", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening kolarski z trenerem, 2 osoby", "opis": "Cena łączna za dwie osoby", "cena": 300, "min": 120, "kalendarz": "studio" },
+    { "id": "skuter-1", "temat": "Trening kolarski", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening za skuterem, 1 osoba", "opis": "Jazda szybkościowa za skuterem", "cena": 200, "min": 90, "kalendarz": "studio" },
+    { "id": "skuter-2", "temat": "Trening kolarski", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening za skuterem, 2 osoby", "opis": "Cena łączna za dwie osoby", "cena": 250, "min": 90, "kalendarz": "studio" },
+    { "id": "tlen", "temat": "Tlenoterapia hiperbaryczna", "grupa": "Regeneracja", "haslo": "tlenoterapia", "nazwa": "Tlenoterapia hiperbaryczna", "opis": "Jedna sesja w komorze", "cena": 130, "min": 60, "kalendarz": "studio",
       "warunek": "Moja sytuacja zdrowotna jest już omówiona ze studiem. Przed pierwszą sesją zadzwoń do nas." }
   ],
   "telefonicznie": [

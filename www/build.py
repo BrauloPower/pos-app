@@ -179,7 +179,8 @@ def plan(name, desc, price, unit, items, hl=False, badge="", href="/kontakt?uslu
 
 
 def prow(t, s, v, rez=None):
-    b = f'<a class="rez" href="/rezerwacja?usluga={rez}" aria-label="Rezerwuj: {t}">Rezerwuj</a>' if rez else ""
+    akcja = "Rezerwuj" if rez and rez.startswith("fit-") else "Umów"  # zapisy online są tylko na usługi fittingowe
+    b = f'<a class="rez" href="/rezerwacja?usluga={rez}" aria-label="{akcja}: {t}">{akcja}</a>' if rez else ""
     return f'<div class="prow"><div><b>{t}</b><span>{s}</span></div><div class="v">{v}{b}</div></div>'
 
 
@@ -668,7 +669,7 @@ page("/kadra", "Kadra trenerska | Power of Science Bielsko-Biała",
      "Kadra Power of Science: Michał Brauliński (trener i fizjolog, Mistrz Świata Masters), Maciej Potucha (bikefitter, trener motoryczny), Zuzanna Froń (masaż i regeneracja).", kd)
 
 # ================================================================ KONTAKT
-opts = "".join(f"<option>{o}</option>" for o in ["Bikefitting", "Opieka trenerska", "Badanie wydolnościowe", "Trening motoryczny", "Tlenoterapia hiperbaryczna", "Masaż", "Peleton Tour", "Inne"])
+opts = "".join(f"<option>{o}</option>" for o in ["Bikefitting", "Opieka trenerska", "Badanie wydolnościowe", "Trening motoryczny", "Trening kolarski", "Tlenoterapia hiperbaryczna", "Masaż", "Peleton Tour", "Inne"])
 kt = f'''<section class="hero phero" style="min-height:60svh"><div class="hero-bg">{img("budynek-bikestore", "", eager=True)}</div><div class="wrap">
 <div class="crumbs rv"><a href="/">Strona główna</a> / Kontakt</div><span class="eyebrow rv">Kontakt</span><h1 class="rv d1">Porozmawiajmy o<br><span class="grad">Twoim celu</span></h1><p class="lead rv d2">Napisz, zadzwoń lub wpadnij do studia w Bielsku-Białej. Odpowiadamy na pytania o usługi, terminy i ceny.</p></div></section>
 <section class="sec" style="padding-top:60px"><div class="wrap"><div class="ct">
@@ -705,12 +706,12 @@ def rez_page(tryb, h1, lead, body):
 POLA = '''<label>Imię i nazwisko<input name="imie" required maxlength="100" autocomplete="name"></label>
 <label>E-mail<input name="email" type="email" required maxlength="200" autocomplete="email"></label>'''
 KROKI = ["Rodzaj", "Usługa", "Termin", "Dane", "Płatność"]
-rez = rez_page("rezerwacja", "Zarezerwuj termin", f"Wybierz usługę i godzinę, zapłać BLIK-iem lub kartą. Przy usługach powyżej {REZ['ustawienia']['zadatek_powyzej_zl']} zł wpłacasz teraz tylko {REZ['ustawienia']['zadatek_zl']} zł zadatku, a resztę na miejscu.", f'''
+rez = rez_page("rezerwacja", "Zarezerwuj termin", f"Bikefitting zarezerwujesz online: wybierz godzinę i wpłać {REZ['ustawienia']['zadatek_zl']} zł zadatku. Na pozostałe usługi umówisz się telefonicznie lub przez formularz, możesz też kupić voucher.", f'''
 <ol class="wz-s">{"".join(f'<li><button type="button" disabled><b>{k}</b><span></span></button></li>' for k in KROKI)}</ol>
 <form class="wz-f" novalidate>
 <section hidden><h2 tabindex="-1">Co Cię interesuje?</h2><div class="wz-g">{"".join(f'<button type="button" data-g="{g["nazwa"]}">{img(g["img"], "")}<b>{g["nazwa"]}</b><span>{g["opis"]}</span></button>' for g in REZ["grupy"])}</div></section>
 <section hidden><h2 tabindex="-1">Wybierz usługę</h2><div class="rz-us"></div></section>
-<section hidden><h2 tabindex="-1">Wybierz termin</h2><div class="wz-t"><div class="rz-t" aria-live="polite"></div>
+<section hidden><h2 class="wz-th" tabindex="-1">Wybierz termin</h2><div class="wz-t"><div class="rz-t" aria-live="polite"></div>
 <aside class="wz-v"><h3>Kup voucher</h3><p>Ważność {REZ['ustawienia']['voucher_miesiace']} miesięcy. Termin ustalisz indywidualnie.</p><a class="btn btn-g" href="/voucher"></a></aside></div></section>
 <section hidden><h2 tabindex="-1">Twoje dane</h2><div class="wz-r"></div><div class="rz-p">{POLA}
 <label>Telefon<input name="tel" type="tel" required maxlength="30" autocomplete="tel"></label>
@@ -725,7 +726,7 @@ rez = rez_page("rezerwacja", "Zarezerwuj termin", f"Wybierz usługę i godzinę,
 <p class="rz-err" role="alert"></p></form>
 <div class="wz-b"><button type="button" class="wz-w">← Wstecz</button><div class="wz-c"></div><button type="button" class="btn btn-p wz-d">Dalej {AR}</button></div>''')
 page("/rezerwacja", "Rezerwacja online | Power of Science Bielsko-Biała",
-     "Zarezerwuj online bikefitting, badanie wydolnościowe, trening lub tlenoterapię w Bielsku-Białej. Wybierz termin i zapłać BLIK-iem lub kartą.", rez, scripts=REZ_JS)
+     "Zarezerwuj online bikefitting w Bielsku-Białej i wpłać zadatek BLIK-iem lub kartą. Na badania, trening i tlenoterapię umów się telefonicznie lub przez formularz.", rez, scripts=REZ_JS)
 
 vch = rez_page("voucher", "Voucher na prezent", f"Podaruj konkretną usługę albo kwotę do wykorzystania. Voucher dostaniesz e-mailem od razu po płatności. Jest ważny {REZ['ustawienia']['voucher_miesiace']} miesięcy.", f'''
 <div class="rz-g"><form class="rz-f" novalidate>

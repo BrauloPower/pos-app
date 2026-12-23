@@ -154,6 +154,11 @@ a.rz-u .c{font:600 14px Inter;color:var(--acc)}
 .rz-p .rz-ro input{margin:0;padding:0}
 .rz-p label[hidden]{display:none}
 
+.rz-t>h3{font:600 22px Grotesk;margin-bottom:10px}
+.rz-t>p{font-size:17px;line-height:1.55;color:#d3dae2}
+.rz-t .hero-cta{margin-top:24px}
+.rz-help[hidden]{display:none}
+
 /* ekran po płatności */
 .rz-ok{max-width:720px}
 .rz-ok h2{font-size:clamp(30px,4vw,48px);margin-bottom:16px}

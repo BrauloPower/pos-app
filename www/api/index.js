@@ -17,6 +17,7 @@ const data = (ms, opcje) => new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe
 const kiedy = (ms) => `${data(ms, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, godz. ${data(ms, { hour: "2-digit", minute: "2-digit" })}`;
 const h = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const usluga = (id) => USLUGI.find((u) => u.id === id);
+const naZapisy = (u) => !!GRUPY.find((g) => g.nazwa === u.grupa)?.online;
 const naMiejscu = (r) => r.cena - r.z_vouchera - r.online;
 const naZadatek = (cena) => cena > U.zadatek_powyzej_zl * 100;
 const zasada = (r) => `Najpóźniej ${U.zmiana_h} godzin przed wizytą możesz przenieść ją na inny termin albo zmienić usługę i termin.${naZadatek(r.cena) ? " Przy późniejszym odwołaniu zadatek nie podlega zwrotowi." : ""}`;
@@ -82,6 +83,7 @@ function podzialKwoty(cena, saldo) {
 async function zarezerwuj(env, d, adres) {
   const u = usluga(d.usluga);
   if (!u) throw new Blad(400, "Wybierz usługę.");
+  if (!naZapisy(u)) throw new Blad(400, "Na tę usługę umawiamy telefonicznie lub przez formularz.");
   const od = Number(d.start);
   const imie = tekst(d, "imie", 100), mail = email(d), tel = tekst(d, "tel", 30);
   if (tel.replace(/\D/g, "").length < 9) throw new Blad(400, "Sprawdź numer telefonu.");
@@ -208,7 +210,7 @@ async function dokonczVoucher(env, id, adres) {
   const wiersze = [["Voucher", v.nazwa], ["Wartość", zl(v.kwota)], ["Kod", v.kod], ["Ważny do", data(v.wazny_do, { dateStyle: "long" })]];
   await wyslijMail(env, {
     do: v.email, temat: "Twój voucher Power of Science",
-    html: list("Voucher gotowy", `<p>Cześć ${h(v.imie)}, dziękujemy za zakup.</p>${tabela(wiersze)}<p><a href="${adres}/voucher?ok=${v.id}.${v.token}">Otwórz voucher do wydruku lub zapisania jako PDF</a></p><p>Kod wpisuje się przy rezerwacji terminu na stronie: <a href="${adres}/rezerwacja">${adres}/rezerwacja</a></p>`),
+    html: list("Voucher gotowy", `<p>Cześć ${h(v.imie)}, dziękujemy za zakup.</p>${tabela(wiersze)}<p><a href="${adres}/voucher?ok=${v.id}.${v.token}">Otwórz voucher do wydruku lub zapisania jako PDF</a></p><p>Bikefitting zarezerwujesz z tym kodem na stronie, a na pozostałe usługi umów się telefonicznie lub przez formularz: <a href="${adres}/rezerwacja">${adres}/rezerwacja</a></p>`),
   });
   await env.DB.prepare("UPDATE vouchery SET wyslano = 1 WHERE id = ?").bind(id).run();
   await doStudia(env, `Sprzedany voucher: ${v.nazwa}`, tabela([...wiersze.filter(([k]) => k !== "Kod"), ["Kupujący", v.imie], ["E-mail", v.email], ["NIP", v.nip]]), v.email);
@@ -293,7 +295,7 @@ export async function api(req, env) {
       if (sciezka === "/terminy") {
         const u = usluga(url.searchParams.get("usluga"));
         if (!u) throw new Blad(404, "Nie ma takiej usługi.");
-        return json({ terminy: await terminy(env, u) });
+        return json({ terminy: naZapisy(u) ? await terminy(env, u) : [] });
       }
       if (sciezka === "/status") return json(await status(env, url.searchParams.get("ref"), adres));
       throw new Blad(404, "Nie znaleziono.");

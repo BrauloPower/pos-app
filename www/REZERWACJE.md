@@ -7,6 +7,8 @@ Zwykłe `python3 build.py` tworzy **wersję próbną**: przykładowe terminy, be
 ## Usługi i zasady
 Wszystko w `uslugi.json`: ceny, czas blokowany w kalendarzu (`min`), kalendarz (`kalendarz`), wyprzedzenie, horyzont, ważność vouchera, zadatek (`zadatek_zl` dla usług droższych niż `zadatek_powyzej_zl`, tańsze płatne w całości) i termin zmiany wizyty (`zmiana_h`). Ceny w tekstach strony są osobno w `build.py`, więc przy zmianie ceny popraw oba pliki.
 
+Zapisy online mają grupy usług z `"online": true` (teraz tylko Bikefitting). Przy pozostałych klient widzi telefon, formularz i voucher.
+
 ## Jak wpisywać dostępność
 Wszyscy wpisują terminy w jednym wspólnym kalendarzu Google, udostępnionym prowadzącym z prawem edycji. W jednym czasie jest jedna wizyta.
 - `Wolne` o 9:00 to jeden termin na 9:00, na dowolną usługę. Długość wydarzenia nie ma znaczenia. Może się powtarzać co tydzień.
