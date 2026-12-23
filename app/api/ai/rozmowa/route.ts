@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { zapytajAgenta } from "@/lib/ai/agent";
-import { kluczBedrock, opisBledu } from "@/lib/ai/klient";
+import { kluczAI, opisBledu } from "@/lib/ai/klient";
 import type { Tryb, Zdarzenie } from "@/lib/ai/typy";
 import { ustawieniaAI } from "@/lib/ai/ustawienia";
 import { getAppSettings } from "@/lib/settings";
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   if (!pytanie || !sesja) return blad("Napisz pytanie.", 400);
 
   const ust = ustawieniaAI((await getAppSettings()).company.ai);
-  const klucz = ust.polaczony ? await kluczBedrock() : null;
+  const klucz = ust.polaczony ? await kluczAI(ust.dostawca) : null;
   if (!klucz) return blad("Agent nie jest jeszcze połączony. Zrób to w zakładce Agent AI.", 409);
 
   const supabase = await createClient();
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
       };
       try {
         const wspolne = { session_id: sesja, athlete_id: zawodnik, mode: tryb };
-        const o = await zapytajAgenta({ supabase, klucz, region: ust.region, model: ust.model, tryb, sesja, athleteId: zawodnik, pytanie, wyslij });
+        const o = await zapytajAgenta({ supabase, dostawca: ust.dostawca, klucz, region: ust.region, model: ust.model, tryb, sesja, athleteId: zawodnik, pytanie, wyslij });
         // Pytanie i odpowiedź zapisujemy razem, żeby nieudana próba nie zostawiała w historii pytania bez odpowiedzi
         const { error } = await supabase.from("ai_messages").insert([
           { ...wspolne, role: "user", content: pytanie, extra: {}, usage: null },
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
         if (error) wyslij({ t: "blad", v: "Odpowiedź jest, ale nie udało się jej zapisać w historii." });
         wyslij({ t: "koniec" });
       } catch (e) {
-        wyslij({ t: "blad", v: opisBledu(e) });
+        wyslij({ t: "blad", v: opisBledu(e, ust.dostawca) });
       } finally {
         if (otwarty) {
           try {
