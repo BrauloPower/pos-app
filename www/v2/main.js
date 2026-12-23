@@ -132,7 +132,7 @@
   // ---------- od czego zacząć ----------
   const RES = {
     wynik: ['Badanie wydolnościowe + opieka trenerska', 'Zaczynamy od badania NIRS, MOXY i PNOE, które pokazuje progi i limitery. Na tej podstawie trener układa plan na TrainingPeaks i prowadzi Cię do startu docelowego.', '/opiekatrenerska'],
-    bol: ['Bikefitting', 'Ból kolan, pleców czy drętwienie stóp to najczęściej kwestia ustawienia. Fizjoterapeuta sportowy dopasuje rower do Twojego ciała w około 3 godziny. Od 750 zł.', '/bikefitting'],
+    bol: ['Bikefitting', 'Ból kolan, pleców czy drętwienie stóp to najczęściej kwestia ustawienia. Doświadczony bikefitter dopasuje rower do Twojego ciała w około 3 godziny. Od 750 zł.', '/bikefitting'],
     start: ['Badanie wydolnościowe', 'Poznasz swoje progi metaboliczne, zapotrzebowanie na tlen i priorytety treningowe. Kompleksowa ocena: 450 zł.', '/badania-wydolnosciowe'],
     sila: ['Trening motoryczny', 'Siła, moc i odporność na kontuzje pod Twój sport. Trening indywidualny od 150 zł.', '/treningmotoryczny'],
     regen: ['Tlenoterapia hiperbaryczna', 'Sesja 60 minut w komorze hiperbarycznej w tym samym studiu, w którym trenujesz. 130 zł.', '/tlenoterapia-hiperbaryczna'],
