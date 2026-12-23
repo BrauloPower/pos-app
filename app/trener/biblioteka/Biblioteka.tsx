@@ -8,6 +8,7 @@ import { czas, liczbaPL } from "@/lib/format-sport";
 import { parsujKroki, SPORTY } from "@/lib/plan/kroki";
 import { Schodki } from "@/components/plan/Schodki";
 import { ImportSzablonow } from "./ImportSzablonow";
+import { TreningZOpisu } from "./TreningZOpisu";
 import { usunKategorie, usunZBiblioteki, zapiszKategorie, zapiszWBibliotece } from "../kalendarz/actions";
 
 interface Pozycja {
@@ -25,9 +26,10 @@ interface Pozycja {
 
 const SPORT = Object.fromEntries(SPORTY.map((s) => [s.kod, s.nazwa])) as Record<string, string>;
 
-export function Biblioteka({ treningi, kategorie, powrot }: { treningi: Pozycja[]; kategorie: Kategoria[]; powrot: { href: string; nazwa: string } | null }) {
+export function Biblioteka({ treningi, kategorie, powrot, zawodnicy, wybrany }: { treningi: Pozycja[]; kategorie: Kategoria[]; powrot: { href: string; nazwa: string } | null; zawodnicy: { id: string; nazwa: string }[]; wybrany: string | null }) {
   const [edycja, setEdycja] = useState<TreningWEdytorze | null>(null);
   const [wgrywanie, setWgrywanie] = useState(false);
+  const [zOpisu, setZOpisu] = useState(false);
   const [kat, setKat] = useState("");
   const [szukaj, setSzukaj] = useState("");
   const [stan, setStan] = useState<{ ok?: string; blad?: string }>({});
@@ -49,6 +51,9 @@ export function Biblioteka({ treningi, kategorie, powrot }: { treningi: Pozycja[
           <h1 className="m-0 text-2xl font-extrabold tracking-[-0.03em]">Biblioteka treningów</h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button type="button" className="przycisk-jasny" onClick={() => setZOpisu(true)}>
+            Trening z opisu (AI)
+          </button>
           <button type="button" className="przycisk-jasny" onClick={() => setWgrywanie(true)}>
             Wgraj szablony (FIT, ZWO, MRC, ERG)
           </button>
@@ -130,6 +135,18 @@ export function Biblioteka({ treningi, kategorie, powrot }: { treningi: Pozycja[
         </section>
       </div>
 
+      {zOpisu && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/60">
+          <div className="h-full w-full max-w-2xl bg-panel p-3 shadow-2xl sm:p-4" role="dialog" aria-modal="true" aria-label="Trening z opisu">
+            <TreningZOpisu
+              zawodnicy={zawodnicy}
+              poczatkowy={wybrany}
+              zamknij={() => setZOpisu(false)}
+              otworz={(x) => setEdycja({ name: x.name, sport: x.sport, description: x.description, steps: x.steps, exercises: x.exercises, duration_secs: x.duration_secs, tss_est: x.tss_est })}
+            />
+          </div>
+        </div>
+      )}
       {wgrywanie && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/60">
           <div className="h-full w-full max-w-3xl overflow-y-auto bg-panel p-3 shadow-2xl sm:p-4" role="dialog" aria-modal="true" aria-label="Wgraj szablony">

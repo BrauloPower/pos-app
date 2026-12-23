@@ -9,7 +9,7 @@ import { WERSJA_ZGOD } from "@/lib/zgody";
 export async function zmienZgode(fd: FormData): Promise<void> {
   const ja = await requireRole("athlete");
   const typ = String(fd.get("typ"));
-  if (typ !== "health_data" && typ !== "cycle_phase") return;
+  if (typ !== "health_data" && typ !== "cycle_phase" && typ !== "ai") return;
   const supabase = await createClient();
   await supabase.from("consents").insert({
     user_id: ja.id,
@@ -18,4 +18,5 @@ export async function zmienZgode(fd: FormData): Promise<void> {
     document_version: WERSJA_ZGOD,
   });
   revalidatePath("/zawodnik/konto");
+  revalidatePath("/zawodnik");
 }

@@ -6,6 +6,7 @@ import { pobierzWskazniki } from "@/lib/wskazniki";
 import { Logo } from "@/components/Logo";
 import { PrzyciskOceny } from "@/components/ocena/OcenaTreningu";
 import { ocenaZ } from "@/lib/ocena";
+import { PytanieOZgode } from "@/components/ai/PytanieOZgode";
 import { Pierscien } from "@/components/Pierscien";
 import { dataPL, dniTygodnia, dodajDni, dzisiaj, krotkiDzien, poniedzialek } from "@/lib/daty";
 import { czas, liczbaPL, NAZWA_SPORTU, procent, rodzajSportu, tempoLubPredkosc } from "@/lib/format-sport";
@@ -30,7 +31,7 @@ export default async function StartZawodnika() {
   const tydzien = dniTygodnia(poniedzialek(dzis));
   const [pon, nd] = [tydzien[0], tydzien[6]];
 
-  const [{ data: ostatni }, { data: plan }, { data: forma }, { data: ap }, { data: planTyg }, { data: zIntervals }, { data: wykTyg }] = await Promise.all([
+  const [{ data: ostatni }, { data: plan }, { data: forma }, { data: ap }, { data: planTyg }, { data: zIntervals }, { data: wykTyg }, { data: zgodaAi }] = await Promise.all([
     supabase.from("activities").select("*, activity_feedback(feel, fatigue, comment)").eq("athlete_id", ja.id).order("start_local", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("planned_workouts").select("id, day, name, sport, moving_time, training_load").eq("athlete_id", ja.id).in("day", [dzis, jutro]).order("day"),
     supabase.from("wellness").select("day, ctl").eq("athlete_id", ja.id).gte("day", dodajDni(dzis, -42)).order("day"),
@@ -38,6 +39,7 @@ export default async function StartZawodnika() {
     supabase.from("plan_items").select("id, day, name").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd).order("sort"),
     supabase.from("planned_workouts").select("id, day, name").eq("athlete_id", ja.id).is("external_id", null).gte("day", pon).lte("day", nd),
     supabase.from("activities").select("day, plan_id, app_plan_id").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd),
+    company.ai?.polaczony ? supabase.from("current_consents").select("granted").eq("user_id", ja.id).eq("type", "ai").limit(1) : { data: null },
   ]);
 
   const nazwaDnia = new Date().toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Warsaw" });
@@ -91,6 +93,8 @@ export default async function StartZawodnika() {
           <span className="text-sm text-szary">Bez tego trener nie zobaczy Twoich treningów. Zobacz instrukcję →</span>
         </Link>
       ) : null}
+
+      {zgodaAi?.length === 0 && <PytanieOZgode />}
 
       {widoczny("week_completion") && (
         <section className="karta flex flex-col gap-4" aria-label="Ten tydzień">

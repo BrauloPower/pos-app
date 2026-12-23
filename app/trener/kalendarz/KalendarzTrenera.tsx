@@ -369,7 +369,16 @@ export function KalendarzTrenera({
           </div>
         </div>
 
-        {panel === "analiza" && <PanelAnalizy analiza={analiza} nazwa={zawodnik.nazwa} zamknij={() => setPanel(null)} />}
+        {panel === "analiza" && (
+          <PanelAnalizy
+            analiza={analiza}
+            nazwa={zawodnik.nazwa}
+            zawodnikId={zawodnik.id}
+            progi={progi}
+            zamknij={() => setPanel(null)}
+            otworzTrening={(x) => setEdytor({ name: x.name, sport: x.sport, description: x.description, steps: x.steps, exercises: x.exercises, duration_secs: x.duration_secs, tss_est: x.tss_est, day: x.day && x.day >= dzis ? x.day : dodajDni(dzis, 1) })}
+          />
+        )}
         {panel === "porownanie" && <PanelPorownania p={porownanie} nazwa={zawodnik.nazwa} zamknij={() => setPanel(null)} />}
 
         {/* Biblioteka – przeciągnij trening na dzień */}

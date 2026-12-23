@@ -27,8 +27,14 @@ export const ZGODY: Record<TypZgody, { tytul: string; tresc: string; wymagana: (
       "Wyrażam zgodę na przetwarzanie informacji o fazie cyklu menstruacyjnego, aby trener mógł uwzględnić ją w planie. Zgoda jest dobrowolna i mogę ją wycofać w każdej chwili.",
     wymagana: () => false,
   },
+  ai: {
+    tytul: "Analiza z pomocą AI (opcjonalnie)",
+    tresc:
+      "Wyrażam zgodę, aby trener analizował moje dane treningowe i dane o zdrowiu (m.in. tętno, HRV, sen, wyniki badań, moje komentarze i notatki) z pomocą modelu AI Claude działającego w usłudze Amazon Bedrock w regionach Unii Europejskiej. Wysyłane są bez imienia i nazwiska oraz bez fazy cyklu. AI tylko podpowiada, o planie decyduje trener. Zgoda jest dobrowolna, jej brak nie wpływa na współpracę i mogę ją wycofać w każdej chwili w zakładce Konto.",
+    wymagana: () => false,
+  },
 };
 
 export function zgodyDlaRoli(rola: string): TypZgody[] {
-  return rola === "athlete" ? ["terms", "privacy", "health_data", "cycle_phase"] : ["terms", "privacy"];
+  return rola === "athlete" ? ["terms", "privacy", "health_data", "cycle_phase", "ai"] : ["terms", "privacy"];
 }
