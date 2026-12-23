@@ -26,8 +26,15 @@ assert.equal(new Date(polnoc("2027-07-15")).toISOString(), "2027-07-14T22:00:00.
     { summary: "Wolne", start: dt("2027-01-16T09:00:00+01:00"), end: dt("2027-01-16T12:00:00+01:00") },
     { summary: "Urlop", start: { date: "2027-01-16" }, end: { date: "2027-01-17" } },
   ];
-  const t = wolneTerminy({ ...podziel(z, "bikefitting"), minuty: 90, odKiedy: 0 }).map((x) => new Date(x).toISOString().slice(0, 16));
+  const t = wolneTerminy({ ...podziel(z, "bikefitting"), minuty: 90, krotka: 90, odKiedy: 0 }).map((x) => new Date(x).toISOString().slice(0, 16));
   assert.deepEqual(t, ["2027-01-15T10:00"]);
+  // okno 3 h: jeden fitting albo dwie krótkie wizyty co 1,5 h; zajęta połowa zostawia drugą, ale blokuje fitting
+  const okno = { okna: [{ od: 0, do: 180 * 60000 }], krotka: 90, odKiedy: 0 }, pol = [{ od: 0, do: 90 * 60000 }];
+  assert.deepEqual(wolneTerminy({ ...okno, zajete: [], minuty: 180 }), [0]);
+  assert.deepEqual(wolneTerminy({ ...okno, zajete: [], minuty: 90 }), [0, 90 * 60000]);
+  assert.deepEqual(wolneTerminy({ ...okno, zajete: [], minuty: 60 }), [0, 90 * 60000]);
+  assert.deepEqual(wolneTerminy({ ...okno, zajete: pol, minuty: 90 }), [90 * 60000]);
+  assert.deepEqual(wolneTerminy({ ...okno, zajete: pol, minuty: 180 }), []);
   // prywatny kalendarz: liczą się tylko wydarzenia z godziną, oznaczone jako zajęte
   assert.deepEqual(zajeteGodziny([z[3], z[5], { ...z[3], transparency: "transparent" }, { ...z[3], status: "cancelled" }]).length, 1);
 }

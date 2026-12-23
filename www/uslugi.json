@@ -2,6 +2,7 @@
   "ustawienia": {
     "wyprzedzenie_h": 24,
     "horyzont_dni": 120,
+    "krotka_wizyta_min": 90,
     "zadatek_zl": 100,
     "zadatek_powyzej_zl": 290,
     "zmiana_h": 48,
@@ -20,7 +21,7 @@
     { "id": "fit-tri", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Bikefitting triathlon / TT", "opis": "Rower triathlonowy lub do jazdy na czas", "cena": 850, "min": 180, "kalendarz": "studio" },
     { "id": "fit-2", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Bikefitting dwóch rowerów", "opis": "Dwa rowery dowolnego rodzaju poza triathlonowym", "cena": 1150, "min": 240, "kalendarz": "studio", "rowery": [["Szosowy", "Gravelowy", "MTB XC / XCM", "Enduro", "Downhill", "E-MTB", "Ostre koło (tor)", "Turystyczny"], ["Szosowy", "Gravelowy", "MTB XC / XCM", "Enduro", "Downhill", "E-MTB", "Ostre koło (tor)", "Turystyczny"]] },
     { "id": "fit-2-tri", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Bikefitting dwóch rowerów, w tym triathlon / TT", "opis": "Rower triathlonowy lub czasowy i drugi dowolnego rodzaju", "cena": 1250, "min": 240, "kalendarz": "studio", "rowery": [["Triathlonowy lub TT"], ["Szosowy", "Gravelowy", "MTB XC / XCM", "Enduro", "Downhill", "E-MTB", "Ostre koło (tor)", "Turystyczny"]] },
-    { "id": "fit-konsultacja", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Konsultacja bikefittingowa", "opis": "Drobne korekty ustawienia", "cena": 300, "min": 60, "kalendarz": "studio", "rowery": [["Szosowy", "Gravelowy", "MTB XC / XCM", "Enduro", "Downhill", "E-MTB", "Ostre koło (tor)", "Turystyczny", "Triathlonowy lub TT"]] },
+    { "id": "fit-konsultacja", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Konsultacja bikefittingowa", "opis": "Drobne korekty ustawienia", "cena": 300, "min": 90, "kalendarz": "studio", "rowery": [["Szosowy", "Gravelowy", "MTB XC / XCM", "Enduro", "Downhill", "E-MTB", "Ostre koło (tor)", "Turystyczny", "Triathlonowy lub TT"]] },
     { "id": "fit-siodlo", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Dobór siodła", "opis": "Na matach tensometrycznych Gebiomized", "cena": 400, "min": 90, "kalendarz": "studio", "rowery": [["Szosowy", "Gravelowy", "MTB XC / XCM", "Enduro", "Downhill", "E-MTB", "Ostre koło (tor)", "Turystyczny", "Triathlonowy lub TT"]] },
     { "id": "fit-wkladki", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Wkładki FootBalance", "opis": "Indywidualne, wykonane na miejscu", "cena": 400, "min": 60, "kalendarz": "studio" },
     { "id": "badanie", "temat": "Badanie wydolnościowe", "grupa": "Badania", "haslo": "badania", "nazwa": "Badanie wydolnościowe", "opis": "NIRS, MOXY i PNOE, kompleksowa ocena", "cena": 450, "min": 90, "kalendarz": "studio" },

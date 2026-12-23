@@ -11,7 +11,8 @@ Zapisy online mają grupy usług z `"online": true` (teraz tylko Bikefitting). P
 
 ## Jak wpisywać dostępność
 Wszyscy wpisują terminy w jednym wspólnym kalendarzu Google, udostępnionym prowadzącym z prawem edycji. W jednym czasie jest jedna wizyta.
-- `Wolne` o 9:00 to jeden termin na 9:00, na dowolną usługę. Długość wydarzenia nie ma znaczenia. Może się powtarzać co tydzień.
+- `Wolne` o 9:00 to jeden termin na 9:00, na dowolną usługę. Może się powtarzać co tydzień.
+- Wizyty do 1,5 h (`krotka_wizyta_min`) dzielą wydarzenie na części: `Wolne` 9:00–12:00 to jeden fitting o 9:00 albo dwie krótkie wizyty, o 9:00 i 10:30. Dlatego wpisuj wydarzenia 3-godzinne.
 - `Wolne: bikefitting` (także `badania`, `trening`, `tlenoterapia`, kilka po przecinku) otwiera termin tylko na te usługi.
 - Dłuższa usługa zasłania kolejny termin, jeśli na niego nachodzi (4 h od 9:00 zajmuje też 12:30).
 - Każde inne wydarzenie, np. `Urlop`, zajmuje czas. Opłacona rezerwacja wpisuje się sama. Przeniesienie jej w kalendarzu zwalnia starą godzinę.

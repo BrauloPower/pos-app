@@ -11,14 +11,14 @@
   const blad = t => { throw new Error(t); };
   const kod = 'POS-TEST-2027-DEMO';
 
-  function terminy() {
+  function terminy(u) {
     const wynik = [], odKiedy = Date.now() + U.wyprzedzenie_h * 36e5;
     for (const [od, doo, dni] of OKRESY)
       for (let d = new Date(`${od}T00:00`); d <= new Date(`${doo}T00:00`); d.setDate(d.getDate() + 1)) {
         if (WOLNE_OD_PRACY.some(x => +new Date(`${x}T00:00`) === +d)) continue;
         for (const g of dni[d.getDay()] || []) {
           const [h, m] = g.split(':'), t = new Date(d).setHours(h, m);
-          if (t >= odKiedy) wynik.push(t);
+          for (const x of u.min <= U.krotka_wizyta_min ? [t, t + U.krotka_wizyta_min * 6e4] : [t]) if (x >= odKiedy) wynik.push(x);
         }
       }
     return wynik;
@@ -45,7 +45,7 @@
     await new Promise(r => setTimeout(r, 250));
     const url = new URL(sciezka, 'https://demo.invalid');
     const u = uslugi.find(x => x.id === (d?.usluga || url.searchParams.get('usluga')));
-    if (url.pathname === '/terminy') return { terminy: terminy() };
+    if (url.pathname === '/terminy') return { terminy: terminy(u) };
     if (url.pathname === '/status') return zapisane[url.searchParams.get('ref')] || blad('To była wersja próbna.');
     if (url.pathname === '/voucher/sprawdz') return d.kod.toUpperCase().trim() === kod ? { nazwa: 'Voucher próbny', saldo: 30000 } : blad(`Nie znaleźliśmy takiego vouchera. W wersji próbnej wpisz ${kod}.`);
     if (url.pathname === '/anuluj') return {};
