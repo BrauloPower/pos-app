@@ -328,7 +328,7 @@ home = f'''
 <div class="tms">{team_mini}</div>
 <div class="gal mt">
 <figure class="w rv">{img("grupa-gory", "Trening grupowy w górach")}</figure><figure class="t rv d1">{img("fit-pomiar", "Pomiar roweru podczas bikefittingu")}</figure><figure class="rv d2">{img("nirs-moxy", "Czujnik NIRS Moxy na udzie")}</figure>
-<figure class="rv">{img("studio-wnetrze", "Wnętrze studia Power of Science Performance Lab")}</figure><figure class="rv d1">{img("studio-trenazery", "Trening grupowy na trenażerach w studiu")}</figure><figure class="w rv d2">{img("alpy-grupa", "Wyjazd rowerowy w Alpy")}</figure></div></div></section>
+<figure class="rv">{img("studio-wnetrze", "Wnętrze studia Power of Science Performance Lab")}</figure><figure class="rv d1">{img("studio-trenazery", "Trening grupowy na trenażerach w studiu")}</figure><figure class="rv d2">{img("alpy-grupa", "Wyjazd rowerowy w Alpy")}</figure></div></div></section>
 
 {REVIEWS}
 
