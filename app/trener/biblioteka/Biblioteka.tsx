@@ -18,6 +18,7 @@ interface Pozycja {
   subtype_id: string | null;
   description: string | null;
   steps: unknown;
+  exercises?: unknown;
   duration_secs: number | null;
   tss_est: number | null;
 }
@@ -80,7 +81,7 @@ export function Biblioteka({ treningi, kategorie, powrot }: { treningi: Pozycja[
                   type="button"
                   className="flex min-w-0 flex-1 flex-col text-left"
                   onClick={() =>
-                    setEdycja({ id: t.id, name: t.name, sport: t.sport, description: t.description, steps: t.steps, duration_secs: t.duration_secs, tss_est: t.tss_est, category_id: t.category_id, subtype_id: t.subtype_id })
+                    setEdycja({ id: t.id, name: t.name, sport: t.sport, description: t.description, steps: t.steps, exercises: t.exercises, duration_secs: t.duration_secs, tss_est: t.tss_est, category_id: t.category_id, subtype_id: t.subtype_id })
                   }
                 >
                   <span className="font-bold">{t.name}</span>
