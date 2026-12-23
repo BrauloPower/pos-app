@@ -690,7 +690,7 @@ page("/kontakt", "Kontakt i rezerwacja | Power of Science Bielsko-Biała", f"Pow
 # ================================================================ REZERWACJA I VOUCHERY
 REZ_JS = (f'<script type="application/json" id="rez-dane">{json.dumps(REZ, ensure_ascii=False)}</script>'
           + ("" if LIVE else '<script src="/assets/rezerwacja-demo.js" defer></script>') + '<script src="/assets/rezerwacja.js" defer></script>')
-DEMO_BAR = "" if LIVE else '<p class="rz-demo"><b>Wersja próbna.</b> Terminy są przykładowe, nic nie jest pobierane z konta i maile nie wychodzą.</p>'
+DEMO_BAR = "" if LIVE else '<p class="rz-demo"><b>Wersja próbna.</b> Terminy nie są jeszcze pobierane z kalendarza, nic nie jest pobierane z konta i maile nie wychodzą.</p>'
 HELP = f'''<aside class="rz-help"><div><b>Wolisz umówić się z człowiekiem?</b><span>Zadzwoń albo zostaw wiadomość, oddzwonimy z terminem.</span></div>
 <div class="rz-help-b"><a class="btn btn-g" href="tel:{TEL_FIT.replace(" ", "")}">Zadzwoń {TEL_FIT}</a><a class="btn btn-g" href="/kontakt">Napisz przez formularz</a></div></aside>'''
 ZGODA = 'Akceptuję <a href="/regulamin" target="_blank">regulamin</a> i zapoznałem/am się z <a href="/polityka-prywatnosci" target="_blank">polityką prywatności</a>.'
@@ -705,7 +705,7 @@ def rez_page(tryb, h1, lead, body):
 POLA = '''<label>Imię i nazwisko<input name="imie" required maxlength="100" autocomplete="name"></label>
 <label>E-mail<input name="email" type="email" required maxlength="200" autocomplete="email"></label>'''
 KROKI = ["Rodzaj", "Usługa", "Termin", "Dane", "Płatność"]
-rez = rez_page("rezerwacja", "Zarezerwuj termin", f"Wybierz usługę i godzinę, zapłać BLIK-iem lub kartą. Przy usługach powyżej {REZ['ustawienia']['zaliczka_powyzej_zl']} zł wpłacasz teraz tylko {REZ['ustawienia']['zaliczka_zl']} zł zaliczki, a resztę na miejscu.", f'''
+rez = rez_page("rezerwacja", "Zarezerwuj termin", f"Wybierz usługę i godzinę, zapłać BLIK-iem lub kartą. Przy usługach powyżej {REZ['ustawienia']['zadatek_powyzej_zl']} zł wpłacasz teraz tylko {REZ['ustawienia']['zadatek_zl']} zł zadatku, a resztę na miejscu.", f'''
 <ol class="wz-s">{"".join(f'<li><button type="button" disabled><b>{k}</b><span></span></button></li>' for k in KROKI)}</ol>
 <form class="wz-f" novalidate>
 <section hidden><h2 tabindex="-1">Co Cię interesuje?</h2><div class="wz-g">{"".join(f'<button type="button" data-g="{g["nazwa"]}">{img(g["img"], "")}<b>{g["nazwa"]}</b><span>{g["opis"]}</span></button>' for g in REZ["grupy"])}</div></section>
@@ -742,7 +742,7 @@ page("/voucher", "Voucher na bikefitting i badania | Power of Science",
      "Voucher prezentowy dla kolarza, biegacza i triathlonisty: bikefitting, badanie wydolnościowe, trening lub dowolna kwota. Od razu na e-mail.", vch, scripts=REZ_JS)
 
 page("/regulamin", "Regulamin rezerwacji i voucherów | Power of Science", "Regulamin rezerwacji online i voucherów Power of Science Performance Lab.",
-     f'<section class="sec" style="padding-top:160px"><div class="wrap" style="max-width:820px"><h1 style="font-size:56px;margin-bottom:30px">Regulamin</h1><p>Przy usługach powyżej {REZ["ustawienia"]["zaliczka_powyzej_zl"]} zł płacisz przy rezerwacji {REZ["ustawienia"]["zaliczka_zl"]} zł zaliczki, a resztę na miejscu. Tańsze usługi opłacasz w całości przy rezerwacji.</p><p>Wizytę możesz przełożyć najpóźniej {REZ["ustawienia"]["zmiana_h"]} godzin przed terminem. Przy późniejszym odwołaniu zaliczka nie podlega zwrotowi.</p><p>Pełna treść regulaminu zostanie uzupełniona przed uruchomieniem płatności online.</p></div></section>', noindex=True)
+     f'<section class="sec" style="padding-top:160px"><div class="wrap" style="max-width:820px"><h1 style="font-size:56px;margin-bottom:30px">Regulamin</h1><p>Przy usługach powyżej {REZ["ustawienia"]["zadatek_powyzej_zl"]} zł płacisz przy rezerwacji {REZ["ustawienia"]["zadatek_zl"]} zł zadatku, a resztę na miejscu. Tańsze usługi opłacasz w całości przy rezerwacji.</p><p>Najpóźniej {REZ["ustawienia"]["zmiana_h"]} godzin przed wizytą możesz przenieść ją na inny termin albo zmienić usługę i termin. Przy późniejszym odwołaniu zadatek nie podlega zwrotowi.</p><p>Pełna treść regulaminu zostanie uzupełniona przed uruchomieniem płatności online.</p></div></section>', noindex=True)
 
 page("/polityka-prywatnosci", "Polityka prywatności | Power of Science", "Polityka prywatności Power of Science Performance Lab.",
      '<section class="sec" style="padding-top:160px"><div class="wrap" style="max-width:820px"><h1 style="font-size:56px;margin-bottom:30px">Polityka prywatności</h1><p>Treść polityki prywatności zostanie uzupełniona przed publikacją strony na domenie powerofscience.pl.</p></div></section>')

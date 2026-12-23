@@ -26,13 +26,13 @@ assert.equal(new Date(polnoc("2027-07-15")).toISOString(), "2027-07-14T22:00:00.
     { summary: "Wolne", start: dt("2027-01-16T09:00:00+01:00"), end: dt("2027-01-16T12:00:00+01:00") },
     { summary: "Urlop", start: { date: "2027-01-16" }, end: { date: "2027-01-17" } },
   ];
-  const t = wolneTerminy({ ...podziel(z, "bikefitting"), minuty: 90, krok: 30, odKiedy: 0 }).map((x) => new Date(x).toISOString().slice(0, 16));
-  assert.deepEqual(t, ["2027-01-15T08:30", "2027-01-15T09:00", "2027-01-15T09:30"]);
+  const t = wolneTerminy({ ...podziel(z, "bikefitting"), minuty: 90, odKiedy: 0 }).map((x) => new Date(x).toISOString().slice(0, 16));
+  assert.deepEqual(t, ["2027-01-15T10:00"]);
 }
 
 // --- atrapa Google i Stripe
 const jutro = Math.ceil(Date.now() / 86400000) * 86400000 + 2 * 86400000 + 8 * 3600000; // 08:00 UTC za ok. 3 dni
-const kal = [{ id: "o", summary: "Wolne", start: { dateTime: new Date(jutro).toISOString() }, end: { dateTime: new Date(jutro + 8 * 3600000).toISOString() } }];
+const kal = Array.from({ length: 7 }, (_, i) => ({ id: `o${i}`, summary: "Wolne", start: { dateTime: new Date(jutro + i * 3600000).toISOString() }, end: { dateTime: new Date(jutro + (i + 1) * 3600000).toISOString() } }));
 const sesje = {}, maile = [];
 let gmailPada = false;
 createServer(async (req, res) => {
@@ -57,7 +57,7 @@ const dir = mkdtempSync(join(tmpdir(), "pos-")), stan = join(dir, "stan"), plik 
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
 writeFileSync(plik, Object.entries({
   ADRES: URL_, STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: SEKRET, GOOGLE_SA_EMAIL: "sa@test", GOOGLE_USER: "studio@example.com",
-  GOOGLE_SA_KEY: privateKey.replace(/\n/g, "\\n"), KALENDARZE: '{"maciej":"m","michal":"b","komora":"k"}',
+  GOOGLE_SA_KEY: privateKey.replace(/\n/g, "\\n"), KALENDARZE: '{"studio":"s"}',
   STRIPE_API_URL: `http://127.0.0.1:${ATRAPA}`, GOOGLE_API_URL: `http://127.0.0.1:${ATRAPA}`, GOOGLE_OAUTH_URL: `http://127.0.0.1:${ATRAPA}`,
 }).map(([k, v]) => `${k}='${v}'`).join("\n"));
 const cfg = ["-c", join(WWW, "wrangler.live.toml")];
@@ -78,7 +78,7 @@ const ost = () => Object.values(sesje).at(-1), ref = (s) => new URL(s.sukces).se
 const os = { imie: "Jan <b>Próbny</b>", email: "jan@example.com", tel: "600 100 200", zgoda: true };
 
 let { terminy: T } = await get("/terminy?usluga=fit-szosa");
-assert.equal(T.length, 6); assert.equal(T[0], jutro);
+assert.equal(T.length, 7); assert.equal(T[0], jutro);
 // dwie osoby naraz na ten sam termin: jedna wygrywa
 const para = await Promise.all([1, 2].map(() => post("/rezerwacja", { ...os, usluga: "fit-szosa", rower1: "Gravelowy", start: jutro })));
 assert.deepEqual(para.map((x) => x.s).sort(), [200, 409]);
@@ -90,7 +90,7 @@ assert.equal((await get(`/status?ref=${ref(s1)}`)).status, "oczekuje");
 s1.payment_status = "paid"; s1.status = "complete";
 await Promise.all([hook(s1), hook(s1)]); await hook(s1);
 assert.equal((await get(`/status?ref=${ref(s1)}`)).status, "oplacona");
-assert.equal(kal.length, 2); assert.match(kal[1].description, /Rower: Gravelowy\nZapłacono: online 100 zł\nDo zapłaty na miejscu: 650 zł/); assert.equal(maile.length, 2);
+assert.equal(kal.length, 8); assert.match(kal[7].description, /Rower: Gravelowy\nZapłacono: online 100 zł\nDo zapłaty na miejscu: 650 zł/); assert.equal(maile.length, 2);
 assert(!Buffer.from(maile[0].split("\r\n\r\n")[1], "base64").toString().includes("<b>Próbny"));
 // anulowanie zwalnia termin, opłaconej nie da się anulować
 assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-konsultacja", rower1: "Enduro", start: jutro + 3 * 3600000 })).s, 200);
@@ -107,7 +107,7 @@ const sv = ost(); sv.payment_status = "paid"; sv.status = "complete"; await hook
 const { kod } = await get(`/status?ref=${ref(sv)}`); assert.match(kod, /^POS-(\w{4}-){2}\w{4}$/);
 const saldo = async () => (await post("/voucher/sprawdz", { kod: kod.toLowerCase() })).saldo;
 assert.equal(await saldo(), 50000);
-// na voucherze zostaje 60 zł: brakuje 40 zł do zaliczki, reszta na miejscu
+// na voucherze zostaje 60 zł: brakuje 40 zł do zadatku, reszta na miejscu
 sql(`UPDATE vouchery SET saldo = 6000`);
 assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-szosa", rower1: "Gravelowy", start: jutro + 3 * 3600000, voucher: kod })).s, 200);
 const s2 = ost(); assert.equal(s2.kwota, 4000); assert.equal((await post("/voucher/sprawdz", { kod })).s, 410);
@@ -115,16 +115,16 @@ s2.status = "expired"; await Promise.all([hook(s2, "checkout.session.expired"), 
 assert.equal(await saldo(), 6000); sql(`UPDATE vouchery SET saldo = 50000`);
 gmailPada = true;
 const pelna = await post("/rezerwacja", { ...os, usluga: "motoryczny-1", start: jutro + 3 * 3600000, voucher: kod });
-assert.equal(pelna.ok, true); assert.equal(await saldo(), 35000); assert.equal(kal.length, 3); assert.match(kal[2].description, /Voucher imienny dla: Ola/);
+assert.equal(pelna.ok, true); assert.equal(await saldo(), 35000); assert.equal(kal.length, 9); assert.match(kal[8].description, /Voucher imienny dla: Ola/);
 // mail padł: zadanie cykliczne wysyła go później, bez drugiego wpisu w kalendarzu
 gmailPada = false; const przed = maile.length;
 sql("UPDATE rezerwacje SET blokada = 0"); await fetch(`${URL_}/cdn-cgi/handler/scheduled`); await new Promise((r) => setTimeout(r, 1500));
-assert.equal(maile.length, przed + 2); assert.equal(kal.length, 3);
+assert.equal(maile.length, przed + 2); assert.equal(kal.length, 9);
 // zgubiony webhook: zadanie cykliczne samo sprawdza Stripe
 await post("/rezerwacja", { ...os, usluga: "fit-konsultacja", rower1: "Enduro", start: jutro + 5 * 3600000 });
 const s3 = ost(); s3.payment_status = "paid"; s3.status = "complete";
 sql("UPDATE rezerwacje SET utworzono = utworzono - 600000 WHERE status = 'oczekuje'"); await fetch(`${URL_}/cdn-cgi/handler/scheduled`); await new Promise((r) => setTimeout(r, 1500));
-assert.equal(kal.length, 4);
+assert.equal(kal.length, 10);
 // tańsza usługa: cała kwota online
 assert.equal((await post("/rezerwacja", { ...os, usluga: "motoryczny-1", start: jutro + 6 * 3600000 })).s, 200); assert.equal(ost().kwota, 15000);
 // walidacja

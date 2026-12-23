@@ -18,8 +18,8 @@ const kiedy = (ms) => `${data(ms, { weekday: "long", day: "numeric", month: "lon
 const h = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const usluga = (id) => USLUGI.find((u) => u.id === id);
 const naMiejscu = (r) => r.cena - r.z_vouchera - r.online;
-const naZaliczke = (cena) => cena > U.zaliczka_powyzej_zl * 100;
-const zasada = (r) => `Wizytę można przełożyć najpóźniej ${U.zmiana_h} godzin przed terminem.${naZaliczke(r.cena) ? " Przy późniejszym odwołaniu zaliczka nie podlega zwrotowi." : ""}`;
+const naZadatek = (cena) => cena > U.zadatek_powyzej_zl * 100;
+const zasada = (r) => `Najpóźniej ${U.zmiana_h} godzin przed wizytą możesz przenieść ją na inny termin albo zmienić usługę i termin.${naZadatek(r.cena) ? " Przy późniejszym odwołaniu zadatek nie podlega zwrotowi." : ""}`;
 const zabierz = (u) => GRUPY.find((g) => g.nazwa === u?.grupa)?.zabierz;
 const kalendarzId = (env, k) => (typeof env.KALENDARZE === "string" ? JSON.parse(env.KALENDARZE) : env.KALENDARZE)[k];
 
@@ -54,8 +54,8 @@ async function terminy(env, u) {
     wydarzenia(env, kal, teraz, koniec),
     env.DB.prepare(`SELECT od, do FROM rezerwacje WHERE kalendarz = ?1 AND do > ?2 AND ${ZAJMUJE}`).bind(u.kalendarz, teraz).all(),
   ]);
-  const { okna, zajete } = podziel(zdarzenia, u.haslo);
-  return wolneTerminy({ okna, zajete: [...zajete, ...results], minuty: u.min, krok: U.krok_min, odKiedy: teraz + U.wyprzedzenie_h * 60 * MIN });
+  const { starty, zajete } = podziel(zdarzenia, u.haslo);
+  return wolneTerminy({ starty, zajete: [...zajete, ...results], minuty: u.min, odKiedy: teraz + U.wyprzedzenie_h * 60 * MIN });
 }
 
 // ---------------------------------------------------------------- rezerwacja
@@ -69,12 +69,12 @@ async function voucherPoKodzie(env, kod) {
 }
 
 /**
- * Voucher pokrywa, ile się da. Online płaci się tylko tyle, ile brakuje do zaliczki, a resztę na miejscu.
- * Zaliczka dotyczy usług droższych niż zaliczka_powyzej_zl, tańsze opłaca się w całości. Ta sama zasada jest w public/assets/rezerwacja.js.
+ * Voucher pokrywa, ile się da. Online płaci się tylko tyle, ile brakuje do zadatku, a resztę na miejscu.
+ * Zadatek dotyczy usług droższych niż zadatek_powyzej_zl, tańsze opłaca się w całości. Ta sama zasada jest w public/assets/rezerwacja.js.
  */
 function podzialKwoty(cena, saldo) {
-  const zaliczka = naZaliczke(cena) ? U.zaliczka_zl * 100 : cena;
-  let zV = Math.min(cena, saldo), online = Math.max(0, zaliczka - zV);
+  const zadatek = naZadatek(cena) ? U.zadatek_zl * 100 : cena;
+  let zV = Math.min(cena, saldo), online = Math.max(0, zadatek - zV);
   if (online > 0 && online < MIN_STRIPE) { online = MIN_STRIPE; zV = Math.min(zV, cena - online); }
   return { zV, online };
 }
@@ -116,7 +116,7 @@ async function zarezerwuj(env, d, adres) {
       return { ok: true, id, token };
     }
     const s = await utworzSesje(env, {
-      rodzaj: "rezerwacja", id, nazwa: (online < cena ? "Zaliczka: " : "") + u.nazwa, opis: kiedy(od) + (cena > zV + online ? `. Na miejscu: ${zl(cena - zV - online)}` : ""), kwota: online, email: mail,
+      rodzaj: "rezerwacja", id, nazwa: (online < cena ? "Zadatek: " : "") + u.nazwa, opis: kiedy(od) + (cena > zV + online ? `. Na miejscu: ${zl(cena - zV - online)}` : ""), kwota: online, email: mail,
       sukces: `${adres}/rezerwacja?ok=${id}.${token}`, powrot: `${adres}/rezerwacja?anulowano=${id}.${token}&usluga=${u.id}`,
     });
     await env.DB.prepare("UPDATE rezerwacje SET sesja = ? WHERE id = ?").bind(s.id, id).run();
@@ -169,7 +169,7 @@ async function dokonczRezerwacje(env, id) {
   const wiersze = [["Usługa", u.nazwa], ["Rower", r.rowery], ["Termin", kiedy(r.od)], ["Cena", zl(r.cena)], ["Zapłacono", zaplacono], ["Do zapłaty na miejscu", reszta && zl(reszta)]];
   await wyslijMail(env, {
     do: r.email, temat: `Rezerwacja potwierdzona: ${u.nazwa}`,
-    html: list("Do zobaczenia w studiu!", `<p>Cześć ${h(r.imie)}, Twoja rezerwacja jest potwierdzona.</p>${tabela(wiersze)}${zabierz(u) ? `<p><b>Co zabrać:</b> ${h(zabierz(u))}</p>` : ""}<p>Chcesz zmienić termin? Zadzwoń albo odpowiedz na tę wiadomość. ${zasada(r)}</p>`),
+    html: list("Do zobaczenia w studiu!", `<p>Cześć ${h(r.imie)}, Twoja rezerwacja jest potwierdzona.</p>${tabela(wiersze)}${zabierz(u) ? `<p><b>Co zabrać:</b> ${h(zabierz(u))}</p>` : ""}<p>Chcesz coś zmienić? Zadzwoń albo odpowiedz na tę wiadomość. ${zasada(r)}</p>`),
   });
   await env.DB.prepare("UPDATE rezerwacje SET wyslano = 1 WHERE id = ?").bind(id).run();
   await doStudia(env, `Nowa rezerwacja: ${u.nazwa}`, tabela([...wiersze, ["Klient", r.imie], ["Telefon", r.tel], ["E-mail", r.email], ["NIP", r.nip], ["Uwagi", r.uwagi]]), r.email);

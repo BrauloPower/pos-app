@@ -133,10 +133,10 @@ ${razem ? '<p class="i">BLIK, karta, Apple Pay lub Google Pay. Bezpieczną płat
     let terminy = [], miesiac = null, wybrany = null, zapytanie = 0;
 
     const cena = () => stan.usluga ? stan.usluga.cena * 100 : 0;
-    const naZaliczke = () => cena() > U.zaliczka_powyzej_zl * 100;
+    const naZadatek = () => cena() > U.zadatek_powyzej_zl * 100;
     function kwoty() { // ta sama zasada co podzialKwoty w API
       const c = cena();
-      let voucher = Math.min(c, stan.voucher?.saldo || 0), teraz = Math.max(0, (naZaliczke() ? U.zaliczka_zl * 100 : c) - voucher);
+      let voucher = Math.min(c, stan.voucher?.saldo || 0), teraz = Math.max(0, (naZadatek() ? U.zadatek_zl * 100 : c) - voucher);
       if (teraz > 0 && teraz < 200) { teraz = 200; voucher = Math.min(voucher, c - teraz); }
       return { voucher, teraz, potem: c - voucher - teraz };
     }
@@ -159,10 +159,10 @@ ${razem ? '<p class="i">BLIK, karta, Apple Pay lub Google Pay. Bezpieczną płat
       dalej.disabled = stan.trwa || (k < 3 && !gotowe[k]);
       if (k < 4) dalej.innerHTML = strzalka;
       else dalej.textContent = stan.trwa ? 'Chwileczkę…' : kwoty().teraz ? `Zapłać ${zl(kwoty().teraz)}` : 'Zarezerwuj';
-      if (k === 4) $('.wz-o').textContent = `Wizytę możesz przełożyć najpóźniej ${U.zmiana_h} godzin przed terminem.${naZaliczke() ? ' Przy późniejszym odwołaniu zaliczka nie podlega zwrotowi.' : ''}`;
+      if (k === 4) $('.wz-o').textContent = `Najpóźniej ${U.zmiana_h} godzin przed wizytą możesz przenieść ją na inny termin albo zmienić usługę i termin.${naZadatek() ? ' Przy późniejszym odwołaniu zadatek nie podlega zwrotowi.' : ''}`;
       if (k === 4) $('.wz-p dl').innerHTML = [['Usługa', stan.usluga.nazwa], ...(rowery().length ? [['Rower', rowery().join(' + ')]] : []), ['Termin', `${pelna(stan.start)}, ${godz(stan.start)}–${godz(stan.start + stan.usluga.min * 6e4)}`], ['Miejsce', 'ul. Kustronia 12, Bielsko-Biała'],
         ['Dane', `${form.imie.value}, ${form.email.value}, ${form.tel.value}`], ['Cena', zl(cena())], ...(kwoty().voucher ? [['Voucher', `−${zl(kwoty().voucher)}`]] : []),
-        ...(kwoty().potem ? [...(kwoty().teraz ? [['Zaliczka teraz', zl(kwoty().teraz)]] : []), ['Na miejscu', zl(kwoty().potem)]] : [])]
+        ...(kwoty().potem ? [...(kwoty().teraz ? [['Zadatek teraz', zl(kwoty().teraz)]] : []), ['Na miejscu', zl(kwoty().potem)]] : [])]
         .map(([a, b]) => `<div><dt>${a}</dt><dd>${h(b)}</dd></div>`).join('');
     }
     function idz(k, cicho) {
