@@ -2,7 +2,7 @@ import { requireOnboarded } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getAppSettings, modulWidoczny } from "@/lib/settings";
 import { FormularzAkcji } from "@/components/FormularzAkcji";
-import { ZGODY } from "@/lib/zgody";
+import { zgodaWazna, ZGODY } from "@/lib/zgody";
 import type { AktualnaZgoda } from "@/lib/types";
 import { zapiszMojProfil } from "@/app/trener/ustawienia/actions";
 import { zmienZgode } from "./actions";
@@ -16,7 +16,7 @@ export default async function KontoZawodnika() {
   const ustawienia = await getAppSettings();
   const supabase = await createClient();
   const { data } = await supabase.from("current_consents").select("*").eq("user_id", ja.id);
-  const zgody = new Map(((data ?? []) as AktualnaZgoda[]).map((z) => [z.type, z.granted]));
+  const zgody = new Map(((data ?? []) as AktualnaZgoda[]).map((z) => [z.type, zgodaWazna(z)]));
   const { data: ap } = await supabase.from("athlete_profiles").select("intervals_athlete_id, last_sync_at, sync_error").eq("athlete_id", ja.id).maybeSingle();
   const trenerIntervals = process.env.INTERVALS_COACH_ID || ustawienia.company.intervals_coach_id || null;
 
