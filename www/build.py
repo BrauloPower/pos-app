@@ -292,6 +292,14 @@ home = f'''
 
 {STATS}
 
+<section class="sec sec-t"><div class="wrap"><div class="split">
+<div class="media rv"><video class="autov" muted loop playsinline preload="metadata" poster="/assets/img/badanie-noga-poster.jpg" aria-label="Zbliżenie na pracującą nogę zawodnika podczas badania wydolnościowego na trenażerze"><source src="/assets/badanie-noga.mp4" type="video/mp4"></video>
+<div class="tag"><b>NIRS · MOXY</b>natlenienie mięśnia w czasie rzeczywistym</div></div>
+<div><span class="eyebrow rv">Badanie na żywo</span><h2 class="rv d1">Widzimy, jak pracuje mięsień</h2>
+<p class="rv d2">Czujnik NIRS na udzie mierzy natlenienie mięśnia przez cały wysiłek, a ergospirometria PNOE analizuje wymianę gazową. Parametry rejestrujemy w sposób ciągły, co daje pełniejszy obraz niż pojedyncze pomiary mleczanu.</p>
+<p class="rv d2">Z badania wychodzisz z progami, limiterami i konkretnym kierunkiem treningu.</p>
+<a class="btn btn-p rv d3" href="/badania-wydolnosciowe" style="margin-top:30px">Zobacz badania wydolnościowe {AR}</a></div></div></div></section>
+
 <section class="sec sec-t" id="uslugi"><div class="wrap">
 {head("Oferta", "Diagnostyka, trening,<br>regeneracja", "Trzy gałęzie jednego procesu. Najpierw mierzymy, potem prowadzimy trening i dbamy o regenerację.")}
 <nav class="br-nav rv" aria-label="Gałęzie oferty">{br_nav}</nav>

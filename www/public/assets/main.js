@@ -53,6 +53,13 @@
     }));
   }
 
+  // film w tle sekcji: gra tylko wtedy, gdy jest na ekranie
+  const noMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('video.autov').forEach(v => {
+    if (noMotion) { v.controls = true; return; }
+    new IntersectionObserver(es => es.forEach(e => { e.isIntersecting ? v.play().catch(() => { v.controls = true; }) : v.pause(); }), { threshold: .35 }).observe(v);
+  });
+
   // galeria
   const lb = document.querySelector('.lb');
   if (lb) {
