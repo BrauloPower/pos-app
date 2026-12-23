@@ -716,7 +716,7 @@ rez = rez_page("rezerwacja", "Zarezerwuj termin", f"Bikefitting zarezerwujesz on
 <section hidden><h2 tabindex="-1">Twoje dane</h2><div class="wz-r"></div><div class="rz-p">{POLA}
 <label>Telefon<input name="tel" type="tel" required maxlength="30" autocomplete="tel"></label>
 <label>NIP do faktury <small>(opcjonalnie)</small><input name="nip" maxlength="20" inputmode="numeric"></label>
-<label class="full">Uwagi <small>(opcjonalnie)</small><textarea name="uwagi" maxlength="1000" placeholder="Na przykład model roweru albo co Ci dolega"></textarea></label>
+<label class="full">Uwagi <small>(opcjonalnie)</small><textarea name="uwagi" maxlength="1000" placeholder="Na przykład marka i model roweru. O zdrowiu porozmawiamy na miejscu."></textarea></label>
 <label class="full rz-z" hidden><input type="checkbox" name="warunek"><span></span></label></div></section>
 <section hidden><h2 tabindex="-1">Sprawdź i zapłać</h2><div class="wz-p"><dl></dl><div class="rz-p">
 <details class="full rz-v"><summary>Mam voucher</summary><div><input name="voucher" placeholder="POS-XXXX-XXXX-XXXX" autocomplete="off" aria-label="Kod vouchera"><button type="button" class="btn btn-g">Zastosuj</button></div><p role="status"></p></details>
