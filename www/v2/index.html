@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Power of Science – nowa strona, wersja 2</title>
+<meta name="claude:search" content="Propozycja nowej strony głównej studia treningowo-diagnostycznego dla sportowców wytrzymałościowych. Jasny, laboratoryjny wygląd z siatką pomiarową, interaktywny wykres badania wydolnościowego z suwakiem mocy, lista usług z cenami, dobór pierwszego kroku, galeria studia, pakiety opieki trenerskiej i kontakt.">
+<meta name="description" content="Studio treningowo-diagnostyczne w Bielsku-Białej: bikefitting, badania wydolnościowe NIRS i PNOE, opieka trenerska, trening motoryczny, tlenoterapia. 4,9★ w Google.">
+<meta name="theme-color" content="#08131e">
+<link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Przejdź do treści</a>
+
+<header class="hdr" id="hdr">
+  <div class="wrap hdr-in">
+    <a class="logo" href="/" aria-label="Power of Science Performance Lab, strona główna">
+      <img src="img/logo.png" alt="" width="40" height="40">
+      <span>Power of Science<small>Performance Lab</small></span>
+    </a>
+    <nav class="nav" aria-label="Główne menu">
+      <a href="#uslugi">Usługi</a>
+      <a href="#badanie">Badanie</a>
+      <a href="#studio">Studio</a>
+      <a href="/kadra">Kadra</a>
+      <a href="/oferta">Cennik</a>
+      <a href="/kontakt">Kontakt</a>
+    </nav>
+    <a class="btn btn-blue hdr-cta" href="/kontakt">Umów wizytę</a>
+    <button class="burger" id="burger" aria-label="Otwórz menu" aria-expanded="false"><i></i><i></i></button>
+  </div>
+  <nav class="mnav" id="mnav" aria-label="Menu mobilne">
+    <a href="/bikefitting">Bikefitting</a>
+    <a href="/badania-wydolnosciowe">Badania wydolnościowe</a>
+    <a href="/opiekatrenerska">Opieka trenerska</a>
+    <a href="/treningmotoryczny">Trening motoryczny</a>
+    <a href="/tlenoterapia-hiperbaryczna">Tlenoterapia hiperbaryczna</a>
+    <a href="/kadra">Kadra</a>
+    <a href="/oferta">Cennik</a>
+    <a href="/kontakt">Kontakt</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="wrap hero-in">
+    <div class="hero-t">
+      <p class="eyebrow on-ink">Studio treningowo-diagnostyczne · Bielsko-Biała i online</p>
+      <h1>Trening zaczyna się <em>od&nbsp;pomiaru.</em></h1>
+      <p class="lead">Performance Lab to miejsce, w którym diagnostyka spotyka trening. Badania wydolnościowe, bikefitting, opieka trenerska, trening motoryczny i regeneracja w jednym, własnym studiu. Prowadzą je trenerzy, którzy sami ścigali się na najwyższym poziomie.</p>
+      <div class="cta-row">
+        <a class="btn btn-blue" href="/kontakt">Umów wizytę <span aria-hidden="true">→</span></a>
+        <a class="btn btn-line" href="#badanie">Zobacz, co pokazuje badanie</a>
+      </div>
+      <dl class="facts">
+        <div><dt>10+</dt><dd>lat na rynku</dd></div>
+        <div><dt>600+</dt><dd>zadowolonych klientów</dd></div>
+        <div><dt>4,9 <span class="star">★</span></dt><dd>41 opinii w Google</dd></div>
+      </dl>
+    </div>
+    <figure class="hero-ph">
+      <img src="img/hero.webp" alt="Zawodnik podczas badania wydolnościowego z maską do ergospirometrii" fetchpriority="high" width="1964" height="2000">
+      <span class="tick tl"></span><span class="tick tr"></span><span class="tick bl"></span><span class="tick br"></span>
+      <figcaption class="live" aria-hidden="true">
+        <span class="live-h"><i></i>Pomiar w trakcie · przykład</span>
+        <span class="live-r"><b id="lv-hr">152</b><small>HR · ud./min</small></span>
+        <span class="live-r"><b id="lv-smo">58</b><small>SmO₂ · %</small></span>
+        <span class="live-r"><b id="lv-vo">41,6</b><small>VO₂ · ml/kg/min</small></span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ BADANIE: INTERAKTYWNY WYKRES ============ -->
+<section class="sec lab" id="badanie">
+  <div class="wrap">
+    <div class="sec-h">
+      <p class="eyebrow">Badanie wydolnościowe · NIRS, MOXY, PNOE</p>
+      <h2>Zobacz, co widzimy, gdy Ty kręcisz.</h2>
+      <p class="sub">Przesuń suwak mocy i sprawdź, jak zmieniają się tętno, zużycie tlenu i natlenienie mięśnia. Parametry rejestrujemy w sposób ciągły przez cały wysiłek, dlatego progi widać dokładniej niż w pojedynczych pomiarach mleczanu.</p>
+    </div>
+    <div class="lab-g">
+      <div class="chart-card">
+        <div class="chart-top">
+          <span class="lg lg-hr">HR · tętno</span>
+          <span class="lg lg-vo">VO₂ · pochłanianie tlenu</span>
+          <span class="lg lg-smo">SmO₂ · saturacja mięśniowa</span>
+        </div>
+        <svg id="chart" viewBox="0 0 720 480" role="img" aria-label="Przykładowy wykres testu stopniowanego: tętno i zużycie tlenu rosną wraz z mocą, a natlenienie mięśnia spada po przekroczeniu progów."></svg>
+        <label class="pw" for="pw">
+          <span>Moc na trenażerze</span>
+          <input type="range" id="pw" min="100" max="400" step="5" value="240">
+        </label>
+      </div>
+      <div class="readout">
+        <div class="ro-main">
+          <span class="ro-k">Moc</span>
+          <b><span id="ro-w">240</span><small> W</small></b>
+        </div>
+        <div class="ro-grid">
+          <div><span class="ro-k">HR</span><b id="ro-hr">152</b><small>ud./min</small></div>
+          <div><span class="ro-k">VO₂</span><b id="ro-vo">41,6</b><small>ml/kg/min</small></div>
+          <div><span class="ro-k">SmO₂</span><b id="ro-smo">58</b><small>%</small></div>
+        </div>
+        <div class="zone" id="zone">
+          <span class="zone-tag" id="zone-tag">Między progami</span>
+          <h3 id="zone-h">Tempo i praca progowa</h3>
+          <p id="zone-p">Natlenienie mięśnia zaczyna spadać, a oddech wyraźnie przyspiesza. W tym zakresie budujesz wytrzymałość na tempo wyścigowe.</p>
+        </div>
+        <p class="note">Dane przykładowe. Twoje progi i strefy wyznaczamy w badaniu, na rowerze własnym lub stacjonarnym.</p>
+        <a class="btn btn-ink" href="/badania-wydolnosciowe">Badanie wydolnościowe · 450 zł <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ USŁUGI ============ -->
+<section class="sec" id="uslugi">
+  <div class="wrap">
+    <div class="sec-h">
+      <p class="eyebrow">Usługi</p>
+      <h2>Wszystko, czego potrzebuje zawodnik.</h2>
+      <p class="sub">Od ustawienia roweru, przez badania, po plan treningowy i regenerację. Wybierz jedną usługę albo połącz kilka.</p>
+    </div>
+    <div class="svc-g">
+      <ul class="svc-l" id="svc">
+        <li><a class="svc on" href="/bikefitting" data-img="img/fit-lab.webp">
+          <span class="svc-n">01</span>
+          <span class="svc-b"><b>Bikefitting</b><span>Pozycja bez bólu, z mocą i aerodynamiką. Pełny fitting trwa około 3 godzin i prowadzi go fizjoterapeuta sportowy.</span></span>
+          <span class="svc-p">od 750 zł</span><span class="svc-a" aria-hidden="true">→</span>
+          <img src="img/fit-lab.webp" alt="" loading="lazy"></a></li>
+        <li><a class="svc" href="/badania-wydolnosciowe" data-img="img/badanie-spiro.webp">
+          <span class="svc-n">02</span>
+          <span class="svc-b"><b>Badania wydolnościowe</b><span>NIRS, MOXY i ergospirometria PNOE. Progi, limitery i kierunek treningu.</span></span>
+          <span class="svc-p">450 zł</span><span class="svc-a" aria-hidden="true">→</span>
+          <img src="img/badanie-spiro.webp" alt="" loading="lazy"></a></li>
+        <li><a class="svc" href="/opiekatrenerska" data-img="img/grupa-gory.webp">
+          <span class="svc-n">03</span>
+          <span class="svc-b"><b>Opieka trenerska</b><span>Plan na TrainingPeaks, analiza w WKO5 i stały kontakt z trenerem Michałem Braulińskim.</span></span>
+          <span class="svc-p">od 600 zł / mies.</span><span class="svc-a" aria-hidden="true">→</span>
+          <img src="img/grupa-gory.webp" alt="" loading="lazy"></a></li>
+        <li><a class="svc" href="/treningmotoryczny" data-img="img/gym.webp">
+          <span class="svc-n">04</span>
+          <span class="svc-b"><b>Trening motoryczny</b><span>Siła, moc i odporność na kontuzje, ułożone pod Twój sport i cele.</span></span>
+          <span class="svc-p">od 150 zł</span><span class="svc-a" aria-hidden="true">→</span>
+          <img src="img/gym.webp" alt="" loading="lazy"></a></li>
+        <li><a class="svc" href="/tlenoterapia-hiperbaryczna" data-img="img/tlen-komora.webp">
+          <span class="svc-n">05</span>
+          <span class="svc-b"><b>Tlenoterapia hiperbaryczna</b><span>Sesje w komorze hiperbarycznej w tym samym studiu.</span></span>
+          <span class="svc-p">130 zł / 60 min</span><span class="svc-a" aria-hidden="true">→</span>
+          <img src="img/tlen-komora.webp" alt="" loading="lazy"></a></li>
+        <li><a class="svc" href="https://tour.peleton.cc" rel="noopener" data-img="img/alpy-grupa.webp">
+          <span class="svc-n">06</span>
+          <span class="svc-b"><b>Peleton Tour</b><span>Wyjazdy rowerowe po Europie i Azji w 2027: Majorka, Calpe, Pireneje, Alpy i Tajwan.</span></span>
+          <span class="svc-p">terminy 2027</span><span class="svc-a" aria-hidden="true">↗</span>
+          <img src="img/alpy-grupa.webp" alt="" loading="lazy"></a></li>
+      </ul>
+      <figure class="svc-ph" aria-hidden="true">
+        <img id="svc-img" src="img/fit-lab.webp" alt="">
+        <span class="tick tl"></span><span class="tick tr"></span><span class="tick bl"></span><span class="tick br"></span>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ OD CZEGO ZACZĄĆ ============ -->
+<section class="sec ink" id="start">
+  <div class="wrap pick-g">
+    <div>
+      <p class="eyebrow on-ink">Od czego zacząć</p>
+      <h2>Powiedz, czego szukasz. Podpowiemy pierwszy krok.</h2>
+      <div class="chips" id="pick" role="group" aria-label="Wybierz swój cel">
+        <button class="chip on" data-k="wynik" aria-pressed="true">Chcę poprawić wynik na zawodach</button>
+        <button class="chip" data-k="bol" aria-pressed="false">Coś mnie boli na rowerze</button>
+        <button class="chip" data-k="start" aria-pressed="false">Chcę poznać swoje progi i strefy</button>
+        <button class="chip" data-k="sila" aria-pressed="false">Brakuje mi siły i stabilizacji</button>
+        <button class="chip" data-k="regen" aria-pressed="false">Szukam regeneracji</button>
+        <button class="chip" data-k="wyjazd" aria-pressed="false">Szukam wyjazdu rowerowego</button>
+      </div>
+    </div>
+    <div class="pick-r" id="pick-r" aria-live="polite">
+      <span class="ro-k">Polecamy na start</span>
+      <h3 id="pick-h">Badanie wydolnościowe + opieka trenerska</h3>
+      <p id="pick-p">Zaczynamy od badania NIRS, MOXY i PNOE, które pokazuje progi i limitery. Na tej podstawie trener układa plan na TrainingPeaks i prowadzi Cię do startu docelowego.</p>
+      <a class="btn btn-blue" id="pick-a" href="/opiekatrenerska">Zobacz szczegóły <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STUDIO ============ -->
+<section class="sec" id="studio">
+  <div class="wrap">
+    <div class="sec-h row">
+      <div>
+        <p class="eyebrow">Własne centrum · ul. Kustronia 12</p>
+        <h2>Jedno studio, pełny proces.</h2>
+        <p class="sub">Badanie, ustawienie roweru, trening motoryczny, regeneracja i plan treningowy bez biegania po różnych miejscach. Na miejscu w Bielsku-Białej, a opieka trenerska także online w całej Polsce.</p>
+      </div>
+      <div class="gal-nav">
+        <button id="gal-prev" aria-label="Poprzednie zdjęcie">←</button>
+        <button id="gal-next" aria-label="Następne zdjęcie">→</button>
+      </div>
+    </div>
+  </div>
+  <div class="gal" id="gal" tabindex="0" aria-label="Zdjęcia studia">
+    <figure><img src="img/studio-2.webp" alt="Wnętrze studia z napisem Power of Science Performance Lab" loading="lazy"><figcaption><b>01</b>Strefa konsultacji i fittingu</figcaption></figure>
+    <figure><img src="img/fitting-1.webp" alt="Kolarz na stanowisku do bikefittingu" loading="lazy"><figcaption><b>02</b>Stanowisko do bikefittingu</figcaption></figure>
+    <figure><img src="img/badanie-spiro.webp" alt="Badanie wydolnościowe na trenażerze" loading="lazy"><figcaption><b>03</b>Badanie z ergospirometrią</figcaption></figure>
+    <figure><img src="img/studio-trenazery.webp" alt="Trening grupowy na trenażerach" loading="lazy"><figcaption><b>04</b>Treningi grupowe na trenażerach</figcaption></figure>
+    <figure class="tall"><img src="img/tlen-komora.webp" alt="Komora hiperbaryczna w studiu" loading="lazy"><figcaption><b>05</b>Komora hiperbaryczna</figcaption></figure>
+    <figure class="tall"><img src="img/fit-kamera.webp" alt="Nagrywanie pozycji do analizy wideo" loading="lazy"><figcaption><b>06</b>Analiza wideo pozycji</figcaption></figure>
+    <figure><img src="img/budynek.webp" alt="Budynek studia przy ul. Kustronia 12 w Bielsku-Białej" loading="lazy"><figcaption><b>07</b>Bielsko-Biała, ul. Kustronia 12</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ DLACZEGO + KADRA ============ -->
+<section class="sec grid-bg" id="dlaczego">
+  <div class="wrap">
+    <div class="sec-h">
+      <p class="eyebrow">Dlaczego Power of Science</p>
+      <h2>Nauka i praktyka w jednym zespole.</h2>
+    </div>
+    <ol class="why">
+      <li><b>Pomiar zamiast zgadywania</b><span>NIRS, ergospirometria, analiza wideo Dartfish i maty tensometryczne Gebiomized.</span></li>
+      <li><b>Wykształcenie z AWF</b><span>Cała kadra to wychowankowie Akademii Wychowania Fizycznego, z wiedzą z fizjologii, biomechaniki i przygotowania motorycznego.</span></li>
+      <li><b>Trenerzy z peletonu</b><span>Mistrz Świata Masters w jeździe na czas i kolarz elity w zespole.</span></li>
+      <li><b>Stały dialog</b><span>Kontakt telefoniczny, mailowy, WhatsApp i Messenger, bez limitów.</span></li>
+    </ol>
+    <div class="team">
+      <a class="mem" href="/kadra"><span class="av">MB</span><span><b>Michał Brauliński</b><small>Trener i fizjolog, Mistrz Świata Masters</small></span><i aria-hidden="true">→</i></a>
+      <a class="mem" href="/kadra"><span class="av">MP</span><span><b>Maciej Potucha</b><small>Bikefitter i trener przygotowania motorycznego</small></span><i aria-hidden="true">→</i></a>
+      <a class="mem" href="/kadra"><span class="av">ZF</span><span><b>Zuzanna Froń</b><small>Masażystka, fizjoterapia, wyjazdy</small></span><i aria-hidden="true">→</i></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ OPIEKA TRENERSKA: PAKIETY ============ -->
+<section class="sec" id="pakiety">
+  <div class="wrap">
+    <div class="sec-h">
+      <p class="eyebrow">Opieka trenerska · kolarstwo i triathlon</p>
+      <h2>Trzy poziomy prowadzenia.</h2>
+      <p class="sub">Każdy pakiet to indywidualny plan, analiza danych i nieograniczony kontakt z trenerem. Różnią się liczbą trenerów, treningów na miejscu i badań.</p>
+    </div>
+    <div class="plans">
+      <article class="plan">
+        <h3>Premium</h3>
+        <p class="pr"><b>600</b> zł / mies.</p>
+        <ul><li>Plan na TrainingPeaks i analiza w WKO5</li><li>Analiza treningów i wyścigów</li><li>Nieograniczony kontakt z trenerem</li><li>Analiza badań i doradztwo sprzętowe</li><li>Treningi grupowe i rabaty</li></ul>
+        <a class="btn btn-line-ink" href="/kontakt?usluga=Opieka+trenerska">Wybieram Premium</a>
+      </article>
+      <article class="plan hl">
+        <span class="bdg">Dwóch trenerów</span>
+        <h3>Premium Plus</h3>
+        <p class="pr"><b>850</b> zł / mies.</p>
+        <ul><li>Wszystko z Premium</li><li>Miesięczny plan siłowy z instruktażem</li><li>Raz w miesiącu trening indywidualny z trenerem przygotowania motorycznego</li></ul>
+        <a class="btn btn-blue" href="/kontakt?usluga=Opieka+trenerska">Wybieram Premium Plus</a>
+      </article>
+      <article class="plan">
+        <h3>Premium Gold</h3>
+        <p class="pr"><b>1600</b> zł / mies.</p>
+        <ul><li>Wszystko z Premium Plus</li><li>Trening motoryczny dwa razy w miesiącu</li><li>Dwa treningi kolarskie lub szybkościowe za skuterem w miesiącu</li><li>Trzy badania wydolnościowe w roku</li></ul>
+        <a class="btn btn-line-ink" href="/kontakt?usluga=Opieka+trenerska">Wybieram Premium Gold</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DYSCYPLINY ============ -->
+<section class="sec tight" id="dyscypliny">
+  <div class="wrap">
+    <div class="sec-h">
+      <p class="eyebrow">Dyscypliny</p>
+      <h2>Sporty, którymi się zajmujemy.</h2>
+      <p class="sub">Wybierz usługę, a podświetlimy dyscypliny, w których sprawdza się najlepiej.</p>
+    </div>
+    <div class="filt" id="filt" role="group" aria-label="Filtr usług">
+      <button class="on" data-f="all" aria-pressed="true">Wszystkie</button>
+      <button data-f="bf" aria-pressed="false">Bikefitting</button>
+      <button data-f="bad" aria-pressed="false">Badania</button>
+      <button data-f="ot" aria-pressed="false">Opieka trenerska</button>
+      <button data-f="tm" aria-pressed="false">Trening motoryczny</button>
+    </div>
+    <ul class="disc" id="disc">
+      <li data-s="bf bad ot tm">Kolarstwo szosowe</li>
+      <li data-s="bf bad ot tm">Kolarstwo MTB</li>
+      <li data-s="bad ot tm">Kolarstwo torowe</li>
+      <li data-s="bf bad ot tm">Triathlon</li>
+      <li data-s="bad ot tm">Bieganie</li>
+      <li data-s="bad ot tm">Biegi górskie i ultra</li>
+      <li data-s="bad ot tm">Pływanie</li>
+      <li data-s="bad ot tm">Narciarstwo biegowe i skitury</li>
+      <li data-s="bad ot">Wioślarstwo</li>
+      <li data-s="bad ot tm">Piłka nożna</li>
+      <li data-s="bad ot tm">Sporty motorowe</li>
+      <li data-s="bad ot tm">Sporty walki</li>
+      <li data-s="bad tm">Siatkówka i koszykówka</li>
+      <li data-s="bad tm">Wspinaczka</li>
+      <li data-s="bad ot tm">Crossfit i sporty siłowe</li>
+      <li data-s="bad tm">Narciarstwo alpejskie</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ OPINIE + KONTAKT ============ -->
+<section class="sec ink end" id="kontakt">
+  <div class="wrap end-g">
+    <div class="rev">
+      <p class="eyebrow on-ink">Opinie klientów</p>
+      <p class="score"><b>4,9</b><span><span class="stars" aria-label="5 gwiazdek">★★★★★</span><small>na podstawie 41 opinii w Google</small></span></p>
+      <div class="cta-row">
+        <a class="btn btn-line" href="https://www.google.com/maps/place/?q=place_id:ChIJRXuUrR2fFkcRI0dgLbJAyyk" rel="noopener">Czytaj opinie w Google <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+    <div class="contact">
+      <p class="eyebrow on-ink">Umów wizytę</p>
+      <h2>Gotowy na następny poziom?</h2>
+      <p class="lead">Napisz lub zadzwoń. Dobierzemy usługę i termin.</p>
+      <dl class="ci">
+        <div><dt>Studio</dt><dd>ul. Kustronia 12<br>43-300 Bielsko-Biała</dd></div>
+        <div><dt>Telefon</dt><dd><a href="tel:+48608223379">+48 608 223 379</a><br><a href="tel:+48536225567">+48 536 225 567</a></dd></div>
+        <div><dt>Bikefitting</dt><dd><a href="mailto:fitting@powerofscience.pl">fitting@powerofscience.pl</a></dd></div>
+      </dl>
+      <div class="cta-row">
+        <a class="btn btn-blue" href="/kontakt">Formularz kontaktowy <span aria-hidden="true">→</span></a>
+        <a class="btn btn-line" href="https://www.google.com/maps/place/?q=place_id:ChIJRXuUrR2fFkcRI0dgLbJAyyk" rel="noopener">Dojazd w Mapach Google <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </div>
+  <div class="wrap ftr">
+    <span>© 2026 Power of Science Performance Lab</span>
+    <span><a href="https://www.facebook.com/postrainingcentre/" rel="noopener">Facebook</a> · <a href="https://www.instagram.com/powerofscience.pl/" rel="noopener">Instagram</a> · <a href="/polityka-prywatnosci">Polityka prywatności</a></span>
+  </div>
+</section>
+
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="main.js"></script>
+</body>
+</html>
