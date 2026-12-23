@@ -307,7 +307,7 @@ home = f'''
 <div class="tabset rv"><div class="tabs">{p_tabs}</div>{p_panels}</div></div></section>
 
 <section class="sec sec-t"><div class="wrap"><div class="split">
-<div class="media rv">{img("event", "Spotkanie społeczności Power of Science Team przed ścianką sponsorów")}<div class="tag"><b>Power of Science Team</b>spotkania i zgrupowania zespołu</div></div>
+<div class="media rv">{img("zespol", "Kolarze Power of Science Team na zawodach")}<div class="tag"><b>Power of Science Team</b>wspólne starty i zgrupowania</div></div>
 <div><span class="eyebrow rv">Dlaczego POS</span><h2 class="rv d1">Nauka i praktyka w jednym zespole.</h2>
 <ul class="why rv d2">
 <li><b>Pomiar zamiast zgadywania.</b> NIRS, ergospirometria, analiza wideo Dartfish i maty tensometryczne Gebiomized.</li>
@@ -478,7 +478,7 @@ ot = phero("Opieka trenerska", 'Trener Michał Brauliński<br><span class="grad"
     "Kontrola badań morfologicznych, konsultacje dotyczące suplementacji i diety", "Wsparcie mentalne",
     "Treningi indywidualne i spotkania, np. na rowerze lub na siłowni na miejscu", "Analiza badań wydolnościowych i krwi",
     "Plany siłowe układane z trenerem przygotowania motorycznego", "Rabaty 20–50% na inne usługi firmy oraz rabaty u partnerów sprzętowych"]))}</div>
-<div class="gal mt"><figure class="w rv">{img("event", "Spotkanie zawodników Power of Science Team ze sponsorami")}</figure><figure class="rv d1">{img("shoes", "Analiza ruchu i ustawienia nóg zawodnika")}</figure><figure class="rv d2">{img("siodlo", "Mapa rozkładu nacisku na siodle")}</figure></div></div></section>
+<div class="gal mt"><figure class="w rv">{img("grupa-szosa", "Trening grupowy na szosie")}</figure><figure class="rv d1">{img("shoes", "Analiza ruchu i ustawienia nóg zawodnika")}</figure><figure class="rv d2">{img("siodlo", "Mapa rozkładu nacisku na siodle")}</figure></div></div></section>
 <section class="sec sec-t" id="pakiety"><div class="wrap">{head("Pakiety", "Wybierz<br>poziom wsparcia", "Każdy pakiet zawiera opiekę trenerską bez ograniczeń. Droższe dodają treningi indywidualne i diagnostykę.")}
 <div class="plans">{COACH_PLANS}</div></div></section>
 <section class="sec sec-t"><div class="wrap"><div class="split rev">
