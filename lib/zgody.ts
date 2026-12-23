@@ -3,7 +3,7 @@ import type { TypZgody } from "@/lib/types";
 // Treść zgód – wersja zapisywana razem ze zgodą. Po zmianie treści podnieś wersję tej zgody.
 // Wersję zgody „ai” sprawdza też baza (funkcja ma_zgode_ai) – zmieniaj ją razem z migracją.
 // Ostateczne brzmienie warto skonsultować ze specjalistą od RODO.
-const WERSJE: Record<TypZgody, string> = { terms: "1", privacy: "1", health_data: "1", cycle_phase: "1", ai: "4" };
+const WERSJE: Record<TypZgody, string> = { terms: "1", privacy: "1", health_data: "1", cycle_phase: "1", ai: "5" };
 export const wersjaZgody = (typ: TypZgody): string => WERSJE[typ];
 
 /** Zgoda liczy się tylko na obecną treść. */
@@ -41,9 +41,9 @@ export const ZGODY: Record<TypZgody, { tytul: string; korzysci?: string[]; tresc
       "Łatwiejsza kontrola postępów i czytelniejsze raporty.",
     ],
     tresc:
-      "Zgadzam się, aby moje dane treningowe i o zdrowiu (np. tętno, sen, HRV, badania, komentarze) analizowała AI Claude firmy Anthropic, także na serwerach w USA. Dane służą tylko mojemu treningowi w aplikacji POS i są wysyłane bez imienia i nazwiska. Trener widzi moje pytania. Zgoda jest dobrowolna i mogę ją wycofać w każdej chwili.",
+      "Zgadzam się, aby moje dane treningowe i o zdrowiu (np. tętno, sen, HRV, badania, komentarze) analizowała AI Claude firmy Anthropic, także na serwerach w USA. Dane służą tylko mojemu treningowi w aplikacji POS i są wysyłane bez imienia i nazwiska. Zgoda jest dobrowolna i mogę ją wycofać w każdej chwili.",
     szczegoly:
-      "Danych nie sprzedajemy i nie używamy do reklam, a Anthropic nie uczy na nich swoich modeli. Może je czasowo przechowywać poza Unią Europejską, gdzie ochrona danych może być słabsza. Imię i nazwisko usuwamy automatycznie, ale ksywka wpisana w komentarzu może zostać wysłana. Fazy cyklu z aplikacji nie wysyłamy. AI tylko podpowiada, o planie decyduje trener. Brak zgody nie wpływa na współpracę. Zgodę wycofasz w zakładce Konto.",
+      "Danych nie sprzedajemy i nie używamy do reklam, a Anthropic nie uczy na nich swoich modeli. Może je czasowo przechowywać poza Unią Europejską, gdzie ochrona danych może być słabsza. Imię i nazwisko usuwamy automatycznie, ale ksywka wpisana w komentarzu może zostać wysłana. Fazy cyklu z aplikacji nie wysyłamy. AI tylko podpowiada, o planie decyduje trener. Twoje pytania są analizowane przez asystenta i trenera, żeby lepiej dopasować treningi. Brak zgody nie wpływa na współpracę. Zgodę wycofasz w zakładce Konto.",
     wymagana: () => false,
   },
 };
@@ -51,3 +51,6 @@ export const ZGODY: Record<TypZgody, { tytul: string; korzysci?: string[]; tresc
 export function zgodyDlaRoli(rola: string): TypZgody[] {
   return rola === "athlete" ? ["terms", "privacy", "health_data", "cycle_phase", "ai"] : ["terms", "privacy"];
 }
+
+/** Zgody przy pierwszym logowaniu. O asystenta AI pytamy osobno, na ekranie startowym zawodnika. */
+export const zgodyNaStart = (rola: string): TypZgody[] => zgodyDlaRoli(rola).filter((t) => t !== "ai");
