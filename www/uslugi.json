@@ -8,7 +8,7 @@
     "voucher_max_zl": 3000
   },
   "grupy": [
-    { "nazwa": "Bikefitting", "opis": "Ustawienie roweru, siodło i wkładki", "img": "fit-lab", "zabierz": "Rower, buty z blokami i strój kolarski." },
+    { "nazwa": "Bikefitting", "opis": "Ustawienie roweru, siodło i wkładki", "img": "fit-lab", "zabierz": "Rower, buty kolarskie i pedały, strój kolarski, ręcznik i bidon z wodą." },
     { "nazwa": "Badania", "opis": "Progi, limitery i strefy treningowe", "img": "badanie-maska", "zabierz": "Strój i buty sportowe oraz ręcznik. Możesz przyjechać z własnym rowerem." },
     { "nazwa": "Trening", "opis": "Motoryczny, kolarski i za skuterem", "img": "gym" },
     { "nazwa": "Regeneracja", "opis": "Tlenoterapia i masaż", "img": "tlen-komora" }
