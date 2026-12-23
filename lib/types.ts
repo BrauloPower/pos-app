@@ -50,6 +50,8 @@ export interface UstawieniaAI {
   dostawca?: string; // anthropic | bedrock
   region?: string; // tylko bedrock
   model?: string;
+  model_zawodnika?: string; // asystent zawodników
+  limit_zawodnika?: number; // pytań na dzień
 }
 
 /** Ustawienia płatności (bez sekretów – te są w Supabase Vault). */

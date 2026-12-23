@@ -8,6 +8,7 @@ export const MODULY = [
   { klucz: "czat", nazwa: "Czat", opis: "Rozmowy 1:1 i grupowe" },
   { klucz: "grupy", nazwa: "Grupy i zajęcia", opis: "Grupy treningowe, zapisy, frekwencja" },
   { klucz: "zalecenia_ai", nazwa: "Zalecenia AI", opis: "Podpowiedzi agenta do planu" },
+  { klucz: "asystent", nazwa: "Asystent zawodnika (AI)", opis: "Pytania zawodników o własne treningi i plan" },
   { klucz: "platnosci", nazwa: "Płatności i pakiet", opis: "Pakiet, faktury, zaległości" },
   { klucz: "oferty", nazwa: "Oferty", opis: "Wyjazdy, sklep, usługi" },
 ] as const;
