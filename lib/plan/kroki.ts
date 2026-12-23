@@ -309,12 +309,14 @@ export function skrot(t: {
   name: string;
   description: string | null;
   steps: unknown;
+  exercises?: unknown;
   duration_secs: number | null;
   tss_est: number | null;
 }): string {
-  // Ręczny czas / TSS dokładamy tylko, gdy jest – skróty wcześniej wysłanych treningów się nie zmieniają.
+  // Ręczny czas / TSS i ćwiczenia dokładamy tylko, gdy są – skróty wcześniej wysłanych treningów się nie zmieniają.
   const r = reczneZBazy(t.steps, t.duration_secs, t.tss_est);
-  const s = JSON.stringify([t.day, t.sport, t.name, t.description ?? "", t.steps, ...(r ? [r.sekundy, r.tss] : [])]);
+  const cw = Array.isArray(t.exercises) && t.exercises.length ? [t.exercises] : [];
+  const s = JSON.stringify([t.day, t.sport, t.name, t.description ?? "", t.steps, ...(r ? [r.sekundy, r.tss] : []), ...cw]);
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
