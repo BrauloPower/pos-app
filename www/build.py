@@ -38,11 +38,12 @@ def img(name, alt, cls="", eager=False):
 
 NAV = [
     ("Diagnostyka", [("/badania-wydolnosciowe", "Badania wydolnościowe", "NIRS, MOXY i ergospirometria PNOE"),
-                     ("/bikefitting", "Bikefitting", "Fizjoterapeuta sportowy, Gebiomized, ok. 3 h"),
-                     ("/tlenoterapia-hiperbaryczna", "Tlenoterapia hiperbaryczna", "Komora hiperbaryczna, sesja 60 min")]),
+                     ("/bikefitting", "Bikefitting", "Fizjoterapeuta sportowy, Gebiomized, ok. 3 h")]),
     ("Trening", [("/opiekatrenerska", "Opieka trenerska", "Michał Brauliński, TrainingPeaks i WKO5"),
-                 ("/treningmotoryczny", "Trening motoryczny", "Siła, moc i odporność na kontuzje"),
-                 (TOUR, "Wyjazdy: Peleton Tour ↗", "Majorka, Calpe, Pireneje, Alpy, Tajwan")]),
+                 ("/treningmotoryczny", "Przygotowanie motoryczne", "Siła, moc i odporność na kontuzje"),
+                 (TOUR, "Wyjazdy kolarskie: Peleton Tour ↗", "Majorka, Calpe, Pireneje, Alpy, Tajwan")]),
+    ("Regeneracja", [("/tlenoterapia-hiperbaryczna", "Tlenoterapia hiperbaryczna", "Komora hiperbaryczna, sesja 60 min"),
+                     ("/kontakt?usluga=Masa%C5%BC", "Masaż", "Masaż sportowy i regeneracyjny")]),
 ]
 
 
@@ -186,18 +187,45 @@ COACH_PLANS = (
 )
 
 # ================================================================ STRONA GŁÓWNA
-SERVICES = [
-    ("/bikefitting", "fit-lab", "Bikefitting", "Pozycja bez bólu, z mocą i aerodynamiką. Pełny fitting trwa około 3 godzin i prowadzi go fizjoterapeuta sportowy.", "od 750 zł"),
-    ("/badania-wydolnosciowe", "badanie-maska", "Badania wydolnościowe", "NIRS, MOXY i ergospirometria PNOE. Progi, limitery i kierunek treningu.", "450 zł"),
-    ("/opiekatrenerska", "grupa-gory", "Opieka trenerska", "Plan na TrainingPeaks, analiza w WKO5 i stały kontakt z trenerem Michałem Braulińskim.", "od 600 zł / mies."),
-    ("/treningmotoryczny", "gym", "Trening motoryczny", "Siła, moc i odporność na kontuzje, ułożone pod Twój sport i cele.", "od 150 zł"),
-    ("/tlenoterapia-hiperbaryczna", "tlen-komora", "Tlenoterapia hiperbaryczna", "Sesje w komorze hiperbarycznej w tym samym studiu.", "130 zł / 60 min"),
-    (TOUR, "alpy-grupa", "Peleton Tour", "Wyjazdy rowerowe po Europie i Azji w 2027: Majorka, Calpe, Pireneje, Alpy i Tajwan.", "terminy 2027"),
+K_MASAZ = "/kontakt?usluga=Masa%C5%BC"
+SOON = "Wkrótce w Power of Science"
+# Trzy gałęzie oferty. Usługa z ceną None nie jest jeszcze dostępna i dostaje napis „Wkrótce w Power of Science”.
+BRANCHES = [
+    ("diagnostyka", "Diagnostyka", "Mierzymy pozycję, wydolność i ruch, żeby trening miał konkretny punkt wyjścia.", [
+        ("/bikefitting", "fit-lab", "Bikefitting", "Pozycja bez bólu, z mocą i aerodynamiką. Pełny fitting trwa około 3 godzin i prowadzi go fizjoterapeuta sportowy.", "od 750 zł"),
+        ("/badania-wydolnosciowe", "badanie-maska", "Badania wydolnościowe", "NIRS, MOXY i ergospirometria PNOE. Progi, limitery i kierunek treningu.", "450 zł"),
+        (None, "gym", "Badania siły", "", None),
+        (None, "fit-kamera", "Analiza ruchu", "", None),
+        (None, "biegacz-maska", "Run fitting", "", None)]),
+    ("trening", "Trening", "Plan oparty na wynikach badań i stały kontakt z trenerem, na miejscu i online w całej Polsce.", [
+        ("/opiekatrenerska", "grupa-gory", "Opieka trenerska", "Plan na TrainingPeaks, analiza w WKO5 i stały kontakt z trenerem Michałem Braulińskim.", "od 600 zł / mies."),
+        ("/treningmotoryczny", "shoes", "Przygotowanie motoryczne", "Siła, moc i odporność na kontuzje, ułożone pod Twój sport i cele.", "od 150 zł"),
+        (TOUR, "alpy-grupa", "Wyjazdy kolarskie", "Peleton Tour 2027: Majorka, Calpe, Pireneje, Alpy i Tajwan.", "terminy 2027"),
+        (None, "hero-kolarz", "Treningi personalne", "", None),
+        (None, "studio-trenazery", "Treningi grupowe", "", None)]),
+    ("regeneracja", "Regeneracja", "Odpoczynek w tym samym studiu, w którym trenujesz.", [
+        ("/tlenoterapia-hiperbaryczna", "tlen-komora", "Tlenoterapia hiperbaryczna", "Sesje w komorze hiperbarycznej w tym samym studiu.", "130 zł / 60 min"),
+        (K_MASAZ, "studio-2", "Masaż", "Masaż sportowy i regeneracyjny po treningach i startach.", "zapytaj o termin")]),
 ]
-svc = "".join(
-    f'<a class="svc rv{f" d{i % 3}" if i % 3 else ""}" href="{u}"{" rel=noopener" if u.startswith("http") else ""}>{img(im, t)}'
-    f'<span class="num">0{i + 1}</span><div class="svc-b"><h3>{t}</h3><p>{d}</p><div class="svc-f"><span class="price">{p}</span><span class="go">{"↗" if u.startswith("http") else "→"}</span></div></div></a>'
-    for i, (u, im, t, d, p) in enumerate(SERVICES))
+
+
+def svc_card(u, im, t, d, p, span):
+    if p is None:
+        return f'<div class="svc soon s{span} rv">{img(im, "")}<div class="svc-b"><span class="soon-t">{SOON}</span><h3>{t}</h3></div></div>'
+    ext = u.startswith("http")
+    return (f'<a class="svc s{span} rv" href="{u}"{" rel=noopener" if ext else ""}>{img(im, t)}'
+            f'<div class="svc-b"><h3>{t}</h3><p>{d}</p><div class="svc-f"><span class="price">{p}</span><span class="go">{"↗" if ext else "→"}</span></div></div></a>')
+
+
+def branch(i, key, name, lead, items):
+    live = [x for x in items if x[4] is not None]
+    soon = [x for x in items if x[4] is None]
+    cards = "".join(svc_card(*x, 6 // len(live)) for x in live) + "".join(svc_card(*x, 6 // len(soon)) for x in soon)
+    return f'''<div class="br" id="{key}"><div class="br-h rv"><span class="br-n">0{i + 1}</span><h3>{name}</h3><p>{lead}</p></div><div class="svcs">{cards}</div></div>'''
+
+
+svc = "".join(branch(i, *b) for i, b in enumerate(BRANCHES))
+br_nav = "".join(f'<a href="#{k}"><span>0{i + 1}</span>{n}</a>' for i, (k, n, *_) in enumerate(BRANCHES))
 
 PATHS = [
     ("kolarz", "Kolarz", "Chcesz jechać szybciej i dłużej",
@@ -265,8 +293,9 @@ home = f'''
 {STATS}
 
 <section class="sec sec-t" id="uslugi"><div class="wrap">
-{head("Usługi", "Wszystko, czego<br>potrzebuje zawodnik", "Od ustawienia roweru, przez badania, po plan treningowy i regenerację. Wybierz jedną usługę albo połącz kilka.")}
-<div class="svcs">{svc}</div></div></section>
+{head("Oferta", "Diagnostyka, trening,<br>regeneracja", "Trzy gałęzie jednego procesu. Najpierw mierzymy, potem prowadzimy trening i dbamy o regenerację.")}
+<nav class="br-nav rv" aria-label="Gałęzie oferty">{br_nav}</nav>
+{svc}</div></section>
 
 <section class="sec sec-t"><div class="wrap"><div class="quiz rv">
 <span class="eyebrow">Od czego zacząć?</span><h2 style="font-size:clamp(30px,3.6vw,48px)">Powiedz, czego szukasz.<br>Podpowiemy pierwszy krok.</h2>
@@ -603,7 +632,7 @@ page("/kadra", "Kadra trenerska | Power of Science Bielsko-Biała",
      "Kadra Power of Science: Michał Brauliński (trener i fizjolog, Mistrz Świata Masters), Maciej Potucha (bikefitter, trener motoryczny), Zuzanna Froń (masaż i regeneracja).", kd)
 
 # ================================================================ KONTAKT
-opts = "".join(f"<option>{o}</option>" for o in ["Bikefitting", "Opieka trenerska", "Badanie wydolnościowe", "Trening motoryczny", "Tlenoterapia hiperbaryczna", "Peleton Tour", "Inne"])
+opts = "".join(f"<option>{o}</option>" for o in ["Bikefitting", "Opieka trenerska", "Badanie wydolnościowe", "Trening motoryczny", "Tlenoterapia hiperbaryczna", "Masaż", "Peleton Tour", "Inne"])
 kt = f'''<section class="hero phero" style="min-height:60svh"><div class="hero-bg">{img("budynek-bikestore", "", eager=True)}</div><div class="wrap">
 <div class="crumbs rv"><a href="/">Strona główna</a> / Kontakt</div><span class="eyebrow rv">Kontakt</span><h1 class="rv d1">Porozmawiajmy o<br><span class="grad">Twoim celu</span></h1><p class="lead rv d2">Napisz, zadzwoń lub wpadnij do studia w Bielsku-Białej. Odpowiadamy na pytania o usługi, terminy i ceny.</p></div></section>
 <section class="sec" style="padding-top:60px"><div class="wrap"><div class="ct">
