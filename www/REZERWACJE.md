@@ -5,7 +5,7 @@ Strona `/rezerwacja` (usługa, termin, dane, płatność), `/voucher` i API w `a
 Zwykłe `python3 build.py` tworzy **wersję próbną**: przykładowe terminy, bez płatności i bez serwera. Kod vouchera do prób: `POS-TEST-2027-DEMO`.
 
 ## Usługi i zasady
-Wszystko w `uslugi.json`: ceny, czas blokowany w kalendarzu (`min`), kalendarz osoby (`kalendarz`), wyprzedzenie, horyzont, ważność vouchera. Ceny w tekstach strony są osobno w `build.py`, więc przy zmianie ceny popraw oba pliki.
+Wszystko w `uslugi.json`: ceny, czas blokowany w kalendarzu (`min`), kalendarz osoby (`kalendarz`), wyprzedzenie, horyzont, ważność vouchera, zaliczka (`zaliczka_zl` dla usług droższych niż `zaliczka_powyzej_zl`, tańsze płatne w całości) i termin zmiany wizyty (`zmiana_h`). Ceny w tekstach strony są osobno w `build.py`, więc przy zmianie ceny popraw oba pliki.
 
 ## Jak wpisywać dostępność
 Każda osoba (i komora) ma swój kalendarz Google.

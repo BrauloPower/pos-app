@@ -47,9 +47,9 @@
     if (url.pathname === '/anuluj') return {};
     const id = String(Date.now());
     if (url.pathname === '/rezerwacja') {
-      const reszta = Math.max(0, u.cena * 100 - (d.voucher ? 30000 : 0));
-      if (reszta) await zaplac(reszta);
-      zapisane[`${id}.demo`] = { rodzaj: 'rezerwacja', status: 'oplacona', nazwa: u.nazwa, od: d.start, email: d.email, zabierz: grupy.find(g => g.nazwa === u.grupa).zabierz };
+      const cena = u.cena * 100, voucher = d.voucher ? Math.min(cena, 30000) : 0, teraz = Math.max(0, (u.cena > U.zaliczka_powyzej_zl ? U.zaliczka_zl * 100 : cena) - voucher);
+      if (teraz) await zaplac(teraz);
+      zapisane[`${id}.demo`] = { rodzaj: 'rezerwacja', status: 'oplacona', nazwa: u.nazwa, od: d.start, email: d.email, na_miejscu: cena - voucher - teraz, zabierz: grupy.find(g => g.nazwa === u.grupa).zabierz };
     } else {
       const kwota = u ? u.cena : d.kwota, w = new Date();
       w.setMonth(w.getMonth() + U.voucher_miesiace);

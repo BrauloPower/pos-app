@@ -118,6 +118,7 @@ a.rz-u .c{font:600 14px Inter;color:var(--acc)}
 .wz-p dt{font-size:14px;color:var(--mut)}
 .wz-p dd{font:600 18px/1.4 Grotesk;overflow-wrap:anywhere}
 .wz-p>.rz-p{align-content:start}
+.wz-o{font-size:15px;line-height:1.55;color:#fff;padding:14px 16px;border-radius:10px;background:var(--card)}
 .wz-i{font-size:14px;color:var(--mut)}
 .wz-f>.rz-err:empty{display:none}
 .wz-b{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:26px;margin-top:36px;padding:16px 0;border-top:1px solid var(--line2);background:var(--bg)}

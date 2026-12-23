@@ -17,6 +17,9 @@ const data = (ms, opcje) => new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe
 const kiedy = (ms) => `${data(ms, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, godz. ${data(ms, { hour: "2-digit", minute: "2-digit" })}`;
 const h = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const usluga = (id) => USLUGI.find((u) => u.id === id);
+const naMiejscu = (r) => r.cena - r.z_vouchera - r.online;
+const naZaliczke = (cena) => cena > U.zaliczka_powyzej_zl * 100;
+const zasada = (r) => `Wizytę można przełożyć najpóźniej ${U.zmiana_h} godzin przed terminem.${naZaliczke(r.cena) ? " Przy późniejszym odwołaniu zaliczka nie podlega zwrotowi." : ""}`;
 const zabierz = (u) => GRUPY.find((g) => g.nazwa === u?.grupa)?.zabierz;
 const kalendarzId = (env, k) => (typeof env.KALENDARZE === "string" ? JSON.parse(env.KALENDARZE) : env.KALENDARZE)[k];
 
@@ -65,10 +68,15 @@ async function voucherPoKodzie(env, kod) {
   return v;
 }
 
-/** Ile zapłaci voucher; reszta do dopłaty musi być zerem albo co najmniej 2 zł. */
+/**
+ * Voucher pokrywa, ile się da. Online płaci się tylko tyle, ile brakuje do zaliczki, a resztę na miejscu.
+ * Zaliczka dotyczy usług droższych niż zaliczka_powyzej_zl, tańsze opłaca się w całości. Ta sama zasada jest w public/assets/rezerwacja.js.
+ */
 function podzialKwoty(cena, saldo) {
-  const z = Math.min(cena, saldo), reszta = cena - z;
-  return reszta > 0 && reszta < MIN_STRIPE ? cena - MIN_STRIPE : z;
+  const zaliczka = naZaliczke(cena) ? U.zaliczka_zl * 100 : cena;
+  let zV = Math.min(cena, saldo), online = Math.max(0, zaliczka - zV);
+  if (online > 0 && online < MIN_STRIPE) { online = MIN_STRIPE; zV = Math.min(zV, cena - online); }
+  return { zV, online };
 }
 
 async function zarezerwuj(env, d, adres) {
@@ -87,12 +95,12 @@ async function zarezerwuj(env, d, adres) {
   if (!(await terminy(env, u)).includes(od)) throw new Blad(409, "Ten termin został właśnie zajęty. Wybierz inny.");
 
   const id = nowyId(), token = nowyId(), doo = od + u.min * MIN;
-  const zV = v ? podzialKwoty(cena, v.saldo) : 0;
+  const { zV, online } = podzialKwoty(cena, v ? v.saldo : 0);
   // Jedno polecenie SQL sprawdza kolizję i zapisuje, więc dwie osoby nie zajmą tej samej godziny.
-  const wynik = await env.DB.prepare(`INSERT INTO rezerwacje (id, token, usluga, kalendarz, od, do, cena, status, imie, email, tel, uwagi, nip, utworzono, rowery)
-    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, 'oczekuje', ?8, ?9, ?10, ?11, ?12, ?13, ?14
+  const wynik = await env.DB.prepare(`INSERT INTO rezerwacje (id, token, usluga, kalendarz, od, do, cena, status, imie, email, tel, uwagi, nip, utworzono, rowery, online)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, 'oczekuje', ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15
     WHERE NOT EXISTS (SELECT 1 FROM rezerwacje WHERE kalendarz = ?4 AND od < ?6 AND do > ?5 AND ${ZAJMUJE.replaceAll("?2", "?13")})`)
-    .bind(id, token, u.id, u.kalendarz, od, doo, cena, imie, mail, tel, tekst(d, "uwagi", 1000, false), tekst(d, "nip", 20, false), Date.now(), rowery.join(" + ")).run();
+    .bind(id, token, u.id, u.kalendarz, od, doo, cena, imie, mail, tel, tekst(d, "uwagi", 1000, false), tekst(d, "nip", 20, false), Date.now(), rowery.join(" + "), online).run();
   if (!wynik.meta.changes) throw new Blad(409, "Ten termin został właśnie zajęty. Wybierz inny.");
 
   try {
@@ -103,12 +111,12 @@ async function zarezerwuj(env, d, adres) {
       ]);
       if (!pobrano.meta.changes) throw new Blad(409, "Ten voucher jest właśnie używany w innej rezerwacji.");
     }
-    if (zV === cena) {
+    if (!online) {
       await potwierdzRezerwacje(env, id);
       return { ok: true, id, token };
     }
     const s = await utworzSesje(env, {
-      rodzaj: "rezerwacja", id, nazwa: u.nazwa, opis: kiedy(od) + (zV ? ` (dopłata do vouchera ${zl(zV)})` : ""), kwota: cena - zV, email: mail,
+      rodzaj: "rezerwacja", id, nazwa: (online < cena ? "Zaliczka: " : "") + u.nazwa, opis: kiedy(od) + (cena > zV + online ? `. Na miejscu: ${zl(cena - zV - online)}` : ""), kwota: online, email: mail,
       sukces: `${adres}/rezerwacja?ok=${id}.${token}`, powrot: `${adres}/rezerwacja?anulowano=${id}.${token}&usluga=${u.id}`,
     });
     await env.DB.prepare("UPDATE rezerwacje SET sesja = ? WHERE id = ?").bind(s.id, id).run();
@@ -147,19 +155,20 @@ async function dokonczRezerwacje(env, id) {
   const r = await zajmij(env, "rezerwacje", id);
   if (!r || r.status !== "oplacona") return;
   const u = usluga(r.usluga) || { nazwa: r.usluga };
-  const zaplacono = r.z_vouchera ? `voucher ${zl(r.z_vouchera)}${r.cena > r.z_vouchera ? ` + online ${zl(r.cena - r.z_vouchera)}` : ""}` : `online ${zl(r.cena)}`;
+  const zaplacono = [r.z_vouchera && `voucher ${zl(r.z_vouchera)}`, r.online && `online ${zl(r.online)}`].filter(Boolean).join(" + ");
+  const reszta = naMiejscu(r);
   if (!r.w_kalendarzu) {
     await dodajWydarzenie(env, kalendarzId(env, r.kalendarz), {
       id: `pos${r.id}`, summary: `${u.nazwa} · ${r.imie}`, location: "ul. Kustronia 12, 43-300 Bielsko-Biała",
-      description: [`Telefon: ${r.tel}`, `E-mail: ${r.email}`, r.rowery && `Rower: ${r.rowery}`, `Zapłacono: ${zaplacono}`, r.nip && `NIP: ${r.nip}`, r.uwagi && `Uwagi: ${r.uwagi}`].filter(Boolean).join("\n"),
+      description: [`Telefon: ${r.tel}`, `E-mail: ${r.email}`, r.rowery && `Rower: ${r.rowery}`, `Zapłacono: ${zaplacono}`, reszta && `Do zapłaty na miejscu: ${zl(reszta)}`, r.nip && `NIP: ${r.nip}`, r.uwagi && `Uwagi: ${r.uwagi}`].filter(Boolean).join("\n"),
       start: { dateTime: new Date(r.od).toISOString() }, end: { dateTime: new Date(r.do).toISOString() }, attendees: [{ email: r.email, displayName: r.imie }],
     });
     await env.DB.prepare("UPDATE rezerwacje SET w_kalendarzu = ? WHERE id = ?").bind(Date.now(), id).run();
   }
-  const wiersze = [["Usługa", u.nazwa], ["Rower", r.rowery], ["Termin", kiedy(r.od)], ["Zapłacono", zaplacono]];
+  const wiersze = [["Usługa", u.nazwa], ["Rower", r.rowery], ["Termin", kiedy(r.od)], ["Cena", zl(r.cena)], ["Zapłacono", zaplacono], ["Do zapłaty na miejscu", reszta && zl(reszta)]];
   await wyslijMail(env, {
     do: r.email, temat: `Rezerwacja potwierdzona: ${u.nazwa}`,
-    html: list("Do zobaczenia w studiu!", `<p>Cześć ${h(r.imie)}, Twoja rezerwacja jest potwierdzona.</p>${tabela(wiersze)}${zabierz(u) ? `<p><b>Co zabrać:</b> ${h(zabierz(u))}</p>` : ""}<p>Chcesz zmienić termin? Zadzwoń albo odpowiedz na tę wiadomość.</p>`),
+    html: list("Do zobaczenia w studiu!", `<p>Cześć ${h(r.imie)}, Twoja rezerwacja jest potwierdzona.</p>${tabela(wiersze)}${zabierz(u) ? `<p><b>Co zabrać:</b> ${h(zabierz(u))}</p>` : ""}<p>Chcesz zmienić termin? Zadzwoń albo odpowiedz na tę wiadomość. ${zasada(r)}</p>`),
   });
   await env.DB.prepare("UPDATE rezerwacje SET wyslano = 1 WHERE id = ?").bind(id).run();
   await doStudia(env, `Nowa rezerwacja: ${u.nazwa}`, tabela([...wiersze, ["Klient", r.imie], ["Telefon", r.tel], ["E-mail", r.email], ["NIP", r.nip], ["Uwagi", r.uwagi]]), r.email);
@@ -228,7 +237,7 @@ async function status(env, ref, adres) {
   await uzgodnij(env, tab, stary, adres);
   const { w } = await znajdz(env, ref);
   if (tab === "vouchery") return { rodzaj: "voucher", status: w.status, nazwa: w.nazwa, kwota: w.kwota, kod: w.kod, dla: w.dla, zyczenia: w.zyczenia, wazny_do: w.wazny_do, email: w.email };
-  return { rodzaj: "rezerwacja", status: w.status, nazwa: usluga(w.usluga)?.nazwa, od: w.od, email: w.email, zabierz: zabierz(usluga(w.usluga)) };
+  return { rodzaj: "rezerwacja", status: w.status, nazwa: usluga(w.usluga)?.nazwa, od: w.od, email: w.email, na_miejscu: naMiejscu(w), zabierz: zabierz(usluga(w.usluga)) };
 }
 
 async function anuluj(env, ref) {
