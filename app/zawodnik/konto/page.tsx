@@ -105,9 +105,9 @@ export default async function KontoZawodnika() {
         </FormularzAkcji>
       </section>
 
-      <section className="karta flex flex-col gap-3">
+      <section id="zgody" className="karta flex scroll-mt-6 flex-col gap-3">
         <h2 className="naglowek text-lg">Prywatność i zgody</h2>
-        {(["health_data", "cycle_phase"] as const).map((typ) => {
+        {(["health_data", "cycle_phase", "ai"] as const).map((typ) => {
           const udzielona = zgody.get(typ) === true;
           return (
             <div key={typ} className="flex flex-col gap-2 rounded-2xl bg-tlo-pole p-3.5">
