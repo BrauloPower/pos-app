@@ -5,6 +5,7 @@ import { Rozmowa } from "@/components/ai/Rozmowa";
 import type { PropozycjaTreningu } from "@/lib/ai/typy";
 import type { Analiza, Poziom, Zalecenie } from "@/lib/plan/analiza";
 import type { ProgiSportow } from "@/lib/plan/progi";
+import { NAZWA_ASYSTENTA } from "@/lib/moduly";
 
 const PODPOWIEDZI = [
   { etykieta: "Podsumuj ostatnie tygodnie", tekst: "Podsumuj ostatnie tygodnie: obciążenie, strefy, realizację, sen i samopoczucie. Czy w kolejnym tygodniu iść w większe obciążenie, mniejsze, czy odpoczynek? Podaj zakres TSS." },
@@ -71,7 +72,7 @@ export function PanelAnalizy({
         {(
           [
             ["liczby", "Liczby"],
-            ["rozmowa", "Rozmowa z AI"],
+            ["rozmowa", NAZWA_ASYSTENTA],
           ] as const
         ).map(([k, n]) => (
           <button
@@ -98,7 +99,7 @@ export function PanelAnalizy({
           podpowiedzi={PODPOWIEDZI}
           progi={progiGotowe}
           otworzTrening={otworzTrening}
-          zacheta="Zapytaj o obciążenie, formę albo konkretny trening. Napisz też, co agent ma zapamiętać o tym zawodniku lub o Twoim sposobie pracy."
+          zacheta="Zapytaj o obciążenie, formę albo konkretny trening. Napisz też, co asystent ma zapamiętać o tym zawodniku lub o Twoim sposobie pracy."
         />
       )}
 
