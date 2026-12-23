@@ -496,3 +496,5 @@ a.pc:hover{border-color:rgba(56,182,255,.5);transform:translateY(-3px)}
 .pack-ok b{color:#fff}.pack-ok a{color:var(--acc2);font-weight:600;white-space:nowrap}
 .pack.done .pack-ok{display:block}
 @media(max-width:900px){.pack{grid-template-columns:1fr;gap:28px}.plist .pv{font-size:20px}}
+#ceny,#rezerwacja{scroll-margin-top:96px}
+.strip{margin-bottom:clamp(36px,6vw,72px)}
