@@ -2,17 +2,18 @@ import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { instrukcje } from "./instrukcje";
-import { klientBedrock } from "./klient";
+import { klientAI, type KlientAI } from "./klient";
 import { kontekstZawodnika, KOLUMNY_PAMIECI, osobyDoUkrycia, pamiecTekst } from "./kontekst";
 import { narzedzia, OPIS_PRACY, wykonaj, type Otoczenie } from "./narzedzia";
 import type { Dodatki, PropozycjaTreningu, Tryb, WpisPamieci, Zdarzenie } from "./typy";
-import type { Zuzycie } from "./ustawienia";
+import type { Dostawca, Zuzycie } from "./ustawienia";
 
 const MAKS_RUND = 8;
 const MAKS_HISTORII = 30; // wiadomości bieżącej rozmowy; starsze agent znajdzie wyszukiwaniem
 
 export interface Zapytanie {
   supabase: SupabaseClient;
+  dostawca: Dostawca;
   klucz: string;
   region: string;
   model: string;
@@ -23,7 +24,7 @@ export interface Zapytanie {
   sygnal?: AbortSignal;
   wyslij: (z: Zdarzenie) => void;
   /** Podmieniany w testach. */
-  klient?: Pick<ReturnType<typeof klientBedrock>, "messages">;
+  klient?: KlientAI;
 }
 
 export interface Odpowiedz {
@@ -77,7 +78,7 @@ export async function zapytajAgenta(q: Zapytanie): Promise<Odpowiedz> {
   const dodatki: Required<Dodatki> = { treningi: [], pamiec: [] };
   const zuzycie: Zuzycie = { model: q.model, wejscie: 0, wyjscie: 0, zapis: 0, odczyt: 0 };
   const otoczenie: Otoczenie = { supabase, athleteId, sesja: q.sesja, progi: kontekst?.progi ?? null, ukryj, wyslij: q.wyslij, dodatki };
-  const klient = q.klient ?? klientBedrock(q.klucz, q.region);
+  const klient = q.klient ?? klientAI(q.dostawca, q.klucz, q.region);
   const tools = narzedzia(!!athleteId);
   let tekst = "";
   const dopisz = (v: string) => {

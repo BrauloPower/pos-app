@@ -115,7 +115,7 @@ Dostęp pilnuje baza (RLS i funkcje `sc_*`), nie tylko ekran.
 
 ## Etap 6 – Agent AI (gotowe, wymaga podłączenia)
 
-- **Model:** Claude przez Amazon Bedrock, tylko regiony i profile `eu.` (`lib/ai/ustawienia.ts`). Klucz trener wkleja w aplikacji, trafia do Supabase Vault. Bez klucza reszta aplikacji działa jak dotąd.
+- **Model:** Claude bezpośrednio przez API Anthropic (domyślnie) albo przez Amazon Bedrock w regionach UE (`lib/ai/ustawienia.ts`). Przy Anthropic dane mogą być przetwarzane poza UE i mówi o tym zgoda `ai` w wersji 2. Klucz trener wkleja w aplikacji, trafia do Supabase Vault. Bez klucza reszta aplikacji działa jak dotąd.
 - **Rozmowa:** Kalendarz › Analiza › „Rozmowa z AI”. Agent dostaje dane z 6 tygodni na tle 3 miesięcy, wellness, notatki, zawody, badania i pamięć o zawodniku.
 - **Trening z opisu:** Biblioteka › „Trening z opisu (AI)”. Propozycja jest sprawdzana (cele w % progu, zakresy, sport) i otwiera się w edytorze.
 - **Pamięć, zasady, baza wiedzy, historia rozmów:** zakładka „Agent AI”. Wnioski agenta czekają na zatwierdzenie trenera.
@@ -123,7 +123,7 @@ Dostęp pilnuje baza (RLS i funkcje `sc_*`), nie tylko ekran.
 
 ### Jak przetestować Etap 6
 
-1. Agent AI › Połączenie: wklej klucz API Amazon Bedrock, wybierz region klucza, „Połącz”.
+1. Agent AI › Połączenie: wybierz dostawcę i model, wklej klucz API z Claude Console, „Połącz”.
 2. Zawodnik: na ekranie startowym pojawia się pytanie o zgodę. Bez zgody rozmowa o tej osobie jest zablokowana.
 3. Kalendarz › Analiza › Rozmowa z AI › „Podsumuj ostatnie tygodnie”. Napisz „Zapamiętaj, że…” i sprawdź wpis w zakładce Agent AI.
 4. Biblioteka › Trening z opisu (AI): opisz trening, otwórz propozycję w edytorze i zapisz.

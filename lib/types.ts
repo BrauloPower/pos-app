@@ -44,10 +44,11 @@ export interface DaneFirmy {
   ai?: UstawieniaAI;
 }
 
-/** Agent AI: połączenie z Claude w Amazon Bedrock (klucz jest w Supabase Vault). */
+/** Agent AI: połączenie z Claude (klucz jest w Supabase Vault). */
 export interface UstawieniaAI {
   polaczony?: boolean;
-  region?: string;
+  dostawca?: string; // anthropic | bedrock
+  region?: string; // tylko bedrock
   model?: string;
 }
 

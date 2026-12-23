@@ -5,10 +5,10 @@ import { requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { DaneFirmy, UstawieniaAI } from "@/lib/types";
-import { klientBedrock, kluczBedrock, opisBledu } from "@/lib/ai/klient";
+import { klientAI, kluczAI, opisBledu, SEKRET } from "@/lib/ai/klient";
 import { podzielNaFragmenty } from "@/lib/ai/fragmenty";
 import { KATEGORIE_PAMIECI, type Tryb, type WiadomoscAI, type WpisPamieci } from "@/lib/ai/typy";
-import { MODEL_DOMYSLNY, poprawnyModel, poprawnyRegion, REGION_DOMYSLNY, ustawieniaAI } from "@/lib/ai/ustawienia";
+import { DOSTAWCY, modelDomyslny, poprawnyDostawca, poprawnyModel, poprawnyRegion, REGION_DOMYSLNY, ustawieniaAI } from "@/lib/ai/ustawienia";
 import { getAppSettings } from "@/lib/settings";
 import type { ProgiSportow } from "@/lib/plan/progi";
 import { progiZawodnika } from "@/lib/plan/progi-serwer";
@@ -151,31 +151,38 @@ async function zapiszUstawieniaAI(zmiana: UstawieniaAI) {
 }
 
 /** Sprawdza klucz krótkim zapytaniem i dopiero potem zapisuje go w Vault. Klucza nigdzie nie pokazujemy ani nie logujemy. */
-export async function polaczBedrock(_: Stan, fd: FormData): Promise<Stan> {
+export async function polaczAgenta(_: Stan, fd: FormData): Promise<Stan> {
   await requireRole("head_coach");
+  const dostawca = fd.get("dostawca");
+  if (!poprawnyDostawca(dostawca)) return { blad: "Wybierz dostawcę." };
   const region = poprawnyRegion(fd.get("region")) ? String(fd.get("region")) : REGION_DOMYSLNY;
-  const model = poprawnyModel(fd.get("model")) ? String(fd.get("model")) : MODEL_DOMYSLNY;
+  const wybrany = fd.get("model");
+  const model = poprawnyModel(wybrany, dostawca) ? wybrany : modelDomyslny(dostawca);
   const nowy = String(fd.get("klucz") ?? "").trim();
-  const klucz = nowy || (await kluczBedrock());
-  if (!klucz) return { blad: "Wklej klucz API z Amazon Bedrock." };
-  if (/\s/.test(klucz) || klucz.length < 20) return { blad: "To nie wygląda na klucz API Amazon Bedrock." };
+  const klucz = nowy || (await kluczAI(dostawca));
+  if (!klucz) return { blad: "Wklej klucz API." };
+  if (/\s/.test(klucz) || klucz.length < 20) return { blad: "To nie wygląda na klucz API." };
+  // Regulamin Anthropic nie pozwala zasilać własnych aplikacji logowaniem z abonamentu Claude
+  if (/^sk-ant-(oat|ort)/.test(klucz)) return { blad: "To token logowania z abonamentu Claude. Potrzebny jest klucz API z Claude Console › API keys." };
+  if (/^sk-ant-admin/.test(klucz)) return { blad: "To klucz administratora. Potrzebny jest zwykły klucz API z Claude Console › API keys." };
   try {
-    await klientBedrock(klucz, region).messages.create({ model, max_tokens: 1000, output_config: { effort: "low" }, messages: [{ role: "user", content: "Odpowiedz jednym słowem: OK" }] });
+    await klientAI(dostawca, klucz, region).messages.create({ model, max_tokens: 1000, output_config: { effort: "low" }, messages: [{ role: "user", content: "Odpowiedz jednym słowem: OK" }] });
   } catch (e) {
-    return { blad: opisBledu(e) };
+    return { blad: opisBledu(e, dostawca) };
   }
   if (nowy) {
-    const { error } = await createAdminClient().rpc("ustaw_sekret_aplikacji", { p_nazwa: "bedrock_api_key", p_wartosc: nowy });
+    const { error } = await createAdminClient().rpc("ustaw_sekret_aplikacji", { p_nazwa: SEKRET[dostawca], p_wartosc: nowy });
     if (error) return { blad: "Połączenie działa, ale nie udało się zapisać klucza." };
   }
-  await zapiszUstawieniaAI({ polaczony: true, region, model });
+  await zapiszUstawieniaAI({ polaczony: true, dostawca, region, model });
   revalidatePath("/", "layout");
   return { ok: "Połączono. Agent jest gotowy." };
 }
 
-export async function rozlaczBedrock(): Promise<Stan> {
+export async function rozlaczAgenta(): Promise<Stan> {
   await requireRole("head_coach");
-  await createAdminClient().rpc("ustaw_sekret_aplikacji", { p_nazwa: "bedrock_api_key", p_wartosc: "" });
+  const admin = createAdminClient();
+  await Promise.all(DOSTAWCY.map((d) => admin.rpc("ustaw_sekret_aplikacji", { p_nazwa: SEKRET[d.kod], p_wartosc: "" })));
   await zapiszUstawieniaAI({ polaczony: false });
   revalidatePath("/", "layout");
   return { ok: "Odłączono. Klucz usunięty z aplikacji." };

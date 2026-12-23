@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { WERSJA_ZGOD } from "@/lib/zgody";
+import { wersjaZgody } from "@/lib/zgody";
 
 /** Zawodnik udziela lub wycofuje zgodę (dopisanie wpisu do dziennika zgód). */
 export async function zmienZgode(fd: FormData): Promise<void> {
@@ -15,7 +15,7 @@ export async function zmienZgode(fd: FormData): Promise<void> {
     user_id: ja.id,
     type: typ,
     granted: fd.get("udziel") === "true",
-    document_version: WERSJA_ZGOD,
+    document_version: wersjaZgody(typ),
   });
   revalidatePath("/zawodnik/konto");
   revalidatePath("/zawodnik");
