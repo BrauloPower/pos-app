@@ -14,7 +14,7 @@ export interface Otoczenie {
   progi: ProgiSportow | null;
   ukryj: (t: string) => string;
   wyslij: (z: Zdarzenie) => void;
-  dodatki: Required<Dodatki>;
+  dodatki: Required<Pick<Dodatki, "treningi" | "pamiec">>;
 }
 
 const slowa = { type: "array" as const, items: { type: "string" as const }, description: "3–12 pojedynczych słów lub ich początków bez końcówek, także synonimy i odpowiedniki angielskie, np. [\"prog\", \"próg\", \"threshold\", \"mlecz\"]" };
@@ -148,7 +148,7 @@ export async function wykonaj(nazwa: string, wejscie: unknown, o: Otoczenie): Pr
       if (!wpis) return { tresc: "Nie ma takiego wpisu.", blad: true };
       const tresc = tekst(w.tresc, 1500);
       if (!w.usun && !tresc) return { tresc: "Podaj nową treść albo usun = true.", blad: true };
-      const zmiana = w.usun ? { status: "odrzucona" as const } : { content: tresc, status: "aktywna" as const, origin: "trener" as const };
+      const zmiana = w.usun ? { status: "odrzucona" as const } : { content: tresc, status: "aktywna" as const, origin: "trener" as const, dla_zawodnika: false };
       const { error } = await o.supabase.from("ai_memory").update(zmiana).eq("id", wpis.id);
       if (error) return { tresc: "Nie udało się zmienić wpisu.", blad: true };
       const nowy = { ...wpis, ...zmiana };

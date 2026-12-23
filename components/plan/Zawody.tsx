@@ -33,11 +33,15 @@ export function Zawody({
   rola,
   zawody,
   tylkoOdczyt = false,
+  dzien = "",
+  poZmianie,
 }: {
   zawodnikId: string;
   rola: "trener" | "zawodnik";
   zawody: WpisZawodow[];
   tylkoOdczyt?: boolean;
+  dzien?: string; // podpowiadana data nowych zawodów
+  poZmianie?: () => void;
 }) {
   const [edycja, setEdycja] = useState<typeof PUSTY | null>(null);
   const [stan, setStan] = useState<{ ok?: string; blad?: string }>({});
@@ -51,12 +55,17 @@ export function Zawody({
         ? await zapiszZawodyTrener({ ...edycja, id: edycja.id || null, athlete_id: zawodnikId })
         : await zapiszZawodyZawodnik({ ...edycja, id: edycja.id || null });
       setStan(w);
-      if (w.ok) setEdycja(null);
+      if (w.ok) {
+        setEdycja(null);
+        poZmianie?.();
+      }
     });
   const usun = (id: string) =>
     confirm("Usunąć zawody?") &&
     start(async () => {
-      setStan(trener ? await usunZawody(id) : await usunZawodyZawodnik(id));
+      const w = trener ? await usunZawody(id) : await usunZawodyZawodnik(id);
+      setStan(w);
+      if (w.ok) poZmianie?.();
     });
 
   return (
@@ -64,7 +73,7 @@ export function Zawody({
       <div className="flex items-center justify-between gap-2">
         <h2 className="naglowek">Zawody</h2>
         {!tylkoOdczyt && !edycja && (
-          <button type="button" className="przycisk-jasny min-h-9" onClick={() => setEdycja({ ...PUSTY })}>
+          <button type="button" className="przycisk-jasny min-h-9" onClick={() => setEdycja({ ...PUSTY, day: dzien })}>
             + Dodaj zawody
           </button>
         )}

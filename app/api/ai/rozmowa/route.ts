@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { zapytajAgenta } from "@/lib/ai/agent";
-import { kluczAI, opisBledu } from "@/lib/ai/klient";
-import type { Tryb, Zdarzenie } from "@/lib/ai/typy";
+import { kluczAI } from "@/lib/ai/klient";
+import { odpowiedzStrumieniem } from "@/lib/ai/strumien";
+import type { Tryb } from "@/lib/ai/typy";
 import { ustawieniaAI } from "@/lib/ai/ustawienia";
 import { getAppSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
@@ -33,38 +34,14 @@ export async function POST(request: Request) {
     if (zgoda !== true) return blad("Ten zawodnik nie wyraził zgody na analizę z pomocą AI.", 403);
   }
 
-  const koder = new TextEncoder();
-  const strumien = new ReadableStream<Uint8Array>({
-    async start(kontroler) {
-      let otwarty = true;
-      const wyslij = (z: Zdarzenie) => {
-        if (!otwarty) return;
-        try {
-          kontroler.enqueue(koder.encode(`${JSON.stringify(z)}\n`));
-        } catch {
-          otwarty = false; // trener zamknął okno; odpowiedź i tak zapiszemy
-        }
-      };
-      try {
-        const wspolne = { session_id: sesja, athlete_id: zawodnik, mode: tryb };
-        const o = await zapytajAgenta({ supabase, dostawca: ust.dostawca, klucz, region: ust.region, model: ust.model, tryb, sesja, athleteId: zawodnik, pytanie, wyslij });
-        // Pytanie i odpowiedź zapisujemy razem, żeby nieudana próba nie zostawiała w historii pytania bez odpowiedzi
-        const { error } = await supabase.from("ai_messages").insert([
-          { ...wspolne, role: "user", content: pytanie, extra: {}, usage: null },
-          { ...wspolne, role: "assistant", content: o.tekst.slice(0, 60000), extra: o.dodatki, usage: o.zuzycie },
-        ]);
-        if (error) wyslij({ t: "blad", v: "Odpowiedź jest, ale nie udało się jej zapisać w historii." });
-        wyslij({ t: "koniec" });
-      } catch (e) {
-        wyslij({ t: "blad", v: opisBledu(e, ust.dostawca) });
-      } finally {
-        if (otwarty) {
-          try {
-            kontroler.close();
-          } catch {}
-        }
-      }
-    },
+  return odpowiedzStrumieniem(ust.dostawca, async (wyslij) => {
+    const wspolne = { session_id: sesja, athlete_id: zawodnik, mode: tryb };
+    const o = await zapytajAgenta({ supabase, dostawca: ust.dostawca, klucz, region: ust.region, model: ust.model, tryb, sesja, athleteId: zawodnik, pytanie, wyslij });
+    // Pytanie i odpowiedź zapisujemy razem, żeby nieudana próba nie zostawiała w historii pytania bez odpowiedzi
+    const { error } = await supabase.from("ai_messages").insert([
+      { ...wspolne, role: "user", content: pytanie, extra: {}, usage: null },
+      { ...wspolne, role: "assistant", content: o.tekst.slice(0, 60000), extra: o.dodatki, usage: o.zuzycie },
+    ]);
+    if (error) wyslij({ t: "blad", v: "Odpowiedź jest, ale nie udało się jej zapisać w historii." });
   });
-  return new Response(strumien, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" } });
 }

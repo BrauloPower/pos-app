@@ -5,6 +5,7 @@ import { instrukcje } from "./instrukcje";
 import { klientAI, type KlientAI } from "./klient";
 import { kontekstZawodnika, KOLUMNY_PAMIECI, osobyDoUkrycia, pamiecTekst } from "./kontekst";
 import { narzedzia, OPIS_PRACY, wykonaj, type Otoczenie } from "./narzedzia";
+import { petla } from "./petla";
 import type { Dodatki, PropozycjaTreningu, Tryb, WpisPamieci, Zdarzenie } from "./typy";
 import type { Dostawca, Zuzycie } from "./ustawienia";
 
@@ -75,71 +76,24 @@ export async function zapytajAgenta(q: Zapytanie): Promise<Odpowiedz> {
     },
   ];
 
-  const dodatki: Required<Dodatki> = { treningi: [], pamiec: [] };
-  const zuzycie: Zuzycie = { model: q.model, wejscie: 0, wyjscie: 0, zapis: 0, odczyt: 0 };
+  const dodatki: Otoczenie["dodatki"] = { treningi: [], pamiec: [] };
   const otoczenie: Otoczenie = { supabase, athleteId, sesja: q.sesja, progi: kontekst?.progi ?? null, ukryj, wyslij: q.wyslij, dodatki };
-  const klient = q.klient ?? klientAI(q.dostawca, q.klucz, q.region);
-  const tools = narzedzia(!!athleteId);
-  let tekst = "";
-  const dopisz = (v: string) => {
-    tekst += v;
-    q.wyslij({ t: "tekst", v });
-  };
-
-  for (let runda = 0; runda < MAKS_RUND; runda++) {
-    q.wyslij({ t: "stan", v: runda ? "Układam odpowiedź…" : "Analizuję…" });
-    let nowyBlok = tekst.length > 0;
-    const strumien = klient.messages.stream(
-      {
-        model: q.model,
-        max_tokens: 16000,
-        system,
-        messages,
-        tools,
-        // w ostatniej rundzie agent musi już odpowiedzieć
-        tool_choice: { type: runda === MAKS_RUND - 1 ? "none" : "auto" },
-        output_config: { effort: q.tryb === "trening" ? "high" : "medium" },
-      },
-      { signal: q.sygnal }
-    );
-    strumien.on("text", (v) => {
-      if (nowyBlok) dopisz("\n\n");
-      nowyBlok = false;
-      dopisz(v);
-    });
-    const odp = await strumien.finalMessage();
-    zuzycie.wejscie += odp.usage.input_tokens;
-    zuzycie.wyjscie += odp.usage.output_tokens;
-    zuzycie.zapis += odp.usage.cache_creation_input_tokens ?? 0;
-    zuzycie.odczyt += odp.usage.cache_read_input_tokens ?? 0;
-
-    if (odp.stop_reason === "refusal") {
-      dopisz(`${tekst ? "\n\n" : ""}Model odmówił odpowiedzi na to pytanie. Spróbuj zapytać inaczej.`);
-      break;
-    }
-    if (odp.stop_reason === "max_tokens") {
-      dopisz("\n\n(Odpowiedź ucięta – była za długa. Napisz „dokończ”.)");
-      break;
-    }
-    if (odp.stop_reason !== "tool_use") break;
-
-    // Bloki odpowiedzi (także myślenie) wracają bez zmian, inaczej model odrzuci kolejną rundę
-    messages.push({ role: "assistant", content: odp.content });
-    const wyniki: Anthropic.ToolResultBlockParam[] = [];
-    for (const b of odp.content) {
-      if (b.type !== "tool_use") continue;
-      q.wyslij({ t: "stan", v: OPIS_PRACY[b.name] ?? "Pracuję…" });
-      let r: { tresc: string; blad?: boolean };
-      try {
-        r = await wykonaj(b.name, b.input, otoczenie);
-      } catch (e) {
-        console.error("Narzędzie agenta:", b.name, e);
-        r = { tresc: "Narzędzie zawiodło.", blad: true };
-      }
-      wyniki.push({ type: "tool_result", tool_use_id: b.id, content: r.tresc, ...(r.blad ? { is_error: true } : {}) });
-    }
-    messages.push({ role: "user", content: wyniki });
-  }
-  if (!tekst.trim()) dopisz(dodatki.treningi.length ? "Przygotowałem trening – szczegóły poniżej." : "Gotowe.");
-  return { tekst: tekst.trim(), dodatki, zuzycie };
+  const { tekst, zuzycie } = await petla({
+    klient: q.klient ?? klientAI(q.dostawca, q.klucz, q.region),
+    model: q.model,
+    system,
+    messages,
+    tools: narzedzia(!!athleteId),
+    effort: q.tryb === "trening" ? "high" : "medium",
+    maksRund: MAKS_RUND,
+    maksTokenow: 16000,
+    opisPracy: OPIS_PRACY,
+    wykonaj: (nazwa, wejscie) => wykonaj(nazwa, wejscie, otoczenie),
+    wyslij: q.wyslij,
+    sygnal: q.sygnal,
+  });
+  if (tekst) return { tekst, dodatki, zuzycie };
+  const zapas = dodatki.treningi.length ? "Przygotowałem trening – szczegóły poniżej." : "Gotowe.";
+  q.wyslij({ t: "tekst", v: zapas });
+  return { tekst: zapas, dodatki, zuzycie };
 }

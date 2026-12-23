@@ -51,11 +51,19 @@ export interface InnyWpis {
   wykonanie: Wykonanie | null;
 }
 
+export interface KomentarzDnia {
+  id: string;
+  day: string;
+  content: string;
+  visible: boolean; // zawodnik też go widzi
+}
+
 export interface TydzienKalendarza {
   pon: string;
   elementy: ElementPlanu[];
   inne: InnyWpis[];
   zawody: { id: string; name: string; day: string; priority: string | null }[];
+  komentarze: KomentarzDnia[];
   notatka: Notatka | null;
   podsumowanie: {
     tssPlan: number;
@@ -80,7 +88,7 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
   // Tygodnie doczytane z przyszłości: do prognozy formy potrzebny jest też plan od dziś do ich początku
   const przed = dodajDni(odPon, -1);
   const luka = odPon > dzis;
-  const [widoczny, plan, intervals, akt, zawody, notatki, ctl, ctlStart, planLuki, intervalsLuki] = await Promise.all([
+  const [widoczny, plan, intervals, akt, zawody, notatki, ctl, ctlStart, planLuki, intervalsLuki, komentarze] = await Promise.all([
     pobierzWskazniki(),
     supabase
       .from("plan_items")
@@ -109,6 +117,7 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
     supabase.from("wellness").select("day, ctl, atl").eq("athlete_id", athleteId).lt("day", dzis).not("ctl", "is", null).order("day", { ascending: false }).limit(1),
     luka ? supabase.from("plan_items").select("day, tss_est").eq("athlete_id", athleteId).gte("day", dzis).lte("day", przed) : { data: [] },
     luka ? supabase.from("planned_workouts").select("day, training_load").eq("athlete_id", athleteId).is("external_id", null).gte("day", dzis).lte("day", przed) : { data: [] },
+    supabase.from("plan_comments").select("id, day, content, visible").eq("athlete_id", athleteId).gte("day", odPon).lte("day", koniec).order("created_at"),
   ]);
 
   // Treningi ze Stravy przychodzą bez danych – TSS odtwarzamy z ATL
@@ -247,6 +256,7 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
       elementy,
       inne,
       zawody: (zawody.data ?? []).filter((r) => wTyg(r.day as string)) as TydzienKalendarza["zawody"],
+      komentarze: ((komentarze.data ?? []) as KomentarzDnia[]).filter((k) => wTyg(k.day)),
       notatka: ((notatki.data ?? []).find((n) => n.week_start === pon) as Notatka | undefined) ?? null,
       podsumowanie: {
         tssPlan: elementy.reduce((s, e) => s + (e.tss_est ?? 0), 0) + intT.reduce((s, p) => s + ((p.training_load as number) ?? 0), 0),

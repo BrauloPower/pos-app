@@ -115,10 +115,11 @@ Dostęp pilnuje baza (RLS i funkcje `sc_*`), nie tylko ekran.
 
 ## Etap 6 – Agent AI (gotowe, wymaga podłączenia)
 
-- **Model:** Claude bezpośrednio przez API Anthropic (domyślnie) albo przez Amazon Bedrock w regionach UE (`lib/ai/ustawienia.ts`). Przy Anthropic dane mogą być przetwarzane poza UE i mówi o tym zgoda `ai` w wersji 2. Klucz trener wkleja w aplikacji, trafia do Supabase Vault. Bez klucza reszta aplikacji działa jak dotąd.
+- **Model:** Claude bezpośrednio przez API Anthropic (domyślnie) albo przez Amazon Bedrock w regionach UE (`lib/ai/ustawienia.ts`). Przy Anthropic dane mogą być przetwarzane poza UE i mówi o tym zgoda `ai` (wersja w `lib/zgody.ts` i w funkcji `ma_zgode_ai`). Klucz trener wkleja w aplikacji, trafia do Supabase Vault. Bez klucza reszta aplikacji działa jak dotąd.
 - **Rozmowa:** Kalendarz › Analiza › „Rozmowa z AI”. Agent dostaje dane z 6 tygodni na tle 3 miesięcy, wellness, notatki, zawody, badania i pamięć o zawodniku.
 - **Trening z opisu:** Biblioteka › „Trening z opisu (AI)”. Propozycja jest sprawdzana (cele w % progu, zakresy, sport) i otwiera się w edytorze.
 - **Pamięć, zasady, baza wiedzy, historia rozmów:** zakładka „Agent AI”. Wnioski agenta czekają na zatwierdzenie trenera.
+- **Asystent zawodnika:** ekran startowy zawodnika › „Asystent”. Szuka treningów i rekordów, wyjaśnia plan, przygotowuje wiadomość do trenera (wysyła ją zawodnik). Nie widzi notatnika trenera poza wpisami z „udostępnij asystentowi”. Osobny model i dzienny limit w Agent AI › Połączenie, wyłącznik w Ustawieniach. Pytania i odpowiedzi trener widzi w Agent AI › „O co pytają zawodnicy”.
 - **Dane:** osobna zgoda zawodnika (`ai`), bez nazwisk (`lib/ai/imiona.ts`) i bez fazy cyklu. Tabele widzi tylko trener główny (RLS).
 
 ### Jak przetestować Etap 6
@@ -128,6 +129,8 @@ Dostęp pilnuje baza (RLS i funkcje `sc_*`), nie tylko ekran.
 3. Kalendarz › Analiza › Rozmowa z AI › „Podsumuj ostatnie tygodnie”. Napisz „Zapamiętaj, że…” i sprawdź wpis w zakładce Agent AI.
 4. Biblioteka › Trening z opisu (AI): opisz trening, otwórz propozycję w edytorze i zapisz.
 5. Agent AI › Baza wiedzy: wgraj PDF i zapytaj o jego temat – agent powinien podać tytuł jako źródło.
+6. Zawodnik ze zgodą: „Znajdź mój najlepszy trening”, potem „Trening mi wypadł. Co teraz?” i wyślij przygotowaną wiadomość. Trener widzi pytanie w Agent AI › „O co pytają zawodnicy”.
+7. Kalendarz › „+” w prawym górnym rogu (albo „+ inne” przy dniu): zawody, komentarz do dnia, wiadomość na czat.
 
 ## Uruchomienie – krok po kroku (jednorazowo)
 

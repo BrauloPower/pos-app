@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { requireOnboarded, inicjaly } from "@/lib/auth";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings, modulWidoczny } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { pobierzWskazniki } from "@/lib/wskazniki";
+import { Ikona } from "@/components/Ikona";
 import { Logo } from "@/components/Logo";
 import { PrzyciskOceny } from "@/components/ocena/OcenaTreningu";
 import { ocenaZ } from "@/lib/ocena";
@@ -23,7 +24,8 @@ const SPORT: Record<string, { kolor: string; znak: string }> = {
 
 export default async function StartZawodnika() {
   const ja = await requireOnboarded("athlete");
-  const { company } = await getAppSettings();
+  const ustawienia = await getAppSettings();
+  const { company } = ustawienia;
   const supabase = await createClient();
   const widocznosc = await pobierzWskazniki();
   const widoczny = (k: string) => widocznosc(k, "athlete");
@@ -96,6 +98,25 @@ export default async function StartZawodnika() {
       ) : null}
 
       {zgodaAi?.length === 0 && <PytanieOZgode />}
+      {zgodaAi?.[0]?.granted && modulWidoczny(ustawienia, "asystent", "zawodnik") && (
+        <section className="karta flex flex-col gap-2.5" aria-label="Asystent">
+          <Link href="/zawodnik/asystent" className="flex items-center gap-2.5 text-atrament no-underline">
+            <Ikona nazwa="agent" rozmiar={24} kolorowa />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-[15px] font-bold">Asystent {company.short_name || company.name}</span>
+              <span className="text-[13px] text-szary">Zapytaj o swoje treningi i plan</span>
+            </span>
+            <span aria-hidden="true">→</span>
+          </Link>
+          <div className="flex flex-wrap gap-1.5">
+            {["Znajdź mój najlepszy trening", "Trening mi wypadł. Co teraz?"].map((p) => (
+              <Link key={p} href={`/zawodnik/asystent?q=${encodeURIComponent(p)}`} className="flex min-h-8 items-center rounded-full border border-ramka bg-tlo px-3 text-[12px] font-semibold text-atrament no-underline">
+                {p}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {widoczny("week_completion") && (
         <section className="karta flex flex-col gap-4" aria-label="Ten tydzień">

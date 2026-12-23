@@ -8,7 +8,7 @@ import { CIASTKO_KALENDARZA, czytajKalendarz } from "@/lib/plan/ostatni-kalendar
 import { stanPlanu, zakresStanu } from "@/lib/plan/stan-planu";
 import { mftpZawodnika, progiZawodnika } from "@/lib/plan/progi-serwer";
 import { KalendarzTrenera } from "./KalendarzTrenera";
-import { Zawody, type WpisZawodow } from "@/components/plan/Zawody";
+import type { WpisZawodow } from "@/components/plan/Zawody";
 
 export const metadata = { title: "Kalendarz" };
 
@@ -96,10 +96,6 @@ export default async function Kalendarz({ searchParams }: { searchParams: Promis
         mftp={mftp}
         analiza={analiza}
         porownanie={porownanie}
-      />
-      <Zawody
-        zawodnikId={wybrany.id}
-        rola="trener"
         zawody={(zawody.data ?? []).map((r) => ({ ...(r as WpisZawodow), odZawodnika: r.created_by === wybrany.id }))}
       />
     </>
