@@ -38,7 +38,7 @@ export function TreningZOpisu({ zawodnicy, poczatkowy, otworz, zamknij }: { zawo
         zawodnikId={id || null}
         tryb="trening"
         podpowiedzi={PODPOWIEDZI}
-        zacheta="Opisz pomysł własnymi słowami: dyscyplina, cel, czas, co ma być w środku i czy na mocy, tętnie czy tempie. Agent powie, co by poprawił, i rozpisze trening."
+        zacheta="Opisz pomysł własnymi słowami: dyscyplina, cel, czas, co ma być w środku i czy na mocy, tętnie czy tempie. Asystent powie, co by poprawił, i rozpisze trening."
         otworzTrening={otworz}
       />
     </div>
