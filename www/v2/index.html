@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Power of Science – nowa strona, wersja 2</title>
-<meta name="claude:search" content="Propozycja nowej strony głównej studia treningowo-diagnostycznego dla sportowców wytrzymałościowych. Jasny, laboratoryjny wygląd z siatką pomiarową, interaktywny wykres badania wydolnościowego z suwakiem mocy, lista usług z cenami, dobór pierwszego kroku, galeria studia, pakiety opieki trenerskiej i kontakt.">
+<meta name="claude:search" content="Propozycja nowej strony głównej studia treningowo-diagnostycznego dla sportowców wytrzymałościowych. Jasny, laboratoryjny wygląd z siatką pomiarową, interaktywny wykres badania wydolnościowego z suwakiem mocy, oferta w trzech filarach: diagnostyka, trening i regeneracja, dobór pierwszego kroku, galeria studia, pakiety opieki trenerskiej i kontakt.">
 <meta name="description" content="Studio treningowo-diagnostyczne w Bielsku-Białej: bikefitting, badania wydolnościowe NIRS i PNOE, opieka trenerska, trening motoryczny, tlenoterapia. 4,9★ w Google.">
 <meta name="theme-color" content="#08131e">
 <link rel="icon" href="img/logo.png">
@@ -23,8 +23,9 @@
       <span>Power of Science<small>Performance Lab</small></span>
     </a>
     <nav class="nav" aria-label="Główne menu">
-      <a href="#uslugi">Usługi</a>
-      <a href="#badanie">Badanie</a>
+      <a href="#diagnostyka">Diagnostyka</a>
+      <a href="#trening">Trening</a>
+      <a href="#regeneracja">Regeneracja</a>
       <a href="#studio">Studio</a>
       <a href="/kadra">Kadra</a>
       <a href="/oferta">Cennik</a>
@@ -34,11 +35,10 @@
     <button class="burger" id="burger" aria-label="Otwórz menu" aria-expanded="false"><i></i><i></i></button>
   </div>
   <nav class="mnav" id="mnav" aria-label="Menu mobilne">
-    <a href="/bikefitting">Bikefitting</a>
-    <a href="/badania-wydolnosciowe">Badania wydolnościowe</a>
-    <a href="/opiekatrenerska">Opieka trenerska</a>
-    <a href="/treningmotoryczny">Trening motoryczny</a>
-    <a href="/tlenoterapia-hiperbaryczna">Tlenoterapia hiperbaryczna</a>
+    <a href="#diagnostyka">Diagnostyka</a>
+    <a href="#trening">Trening</a>
+    <a href="#regeneracja">Regeneracja</a>
+    <a href="#studio">Studio</a>
     <a href="/kadra">Kadra</a>
     <a href="/oferta">Cennik</a>
     <a href="/kontakt">Kontakt</a>
@@ -53,7 +53,7 @@
     <div class="hero-t">
       <p class="eyebrow on-ink">Studio treningowo-diagnostyczne · Bielsko-Biała i online</p>
       <h1>Trening zaczyna się <em>od&nbsp;pomiaru.</em></h1>
-      <p class="lead">Performance Lab to miejsce, w którym diagnostyka spotyka trening. Badania wydolnościowe, bikefitting, opieka trenerska, trening motoryczny i regeneracja w jednym, własnym studiu. Prowadzą je trenerzy, którzy sami ścigali się na najwyższym poziomie.</p>
+      <p class="lead">Performance Lab to miejsce, w którym diagnostyka spotyka trening. Diagnostyka, trening i regeneracja w jednym, własnym studiu. Prowadzą je trenerzy, którzy sami ścigali się na najwyższym poziomie.</p>
       <div class="cta-row">
         <a class="btn btn-blue" href="/kontakt">Umów wizytę <span aria-hidden="true">→</span></a>
         <a class="btn btn-line" href="#badanie">Zobacz, co pokazuje badanie</a>
@@ -77,14 +77,60 @@
   </div>
 </section>
 
-<!-- ============ BADANIE: INTERAKTYWNY WYKRES ============ -->
-<section class="sec lab" id="badanie">
+<!-- ============ TRZY FILARY ============ -->
+<nav class="pill" aria-label="Trzy filary oferty">
+  <div class="wrap pill-g">
+    <a href="#diagnostyka"><span class="pill-n">01</span><b>Diagnostyka</b><span>Bikefitting, badania wydolnościowe i siły, analiza ruchu, run fitting</span><i aria-hidden="true">↓</i></a>
+    <a href="#trening"><span class="pill-n">02</span><b>Trening</b><span>Opieka trenerska, treningi personalne i grupowe, przygotowanie motoryczne, wyjazdy</span><i aria-hidden="true">↓</i></a>
+    <a href="#regeneracja"><span class="pill-n">03</span><b>Regeneracja</b><span>Tlenoterapia hiperbaryczna i masaż</span><i aria-hidden="true">↓</i></a>
+  </div>
+</nav>
+
+<!-- ============ 01 DIAGNOSTYKA ============ -->
+<section class="sec chap grid-bg" id="diagnostyka">
   <div class="wrap">
-    <div class="sec-h">
-      <p class="eyebrow">Badanie wydolnościowe · NIRS, MOXY, PNOE</p>
-      <h2>Zobacz, co widzimy, gdy Ty kręcisz.</h2>
+    <div class="chap-h">
+      <span class="chap-n" aria-hidden="true">01</span>
+      <div>
+        <p class="eyebrow">Mierzymy</p>
+        <h2>Diagnostyka</h2>
+        <p class="sub">Zaczynamy od danych. Sprawdzamy pozycję na rowerze, wydolność, siłę i technikę ruchu, żeby trening miał konkretny punkt wyjścia.</p>
+      </div>
+    </div>
+    <div class="svc-g">
+      <ul class="svc-l">
+        <li><a class="svc on" href="/bikefitting" data-img="img/fit-lab.webp">
+          <span class="svc-n">01</span>
+          <span class="svc-b"><b>Bikefitting</b><span>Pozycja bez bólu, z mocą i aerodynamiką. Pełny fitting trwa około 3 godzin i prowadzi go fizjoterapeuta sportowy.</span></span>
+          <span class="svc-p">od 750 zł</span><span class="svc-a" aria-hidden="true">→</span></a></li>
+        <li><a class="svc" href="/badania-wydolnosciowe" data-img="img/badanie-spiro.webp">
+          <span class="svc-n">02</span>
+          <span class="svc-b"><b>Badania wydolnościowe</b><span>NIRS, MOXY i ergospirometria PNOE. Progi, limitery i kierunek treningu.</span></span>
+          <span class="svc-p">450 zł</span><span class="svc-a" aria-hidden="true">→</span></a></li>
+        <li><a class="svc" href="/kontakt?usluga=Badania+si%C5%82y" data-img="img/gym.webp">
+          <span class="svc-n">03</span>
+          <span class="svc-b"><b>Badania siły</b><span>Pomiar siły i mocy oraz różnic między stronami ciała. Punkt wyjścia do przygotowania motorycznego.</span></span>
+          <span class="svc-p ask">zapytaj o termin</span><span class="svc-a" aria-hidden="true">→</span></a></li>
+        <li><a class="svc" href="/kontakt?usluga=Analiza+ruchu" data-img="img/fit-kamera.webp">
+          <span class="svc-n">04</span>
+          <span class="svc-b"><b>Analiza ruchu</b><span>Nagranie i analiza wideo techniki ruchu. Pokazuje, co warto poprawić w treningu.</span></span>
+          <span class="svc-p ask">zapytaj o termin</span><span class="svc-a" aria-hidden="true">→</span></a></li>
+        <li><a class="svc" href="/kontakt?usluga=Run+fitting" data-img="img/biegacz-maska.webp">
+          <span class="svc-n">05</span>
+          <span class="svc-b"><b>Run fitting</b><span>Analiza techniki biegu i pracy stóp, w razie potrzeby z doborem wkładek.</span></span>
+          <span class="svc-p ask">zapytaj o termin</span><span class="svc-a" aria-hidden="true">→</span></a></li>
+      </ul>
+      <figure class="svc-ph" aria-hidden="true">
+        <img src="img/fit-lab.webp" alt="">
+        <span class="tick tl"></span><span class="tick tr"></span><span class="tick bl"></span><span class="tick br"></span>
+      </figure>
+    </div>
+    <div class="sub-h">
+      <p class="eyebrow">Badanie wydolnościowe na żywo</p>
+      <h3 class="h-mid">Zobacz, co widzimy, gdy Ty kręcisz.</h3>
       <p class="sub">Przesuń suwak mocy i sprawdź, jak zmieniają się tętno, zużycie tlenu i natlenienie mięśnia. Parametry rejestrujemy w sposób ciągły przez cały wysiłek, dlatego progi widać dokładniej niż w pojedynczych pomiarach mleczanu.</p>
     </div>
+    <div id="badanie"></div>
     <div class="lab-g">
       <div class="chart-card">
         <div class="chart-top">
@@ -120,49 +166,98 @@
   </div>
 </section>
 
-<!-- ============ USŁUGI ============ -->
-<section class="sec" id="uslugi">
+<!-- ============ 02 TRENING ============ -->
+<section class="sec chap " id="trening">
   <div class="wrap">
-    <div class="sec-h">
-      <p class="eyebrow">Usługi</p>
-      <h2>Wszystko, czego potrzebuje zawodnik.</h2>
-      <p class="sub">Od ustawienia roweru, przez badania, po plan treningowy i regenerację. Wybierz jedną usługę albo połącz kilka.</p>
+    <div class="chap-h">
+      <span class="chap-n" aria-hidden="true">02</span>
+      <div>
+        <p class="eyebrow">Prowadzimy</p>
+        <h2>Trening</h2>
+        <p class="sub">Plan oparty na wynikach badań i stały kontakt z trenerem. Na miejscu w Bielsku-Białej i online w całej Polsce.</p>
+      </div>
     </div>
-    <div class="svc-g">
-      <ul class="svc-l" id="svc">
-        <li><a class="svc on" href="/bikefitting" data-img="img/fit-lab.webp">
+    <div class="svc-g flip">
+      <ul class="svc-l">
+        <li><a class="svc on" href="/opiekatrenerska" data-img="img/grupa-gory.webp">
           <span class="svc-n">01</span>
-          <span class="svc-b"><b>Bikefitting</b><span>Pozycja bez bólu, z mocą i aerodynamiką. Pełny fitting trwa około 3 godzin i prowadzi go fizjoterapeuta sportowy.</span></span>
-          <span class="svc-p">od 750 zł</span><span class="svc-a" aria-hidden="true">→</span>
-          <img src="img/fit-lab.webp" alt="" loading="lazy"></a></li>
-        <li><a class="svc" href="/badania-wydolnosciowe" data-img="img/badanie-spiro.webp">
-          <span class="svc-n">02</span>
-          <span class="svc-b"><b>Badania wydolnościowe</b><span>NIRS, MOXY i ergospirometria PNOE. Progi, limitery i kierunek treningu.</span></span>
-          <span class="svc-p">450 zł</span><span class="svc-a" aria-hidden="true">→</span>
-          <img src="img/badanie-spiro.webp" alt="" loading="lazy"></a></li>
-        <li><a class="svc" href="/opiekatrenerska" data-img="img/grupa-gory.webp">
-          <span class="svc-n">03</span>
           <span class="svc-b"><b>Opieka trenerska</b><span>Plan na TrainingPeaks, analiza w WKO5 i stały kontakt z trenerem Michałem Braulińskim.</span></span>
-          <span class="svc-p">od 600 zł / mies.</span><span class="svc-a" aria-hidden="true">→</span>
-          <img src="img/grupa-gory.webp" alt="" loading="lazy"></a></li>
-        <li><a class="svc" href="/treningmotoryczny" data-img="img/gym.webp">
+          <span class="svc-p">od 600 zł / mies.</span><span class="svc-a" aria-hidden="true">→</span></a></li>
+        <li><a class="svc" href="/kontakt?usluga=Trening+personalny" data-img="img/hero-kolarz.webp">
+          <span class="svc-n">02</span>
+          <span class="svc-b"><b>Treningi personalne</b><span>Trening jeden na jeden z trenerem, na rowerze lub na siłowni.</span></span>
+          <span class="svc-p ask">zapytaj o termin</span><span class="svc-a" aria-hidden="true">→</span></a></li>
+        <li><a class="svc" href="/treningmotoryczny" data-img="img/shoes.webp">
+          <span class="svc-n">03</span>
+          <span class="svc-b"><b>Przygotowanie motoryczne</b><span>Siła, moc i odporność na kontuzje, ułożone pod Twój sport i cele.</span></span>
+          <span class="svc-p">od 150 zł</span><span class="svc-a" aria-hidden="true">→</span></a></li>
+        <li><a class="svc" href="/kontakt?usluga=Treningi+grupowe" data-img="img/studio-trenazery.webp">
           <span class="svc-n">04</span>
-          <span class="svc-b"><b>Trening motoryczny</b><span>Siła, moc i odporność na kontuzje, ułożone pod Twój sport i cele.</span></span>
-          <span class="svc-p">od 150 zł</span><span class="svc-a" aria-hidden="true">→</span>
-          <img src="img/gym.webp" alt="" loading="lazy"></a></li>
-        <li><a class="svc" href="/tlenoterapia-hiperbaryczna" data-img="img/tlen-komora.webp">
-          <span class="svc-n">05</span>
-          <span class="svc-b"><b>Tlenoterapia hiperbaryczna</b><span>Sesje w komorze hiperbarycznej w tym samym studiu.</span></span>
-          <span class="svc-p">130 zł / 60 min</span><span class="svc-a" aria-hidden="true">→</span>
-          <img src="img/tlen-komora.webp" alt="" loading="lazy"></a></li>
+          <span class="svc-b"><b>Treningi grupowe</b><span>Wspólne treningi na trenażerach w studiu i w terenie.</span></span>
+          <span class="svc-p ask">zapytaj o termin</span><span class="svc-a" aria-hidden="true">→</span></a></li>
         <li><a class="svc" href="https://tour.peleton.cc" rel="noopener" data-img="img/alpy-grupa.webp">
-          <span class="svc-n">06</span>
-          <span class="svc-b"><b>Peleton Tour</b><span>Wyjazdy rowerowe po Europie i Azji w 2027: Majorka, Calpe, Pireneje, Alpy i Tajwan.</span></span>
-          <span class="svc-p">terminy 2027</span><span class="svc-a" aria-hidden="true">↗</span>
-          <img src="img/alpy-grupa.webp" alt="" loading="lazy"></a></li>
+          <span class="svc-n">05</span>
+          <span class="svc-b"><b>Wyjazdy kolarskie</b><span>Peleton Tour 2027: Majorka, Calpe, Pireneje, Alpy i Tajwan.</span></span>
+          <span class="svc-p">terminy 2027</span><span class="svc-a" aria-hidden="true">↗</span></a></li>
       </ul>
       <figure class="svc-ph" aria-hidden="true">
-        <img id="svc-img" src="img/fit-lab.webp" alt="">
+        <img src="img/grupa-gory.webp" alt="">
+        <span class="tick tl"></span><span class="tick tr"></span><span class="tick bl"></span><span class="tick br"></span>
+      </figure>
+    </div>
+    <div class="sub-h">
+      <p class="eyebrow">Opieka trenerska · kolarstwo i triathlon</p>
+      <h3 class="h-mid">Trzy poziomy prowadzenia.</h3>
+      <p class="sub">Każdy pakiet to indywidualny plan, analiza danych i nieograniczony kontakt z trenerem. Różnią się liczbą trenerów, treningów na miejscu i badań.</p>
+    </div>
+    <div class="plans">
+      <article class="plan">
+        <h3>Premium</h3>
+        <p class="pr"><b>600</b> zł / mies.</p>
+        <ul><li>Plan na TrainingPeaks i analiza w WKO5</li><li>Analiza treningów i wyścigów</li><li>Nieograniczony kontakt z trenerem</li><li>Analiza badań i doradztwo sprzętowe</li><li>Treningi grupowe i rabaty</li></ul>
+        <a class="btn btn-line-ink" href="/kontakt?usluga=Opieka+trenerska">Wybieram Premium</a>
+      </article>
+      <article class="plan hl">
+        <span class="bdg">Dwóch trenerów</span>
+        <h3>Premium Plus</h3>
+        <p class="pr"><b>850</b> zł / mies.</p>
+        <ul><li>Wszystko z Premium</li><li>Miesięczny plan siłowy z instruktażem</li><li>Raz w miesiącu trening indywidualny z trenerem przygotowania motorycznego</li></ul>
+        <a class="btn btn-blue" href="/kontakt?usluga=Opieka+trenerska">Wybieram Premium Plus</a>
+      </article>
+      <article class="plan">
+        <h3>Premium Gold</h3>
+        <p class="pr"><b>1600</b> zł / mies.</p>
+        <ul><li>Wszystko z Premium Plus</li><li>Trening motoryczny dwa razy w miesiącu</li><li>Dwa treningi kolarskie lub szybkościowe za skuterem w miesiącu</li><li>Trzy badania wydolnościowe w roku</li></ul>
+        <a class="btn btn-line-ink" href="/kontakt?usluga=Opieka+trenerska">Wybieram Premium Gold</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 REGENERACJA ============ -->
+<section class="sec chap grid-bg" id="regeneracja">
+  <div class="wrap">
+    <div class="chap-h">
+      <span class="chap-n" aria-hidden="true">03</span>
+      <div>
+        <p class="eyebrow">Odbudowujemy</p>
+        <h2>Regeneracja</h2>
+        <p class="sub">Forma rośnie wtedy, gdy organizm nadąża z odpoczynkiem. Regenerujesz się w tym samym studiu, w którym trenujesz.</p>
+      </div>
+    </div>
+    <div class="svc-g">
+      <ul class="svc-l">
+        <li><a class="svc on" href="/tlenoterapia-hiperbaryczna" data-img="img/tlen-komora.webp">
+          <span class="svc-n">01</span>
+          <span class="svc-b"><b>Tlenoterapia hiperbaryczna</b><span>Sesje w komorze hiperbarycznej w tym samym studiu, w którym trenujesz.</span></span>
+          <span class="svc-p">130 zł / 60 min</span><span class="svc-a" aria-hidden="true">→</span></a></li>
+        <li><a class="svc" href="/kontakt?usluga=Masa%C5%BC" data-img="img/studio-2.webp">
+          <span class="svc-n">02</span>
+          <span class="svc-b"><b>Masaż</b><span>Masaż sportowy i regeneracyjny po treningach i startach.</span></span>
+          <span class="svc-p ask">zapytaj o termin</span><span class="svc-a" aria-hidden="true">→</span></a></li>
+      </ul>
+      <figure class="svc-ph" aria-hidden="true">
+        <img src="img/tlen-komora.webp" alt="">
         <span class="tick tl"></span><span class="tick tr"></span><span class="tick bl"></span><span class="tick br"></span>
       </figure>
     </div>
@@ -220,7 +315,7 @@
 </section>
 
 <!-- ============ DLACZEGO + KADRA ============ -->
-<section class="sec grid-bg" id="dlaczego">
+<section class="sec tight" id="dlaczego">
   <div class="wrap">
     <div class="sec-h">
       <p class="eyebrow">Dlaczego Power of Science</p>
@@ -236,38 +331,6 @@
       <a class="mem" href="/kadra"><span class="av">MB</span><span><b>Michał Brauliński</b><small>Trener i fizjolog, Mistrz Świata Masters</small></span><i aria-hidden="true">→</i></a>
       <a class="mem" href="/kadra"><span class="av">MP</span><span><b>Maciej Potucha</b><small>Bikefitter i trener przygotowania motorycznego</small></span><i aria-hidden="true">→</i></a>
       <a class="mem" href="/kadra"><span class="av">ZF</span><span><b>Zuzanna Froń</b><small>Masażystka, fizjoterapia, wyjazdy</small></span><i aria-hidden="true">→</i></a>
-    </div>
-  </div>
-</section>
-
-<!-- ============ OPIEKA TRENERSKA: PAKIETY ============ -->
-<section class="sec" id="pakiety">
-  <div class="wrap">
-    <div class="sec-h">
-      <p class="eyebrow">Opieka trenerska · kolarstwo i triathlon</p>
-      <h2>Trzy poziomy prowadzenia.</h2>
-      <p class="sub">Każdy pakiet to indywidualny plan, analiza danych i nieograniczony kontakt z trenerem. Różnią się liczbą trenerów, treningów na miejscu i badań.</p>
-    </div>
-    <div class="plans">
-      <article class="plan">
-        <h3>Premium</h3>
-        <p class="pr"><b>600</b> zł / mies.</p>
-        <ul><li>Plan na TrainingPeaks i analiza w WKO5</li><li>Analiza treningów i wyścigów</li><li>Nieograniczony kontakt z trenerem</li><li>Analiza badań i doradztwo sprzętowe</li><li>Treningi grupowe i rabaty</li></ul>
-        <a class="btn btn-line-ink" href="/kontakt?usluga=Opieka+trenerska">Wybieram Premium</a>
-      </article>
-      <article class="plan hl">
-        <span class="bdg">Dwóch trenerów</span>
-        <h3>Premium Plus</h3>
-        <p class="pr"><b>850</b> zł / mies.</p>
-        <ul><li>Wszystko z Premium</li><li>Miesięczny plan siłowy z instruktażem</li><li>Raz w miesiącu trening indywidualny z trenerem przygotowania motorycznego</li></ul>
-        <a class="btn btn-blue" href="/kontakt?usluga=Opieka+trenerska">Wybieram Premium Plus</a>
-      </article>
-      <article class="plan">
-        <h3>Premium Gold</h3>
-        <p class="pr"><b>1600</b> zł / mies.</p>
-        <ul><li>Wszystko z Premium Plus</li><li>Trening motoryczny dwa razy w miesiącu</li><li>Dwa treningi kolarskie lub szybkościowe za skuterem w miesiącu</li><li>Trzy badania wydolnościowe w roku</li></ul>
-        <a class="btn btn-line-ink" href="/kontakt?usluga=Opieka+trenerska">Wybieram Premium Gold</a>
-      </article>
     </div>
   </div>
 </section>

@@ -117,15 +117,17 @@
     io.observe(svg);
   }
 
-  // ---------- usługi: podgląd zdjęcia ----------
-  const svcImg = $('svc-img'), svcs = [...document.querySelectorAll('.svc')];
-  const pickSvc = a => {
-    if (a.classList.contains('on')) return;
-    svcs.forEach(s => s.classList.toggle('on', s === a));
-    svcImg.classList.add('sw');
-    setTimeout(() => { svcImg.src = a.dataset.img; svcImg.classList.remove('sw'); }, 160);
-  };
-  svcs.forEach(a => { a.addEventListener('mouseenter', () => pickSvc(a)); a.addEventListener('focus', () => pickSvc(a)); });
+  // ---------- usługi: podgląd zdjęcia w każdym z trzech filarów ----------
+  document.querySelectorAll('.svc-g').forEach(g => {
+    const im = g.querySelector('.svc-ph img'), svcs = [...g.querySelectorAll('.svc')];
+    const pickSvc = a => {
+      if (a.classList.contains('on')) return;
+      svcs.forEach(s => s.classList.toggle('on', s === a));
+      im.classList.add('sw');
+      setTimeout(() => { im.src = a.dataset.img; im.classList.remove('sw'); }, 160);
+    };
+    svcs.forEach(a => { new Image().src = a.dataset.img; a.addEventListener('mouseenter', () => pickSvc(a)); a.addEventListener('focus', () => pickSvc(a)); });
+  });
 
   // ---------- od czego zacząć ----------
   const RES = {
