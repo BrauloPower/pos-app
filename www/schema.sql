@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS rezerwacje (
   od INTEGER NOT NULL, do INTEGER NOT NULL,
   cena INTEGER NOT NULL, z_vouchera INTEGER NOT NULL DEFAULT 0, voucher_id TEXT,
   status TEXT NOT NULL,             -- oczekuje | oplacona | anulowana
-  imie TEXT NOT NULL, email TEXT NOT NULL, tel TEXT NOT NULL, uwagi TEXT, nip TEXT,
+  imie TEXT NOT NULL, email TEXT NOT NULL, tel TEXT NOT NULL, uwagi TEXT, nip TEXT, rowery TEXT,
   sesja TEXT, utworzono INTEGER NOT NULL,
   w_kalendarzu INTEGER NOT NULL DEFAULT 0, -- kiedy trafiła do Kalendarza Google
   wyslano INTEGER NOT NULL DEFAULT 0, blokada INTEGER NOT NULL DEFAULT 0

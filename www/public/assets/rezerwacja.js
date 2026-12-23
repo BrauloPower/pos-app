@@ -64,9 +64,9 @@
       if (zle) pierwszy ??= i;
     });
     pierwszy?.focus();
-    return pierwszy ? { imie: 'Wpisz imię i nazwisko.', email: 'Sprawdź adres e-mail.', tel: 'Sprawdź numer telefonu.', zgoda: 'Zaakceptuj regulamin.', warunek: 'Przed pierwszą sesją zadzwoń do nas. Jeśli to już za Tobą, zaznacz to pole.' }[pierwszy.name] : '';
+    return pierwszy ? { rower1: 'Wybierz rodzaj roweru.', rower2: 'Wybierz rodzaj drugiego roweru.', imie: 'Wpisz imię i nazwisko.', email: 'Sprawdź adres e-mail.', tel: 'Sprawdź numer telefonu.', zgoda: 'Zaakceptuj regulamin.', warunek: 'Przed pierwszą sesją zadzwoń do nas. Jeśli to już za Tobą, zaznacz to pole.' }[pierwszy.name] : '';
   }
-  form.addEventListener('input', e => { if (e.target.getAttribute('aria-invalid') === 'true' && e.target.checkValidity()) e.target.removeAttribute('aria-invalid'); });
+  form.addEventListener('input', e => { if (e.target.getAttribute('aria-invalid') === 'true' && e.target.checkValidity()) $$(`[name="${e.target.name}"]`, form).forEach(i => i.removeAttribute('aria-invalid')); });
 
   async function wyslij(sciezka, dodatkowe) {
     const o = await api(sciezka, { ...Object.fromEntries(new FormData(form)), zgoda: true, ...dodatkowe });
@@ -136,6 +136,7 @@ ${razem ? '<p class="i">BLIK, karta, Apple Pay lub Google Pay. Bezpieczną płat
       const z = Math.min(cena(), stan.voucher.saldo), r = cena() - z;
       return r > 0 && r < 200 ? cena() - 200 : z;
     }
+    const rowery = () => $$('.wz-r input:checked').map(i => i.value);
     const doZaplaty = () => cena() - zVouchera();
     const blad = t => { err.textContent = t || ''; };
     const krotki = t => `${fmt(t, { weekday: 'short', day: 'numeric', month: 'short' })}, ${godz(t)}`;
@@ -155,7 +156,7 @@ ${razem ? '<p class="i">BLIK, karta, Apple Pay lub Google Pay. Bezpieczną płat
       dalej.disabled = stan.trwa || (k < 3 && !gotowe[k]);
       if (k < 4) dalej.innerHTML = strzalka;
       else dalej.textContent = stan.trwa ? 'Chwileczkę…' : doZaplaty() ? `Zapłać ${zl(doZaplaty())}` : 'Zarezerwuj';
-      if (k === 4) $('.wz-p dl').innerHTML = [['Usługa', stan.usluga.nazwa], ['Termin', `${pelna(stan.start)}, ${godz(stan.start)}–${godz(stan.start + stan.usluga.min * 6e4)}`], ['Miejsce', 'ul. Kustronia 12, Bielsko-Biała'],
+      if (k === 4) $('.wz-p dl').innerHTML = [['Usługa', stan.usluga.nazwa], ...(rowery().length ? [['Rower', rowery().join(' + ')]] : []), ['Termin', `${pelna(stan.start)}, ${godz(stan.start)}–${godz(stan.start + stan.usluga.min * 6e4)}`], ['Miejsce', 'ul. Kustronia 12, Bielsko-Biała'],
         ['Dane', `${form.imie.value}, ${form.email.value}, ${form.tel.value}`], ...(zVouchera() ? [['Cena', zl(cena())], ['Voucher', `−${zl(zVouchera())}`]] : [])]
         .map(([a, b]) => `<div><dt>${a}</dt><dd>${h(b)}</dd></div>`).join('');
     }
@@ -179,7 +180,10 @@ ${razem ? '<p class="i">BLIK, karta, Apple Pay lub Google Pay. Bezpieczną płat
 
     // 2. usługa: kliknięcie od razu prowadzi do terminów, klawiatura wybiera strzałkami i zatwierdza „Dalej”
     function usluga(u) {
-      if (stan.usluga !== u) { stan.usluga = u; stan.start = null; wczytaj(); }
+      if (stan.usluga !== u) {
+        const r = u.rowery || [];
+        $('.wz-r').innerHTML = r.map((opcje, i) => `<fieldset><legend>${r.length > 1 ? ['Pierwszy rower', 'Drugi rower'][i] : 'Rodzaj roweru'}</legend>${opcje.map(o => `<label><input type="radio" name="rower${i + 1}" value="${h(o)}" required${opcje.length === 1 ? ' checked' : ''}><span>${h(o)}</span></label>`).join('')}</fieldset>`).join('');
+        stan.usluga = u; stan.start = null; wczytaj(); }
       const w = form.warunek;
       if (w.nextElementSibling.textContent !== (u.warunek || '')) w.checked = false;
       w.required = !!u.warunek; w.parentElement.hidden = !u.warunek; w.nextElementSibling.textContent = u.warunek || '';

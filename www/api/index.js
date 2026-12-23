@@ -79,6 +79,9 @@ async function zarezerwuj(env, d, adres) {
   if (tel.replace(/\D/g, "").length < 9) throw new Blad(400, "Sprawdź numer telefonu.");
   if (d.zgoda !== true) throw new Blad(400, "Zaakceptuj regulamin.");
   if (u.warunek && d.warunek !== true) throw new Blad(400, "Potwierdź warunek usługi.");
+  // Jeden rodzaj do wyboru (np. rower triathlonowy) wpisujemy sami.
+  const rowery = (u.rowery || []).map((opcje, i) => opcje.length === 1 ? opcje[0] : opcje.find((o) => o === d[`rower${i + 1}`]));
+  if (rowery.includes(undefined)) throw new Blad(400, "Wybierz rodzaj roweru.");
   const cena = u.cena * 100;
   const v = d.voucher ? await voucherPoKodzie(env, d.voucher) : null;
   if (!(await terminy(env, u)).includes(od)) throw new Blad(409, "Ten termin został właśnie zajęty. Wybierz inny.");
@@ -86,10 +89,10 @@ async function zarezerwuj(env, d, adres) {
   const id = nowyId(), token = nowyId(), doo = od + u.min * MIN;
   const zV = v ? podzialKwoty(cena, v.saldo) : 0;
   // Jedno polecenie SQL sprawdza kolizję i zapisuje, więc dwie osoby nie zajmą tej samej godziny.
-  const wynik = await env.DB.prepare(`INSERT INTO rezerwacje (id, token, usluga, kalendarz, od, do, cena, status, imie, email, tel, uwagi, nip, utworzono)
-    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, 'oczekuje', ?8, ?9, ?10, ?11, ?12, ?13
+  const wynik = await env.DB.prepare(`INSERT INTO rezerwacje (id, token, usluga, kalendarz, od, do, cena, status, imie, email, tel, uwagi, nip, utworzono, rowery)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, 'oczekuje', ?8, ?9, ?10, ?11, ?12, ?13, ?14
     WHERE NOT EXISTS (SELECT 1 FROM rezerwacje WHERE kalendarz = ?4 AND od < ?6 AND do > ?5 AND ${ZAJMUJE.replaceAll("?2", "?13")})`)
-    .bind(id, token, u.id, u.kalendarz, od, doo, cena, imie, mail, tel, tekst(d, "uwagi", 1000, false), tekst(d, "nip", 20, false), Date.now()).run();
+    .bind(id, token, u.id, u.kalendarz, od, doo, cena, imie, mail, tel, tekst(d, "uwagi", 1000, false), tekst(d, "nip", 20, false), Date.now(), rowery.join(" + ")).run();
   if (!wynik.meta.changes) throw new Blad(409, "Ten termin został właśnie zajęty. Wybierz inny.");
 
   try {
@@ -148,12 +151,12 @@ async function dokonczRezerwacje(env, id) {
   if (!r.w_kalendarzu) {
     await dodajWydarzenie(env, kalendarzId(env, r.kalendarz), {
       id: `pos${r.id}`, summary: `${u.nazwa} · ${r.imie}`, location: "ul. Kustronia 12, 43-300 Bielsko-Biała",
-      description: [`Telefon: ${r.tel}`, `E-mail: ${r.email}`, `Zapłacono: ${zaplacono}`, r.nip && `NIP: ${r.nip}`, r.uwagi && `Uwagi: ${r.uwagi}`].filter(Boolean).join("\n"),
+      description: [`Telefon: ${r.tel}`, `E-mail: ${r.email}`, r.rowery && `Rower: ${r.rowery}`, `Zapłacono: ${zaplacono}`, r.nip && `NIP: ${r.nip}`, r.uwagi && `Uwagi: ${r.uwagi}`].filter(Boolean).join("\n"),
       start: { dateTime: new Date(r.od).toISOString() }, end: { dateTime: new Date(r.do).toISOString() }, attendees: [{ email: r.email, displayName: r.imie }],
     });
     await env.DB.prepare("UPDATE rezerwacje SET w_kalendarzu = ? WHERE id = ?").bind(Date.now(), id).run();
   }
-  const wiersze = [["Usługa", u.nazwa], ["Termin", kiedy(r.od)], ["Zapłacono", zaplacono]];
+  const wiersze = [["Usługa", u.nazwa], ["Rower", r.rowery], ["Termin", kiedy(r.od)], ["Zapłacono", zaplacono]];
   await wyslijMail(env, {
     do: r.email, temat: `Rezerwacja potwierdzona: ${u.nazwa}`,
     html: list("Do zobaczenia w studiu!", `<p>Cześć ${h(r.imie)}, Twoja rezerwacja jest potwierdzona.</p>${tabela(wiersze)}${zabierz(u) ? `<p><b>Co zabrać:</b> ${h(zabierz(u))}</p>` : ""}<p>Chcesz zmienić termin? Zadzwoń albo odpowiedz na tę wiadomość.</p>`),

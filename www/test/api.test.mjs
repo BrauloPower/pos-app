@@ -80,7 +80,7 @@ const os = { imie: "Jan <b>Próbny</b>", email: "jan@example.com", tel: "600 100
 let { terminy: T } = await get("/terminy?usluga=fit-szosa");
 assert.equal(T.length, 6); assert.equal(T[0], jutro);
 // dwie osoby naraz na ten sam termin: jedna wygrywa
-const para = await Promise.all([1, 2].map(() => post("/rezerwacja", { ...os, usluga: "fit-szosa", start: jutro })));
+const para = await Promise.all([1, 2].map(() => post("/rezerwacja", { ...os, usluga: "fit-szosa", rower1: "Gravel", start: jutro })));
 assert.deepEqual(para.map((x) => x.s).sort(), [200, 409]);
 const s1 = ost(); assert.equal(s1.kwota, 75000);
 assert.equal((await get("/terminy?usluga=fit-szosa")).terminy[0], jutro + 3 * 3600000);
@@ -90,10 +90,10 @@ assert.equal((await get(`/status?ref=${ref(s1)}`)).status, "oczekuje");
 s1.payment_status = "paid"; s1.status = "complete";
 await Promise.all([hook(s1), hook(s1)]); await hook(s1);
 assert.equal((await get(`/status?ref=${ref(s1)}`)).status, "oplacona");
-assert.equal(kal.length, 2); assert.equal(maile.length, 2);
+assert.equal(kal.length, 2); assert.match(kal[1].description, /Rower: Gravel/); assert.equal(maile.length, 2);
 assert(!Buffer.from(maile[0].split("\r\n\r\n")[1], "base64").toString().includes("<b>Próbny"));
 // anulowanie zwalnia termin, opłaconej nie da się anulować
-assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-konsultacja", start: jutro + 3 * 3600000 })).s, 200);
+assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-konsultacja", rower1: "MTB", start: jutro + 3 * 3600000 })).s, 200);
 assert.equal((await post("/anuluj", { ref: ref(ost()) })).status, "anulowana");
 assert((await get("/terminy?usluga=fit-konsultacja")).terminy.includes(jutro + 3 * 3600000));
 assert.equal((await post("/anuluj", { ref: ref(s1) })).status, "oplacona");
@@ -104,7 +104,7 @@ const sv = ost(); sv.payment_status = "paid"; sv.status = "complete"; await hook
 const { kod } = await get(`/status?ref=${ref(sv)}`); assert.match(kod, /^POS-(\w{4}-){2}\w{4}$/);
 const saldo = async () => (await post("/voucher/sprawdz", { kod: kod.toLowerCase() })).saldo;
 assert.equal(await saldo(), 50000);
-assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-szosa", start: jutro + 3 * 3600000, voucher: kod })).s, 200);
+assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-szosa", rower1: "Gravel", start: jutro + 3 * 3600000, voucher: kod })).s, 200);
 const s2 = ost(); assert.equal(s2.kwota, 25000); assert.equal((await post("/voucher/sprawdz", { kod })).s, 410);
 s2.status = "expired"; await Promise.all([hook(s2, "checkout.session.expired"), hook(s2, "checkout.session.expired")]);
 assert.equal(await saldo(), 50000);
@@ -116,11 +116,13 @@ gmailPada = false; const przed = maile.length;
 sql("UPDATE rezerwacje SET blokada = 0"); await fetch(`${URL_}/cdn-cgi/handler/scheduled`); await new Promise((r) => setTimeout(r, 1500));
 assert.equal(maile.length, przed + 2); assert.equal(kal.length, 3);
 // zgubiony webhook: zadanie cykliczne samo sprawdza Stripe
-await post("/rezerwacja", { ...os, usluga: "fit-konsultacja", start: jutro + 5 * 3600000 });
+await post("/rezerwacja", { ...os, usluga: "fit-konsultacja", rower1: "MTB", start: jutro + 5 * 3600000 });
 const s3 = ost(); s3.payment_status = "paid"; s3.status = "complete";
 sql("UPDATE rezerwacje SET utworzono = utworzono - 600000 WHERE status = 'oczekuje'"); await fetch(`${URL_}/cdn-cgi/handler/scheduled`); await new Promise((r) => setTimeout(r, 1500));
 assert.equal(kal.length, 4);
 // walidacja
+assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-2", rower1: "MTB", start: jutro })).blad, "Wybierz rodzaj roweru.");
+assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-szosa", rower1: "Triathlonowy lub TT", start: jutro })).s, 400);
 assert.equal((await post("/rezerwacja", { ...os, usluga: "tlen", start: jutro })).s, 400);
 assert.equal((await post("/rezerwacja", { ...os, usluga: "tlen", start: jutro + 60000, warunek: true })).s, 409);
 assert.equal((await post("/rezerwacja", { ...os, email: "a@b.pl,c@d.pl", usluga: "tlen", start: jutro, warunek: true })).s, 400);

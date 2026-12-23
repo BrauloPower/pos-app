@@ -378,8 +378,8 @@ BF_PRICES = [
     ("Wkładki FootBalance", "400 zł", "Wykonane na miejscu",
      ["Ocena stopy", "Indywidualne wkładki formowane w trakcie wizyty"]),
 ]
-# w tej samej kolejności co BF_PRICES; dodatkowy rower ustalamy przez kontakt
-bf_link = ["/kontakt?usluga=Bikefitting" if x is None else f"/rezerwacja?usluga={x}" for x in ("fit-szosa", "fit-tri", None, "fit-konsultacja", "fit-siodlo", "fit-wkladki")]
+# w tej samej kolejności co BF_PRICES
+bf_link = [f"/rezerwacja?usluga={x}" for x in ("fit-szosa", "fit-tri", "fit-2", "fit-konsultacja", "fit-siodlo", "fit-wkladki")]
 bf_prices = "".join(
     f'''<details{" open" if i == 0 else ""}><summary><span><b>{t}</b><small>{d}</small></span><span class="pv">{p}</span></summary>
 <ul class="checks">{"".join(f"<li>{x}</li>" for x in sc)}</ul><a class="btn btn-g" href="{bf_link[i]}">Zarezerwuj {AR}</a></details>'''
@@ -619,7 +619,7 @@ of = f'''<section class="hero phero" style="min-height:60svh"><div class="hero-b
 <div class="tpanel on" id="t1"><div class="plist">
 {prow("Pełny bikefitting", "ok. 3 h, rower szosowy, MTB lub e-bike", "750 zł", rez="fit-szosa")}
 {prow("Pełny bikefitting, triathlon lub jazda na czas", "ok. 3 h", "850 zł", rez="fit-tri")}
-{prow("Drugi lub trzeci rower przy tym samym fittingu", "szosa, MTB, e-bike", "400 zł")}
+{prow("Drugi lub trzeci rower przy tym samym fittingu", "szosa, MTB, e-bike", "400 zł", rez="fit-2")}
 {prow("Konsultacja bikefittingowa z drobnymi korektami", "ok. 1 h", "300 zł", rez="fit-konsultacja")}
 {prow("Indywidualne wkładki FootBalance", "wykonane na miejscu", "400 zł", rez="fit-wkladki")}
 {prow("Dobór siodła na matach tensometrycznych Gebiomized", "ok. 1,5 h", "400 zł", rez="fit-siodlo")}</div></div>
@@ -711,7 +711,7 @@ rez = rez_page("rezerwacja", "Zarezerwuj termin", "Wybierz usługę i godzinę, 
 <section hidden><h2 tabindex="-1">Co Cię interesuje?</h2><div class="wz-g">{"".join(f'<button type="button" data-g="{g["nazwa"]}">{img(g["img"], "")}<b>{g["nazwa"]}</b><span>{g["opis"]}</span></button>' for g in REZ["grupy"])}</div></section>
 <section hidden><h2 tabindex="-1">Wybierz usługę</h2><div class="rz-us"></div></section>
 <section hidden><h2 tabindex="-1">Wybierz termin</h2><div class="rz-t" aria-live="polite"></div></section>
-<section hidden><h2 tabindex="-1">Twoje dane</h2><div class="rz-p">{POLA}
+<section hidden><h2 tabindex="-1">Twoje dane</h2><div class="wz-r"></div><div class="rz-p">{POLA}
 <label>Telefon<input name="tel" type="tel" required maxlength="30" autocomplete="tel"></label>
 <label>NIP do faktury <small>(opcjonalnie)</small><input name="nip" maxlength="20" inputmode="numeric"></label>
 <label class="full">Uwagi <small>(opcjonalnie)</small><textarea name="uwagi" maxlength="1000" placeholder="Na przykład model roweru albo co Ci dolega"></textarea></label>

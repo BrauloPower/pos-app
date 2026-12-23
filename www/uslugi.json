@@ -14,10 +14,12 @@
     { "nazwa": "Regeneracja", "opis": "Tlenoterapia i masaż", "img": "tlen-komora" }
   ],
   "uslugi": [
-    { "id": "fit-szosa", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Pełny bikefitting", "opis": "Rower szosowy, MTB lub e-bike", "cena": 750, "min": 180, "kalendarz": "maciej", "polecane": true },
-    { "id": "fit-tri", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Pełny bikefitting triathlon / TT", "opis": "Rower triathlonowy lub do jazdy na czas", "cena": 850, "min": 180, "kalendarz": "maciej" },
-    { "id": "fit-konsultacja", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Konsultacja bikefittingowa", "opis": "Drobne korekty ustawienia", "cena": 300, "min": 60, "kalendarz": "maciej" },
-    { "id": "fit-siodlo", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Dobór siodła", "opis": "Na matach tensometrycznych Gebiomized", "cena": 400, "min": 90, "kalendarz": "maciej" },
+    { "id": "fit-szosa", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Bikefitting jednego roweru", "opis": "Rower szosowy, gravel, MTB lub e-bike", "cena": 750, "min": 180, "kalendarz": "maciej", "polecane": true, "rowery": [["Szosowy", "Gravel", "MTB", "E-bike"]] },
+    { "id": "fit-tri", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Bikefitting triathlon / TT", "opis": "Rower triathlonowy lub do jazdy na czas", "cena": 850, "min": 180, "kalendarz": "maciej" },
+    { "id": "fit-2", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Bikefitting dwóch rowerów", "opis": "Dwa rowery: szosowy, gravel, MTB lub e-bike", "cena": 1150, "min": 240, "kalendarz": "maciej", "rowery": [["Szosowy", "Gravel", "MTB", "E-bike"], ["Szosowy", "Gravel", "MTB", "E-bike"]] },
+    { "id": "fit-2-tri", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Bikefitting dwóch rowerów, w tym triathlon / TT", "opis": "Rower triathlonowy lub czasowy i drugi: szosowy, gravel, MTB lub e-bike", "cena": 1250, "min": 240, "kalendarz": "maciej", "rowery": [["Triathlonowy lub TT"], ["Szosowy", "Gravel", "MTB", "E-bike"]] },
+    { "id": "fit-konsultacja", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Konsultacja bikefittingowa", "opis": "Drobne korekty ustawienia", "cena": 300, "min": 60, "kalendarz": "maciej", "rowery": [["Szosowy", "Gravel", "MTB", "E-bike", "Triathlonowy lub TT"]] },
+    { "id": "fit-siodlo", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Dobór siodła", "opis": "Na matach tensometrycznych Gebiomized", "cena": 400, "min": 90, "kalendarz": "maciej", "rowery": [["Szosowy", "Gravel", "MTB", "E-bike", "Triathlonowy lub TT"]] },
     { "id": "fit-wkladki", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Wkładki FootBalance", "opis": "Indywidualne, wykonane na miejscu", "cena": 400, "min": 60, "kalendarz": "maciej" },
     { "id": "badanie", "grupa": "Badania", "haslo": "badania", "nazwa": "Badanie wydolnościowe", "opis": "NIRS, MOXY i PNOE, kompleksowa ocena", "cena": 450, "min": 90, "kalendarz": "michal" },
     { "id": "motoryczny-1", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening motoryczny, 1 osoba", "opis": "Siła, moc i stabilizacja", "cena": 150, "min": 90, "kalendarz": "maciej" },
