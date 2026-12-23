@@ -61,7 +61,7 @@ export function BazaWiedzy({ dokumenty }: { dokumenty: Dokument[] }) {
     <div className="grid items-start gap-3 lg:grid-cols-2">
       <section className="karta flex flex-col gap-2">
         <h2 className="naglowek">Dodaj dokument</h2>
-        <p className="m-0 text-[13px] text-szary">Agent powołuje się na badania tylko z tej bazy. Dodawaj materiały, z których wolno Ci korzystać.</p>
+        <p className="m-0 text-[13px] text-szary">Asystent powołuje się na badania tylko z tej bazy. Dodawaj materiały, z których wolno Ci korzystać.</p>
         <label className="flex flex-col gap-0.5">
           <span className="etykieta">Plik PDF, TXT lub MD</span>
           <input type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" className="pole" disabled={czyta} onChange={(e) => { void wczytaj(e.target.files?.[0]); e.target.value = ""; }} />
@@ -99,7 +99,7 @@ export function BazaWiedzy({ dokumenty }: { dokumenty: Dokument[] }) {
       </section>
       <section className="karta flex flex-col gap-2">
         <h2 className="naglowek">Dokumenty ({dokumenty.length})</h2>
-        {dokumenty.length === 0 && <p className="m-0 text-[13px] text-szary">Baza jest pusta. Do tego czasu agent opiera się na Twoich zasadach, danych zawodnika i wiedzy ogólnej.</p>}
+        {dokumenty.length === 0 && <p className="m-0 text-[13px] text-szary">Baza jest pusta. Do tego czasu asystent opiera się na Twoich zasadach, danych zawodnika i wiedzy ogólnej.</p>}
         {dokumenty.map((d) => (
           <div key={d.id} className={`flex flex-col gap-1 rounded-lg border border-ramka bg-tlo p-2.5 text-[13px] ${d.active ? "" : "opacity-60"}`}>
             <b className="[overflow-wrap:anywhere]">{d.title}</b>

@@ -70,7 +70,7 @@ export function RozmowaAsystenta({ sesjaPoczatkowa, poczatkowe, szkic }: { sesja
 
   return (
     <section className="karta flex flex-col gap-3">
-      <p className="m-0 text-[12px] text-szary">Asystent AI Twojego trenera. Może się mylić, a rozmowę widzi też trener. W ważnych sprawach pisz do trenera na <Link href="/zawodnik/czat" className="font-semibold">czacie</Link>.</p>
+      <p className="m-0 text-[12px] text-szary">Asystent AI Twojego trenera. Może się mylić. Twoje pytania są analizowane przez asystenta i trenera, żeby lepiej dopasować treningi. W ważnych sprawach pisz do trenera na <Link href="/zawodnik/czat" className="font-semibold">czacie</Link>.</p>
       <div className="flex flex-col gap-3" aria-live="polite" aria-busy={praca !== null}>
         {wiadomosci.map((w) =>
           w.role === "user" ? (

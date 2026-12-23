@@ -1,5 +1,8 @@
+"use client";
+
+import { useState } from "react";
 import { zmienZgode } from "@/app/zawodnik/konto/actions";
-import { TrescZgody } from "@/components/TrescZgody";
+import { KorzysciZgody } from "@/components/TrescZgody";
 import { ZGODY } from "@/lib/zgody";
 
 const Odpowiedz = ({ udziel, klasa, children }: { udziel: boolean; klasa: string; children: string }) => (
@@ -12,26 +15,49 @@ const Odpowiedz = ({ udziel, klasa, children }: { udziel: boolean; klasa: string
   </form>
 );
 
-/** Pytanie zawodnika o zgodę na asystenta. Niczego nie blokuje; „Nie, dziękuję” zapisuje odmowę i pytanie nie wraca. */
+/**
+ * Pytanie zawodnika o zgodę na asystenta. Niczego nie blokuje; „Nie, dziękuję” zapisuje odmowę i pytanie nie wraca.
+ * Na początku widać same korzyści. Zgodę zapisuje dopiero drugi przycisk, pod zdaniem o danych:
+ * dane o zdrowiu wymagają zgody świadomej, więc nie skracaj tego do jednego kliknięcia.
+ */
 export function PytanieOZgode() {
+  const [krok, setKrok] = useState<"start" | "zgoda" | "wiecej">("start");
+  const { tytul, tresc, szczegoly } = ZGODY.ai;
   return (
-    <section className="karta flex flex-col gap-2.5" aria-label={ZGODY.ai.tytul}>
-      <h2 className="m-0 text-lg font-extrabold">{ZGODY.ai.tytul}</h2>
-      <TrescZgody typ="ai" />
-      <div className="flex flex-wrap items-start gap-2">
-        <Odpowiedz udziel klasa="przycisk">
-          Zgadzam się
-        </Odpowiedz>
-        <details className="open:basis-full">
-          <summary className="przycisk-jasny inline-flex cursor-pointer list-none [&::-webkit-details-marker]:hidden">Czytaj więcej</summary>
-          <div className="mt-2.5 flex flex-col items-start gap-2.5">
-            <p className="m-0 text-xs leading-relaxed text-szary">{ZGODY.ai.szczegoly}</p>
+    <section className="karta flex flex-col gap-3" aria-label={tytul}>
+      <h2 className="m-0 text-lg font-extrabold">{tytul}</h2>
+      <KorzysciZgody typ="ai" />
+      {krok === "start" ? (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="przycisk" onClick={() => setKrok("zgoda")}>
+            Zgadzam się
+          </button>
+          <button type="button" className="przycisk-jasny" onClick={() => setKrok("wiecej")}>
+            Czytaj więcej
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="m-0 text-[13px] leading-relaxed" role="status">
+            {tresc}
+          </p>
+          {krok === "wiecej" ? (
+            <p className="m-0 text-xs leading-relaxed text-szary">{szczegoly}</p>
+          ) : (
+            <button type="button" className="self-start text-xs font-semibold text-szary underline" onClick={() => setKrok("wiecej")}>
+              Czytaj więcej
+            </button>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Odpowiedz udziel klasa="przycisk">
+              Potwierdzam zgodę
+            </Odpowiedz>
             <Odpowiedz udziel={false} klasa="przycisk-jasny">
               Nie, dziękuję
             </Odpowiedz>
           </div>
-        </details>
-      </div>
+        </>
+      )}
     </section>
   );
 }

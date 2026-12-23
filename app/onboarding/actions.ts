@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { DYSCYPLINY } from "@/lib/moduly";
-import { wersjaZgody, ZGODY, zgodyDlaRoli } from "@/lib/zgody";
+import { wersjaZgody, ZGODY, zgodyNaStart } from "@/lib/zgody";
 
 export type StanOnboardingu = { blad?: string };
 
@@ -18,7 +18,7 @@ export async function zakonczOnboarding(_: StanOnboardingu, fd: FormData): Promi
   const nazwisko = tekst(fd, "last_name", 80);
   if (!imie || !nazwisko) return { blad: "Podaj imię i nazwisko." };
 
-  const typy = zgodyDlaRoli(profil.role);
+  const typy = zgodyNaStart(profil.role);
   for (const t of typy) {
     if (ZGODY[t].wymagana(profil.role) && fd.get(`zgoda_${t}`) !== "on") {
       return { blad: `Zaznacz wymaganą zgodę: ${ZGODY[t].tytul}.` };

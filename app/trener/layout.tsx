@@ -2,6 +2,7 @@ import { requireOnboarded, inicjaly } from "@/lib/auth";
 import { getAppSettings, modulWidoczny } from "@/lib/settings";
 import { GornaNawigacja, type PozycjaMenu } from "@/components/GornaNawigacja";
 import { sumaNieprzeczytanych } from "@/lib/czat";
+import { NAZWA_ASYSTENTA } from "@/lib/moduly";
 
 export default async function UkladTrenera({ children }: { children: React.ReactNode }) {
   const profil = await requireOnboarded("head_coach");
@@ -12,7 +13,7 @@ export default async function UkladTrenera({ children }: { children: React.React
     { href: "/trener", ikona: "pulpit" as const, etykieta: "Pulpit", dokladnie: true },
     { href: "/trener/zawodnicy", ikona: "zawodnicy" as const, etykieta: "Zawodnicy" },
     { href: "/trener/kalendarz", ikona: "kalendarz" as const, etykieta: "Kalendarz" },
-    { href: "/trener/agent", ikona: "agent" as const, etykieta: "Agent AI" },
+    { href: "/trener/agent", ikona: "agent" as const, etykieta: NAZWA_ASYSTENTA },
     ...(modulWidoczny(ustawienia, "czat", "trener") ? [{ href: "/trener/czat", ikona: "czat" as const, etykieta: czat("Czat") }] : []),
     ...(modulWidoczny(ustawienia, "badania", "trener") ? [{ href: "/trener/badania", ikona: "badania" as const, etykieta: "Badania" }] : []),
     ...(modulWidoczny(ustawienia, "platnosci", "trener") ? [{ href: "/trener/platnosci", ikona: "platnosci" as const, etykieta: "Płatności" }] : []),

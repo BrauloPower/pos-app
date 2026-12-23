@@ -97,7 +97,7 @@ export function Rozmowa({
         });
         if (!r.ok || !r.body) {
           const d = (await r.json().catch(() => null)) as { blad?: string } | null;
-          return cofnij(d?.blad ?? "Agent nie odpowiada. Spróbuj ponownie.");
+          return cofnij(d?.blad ?? "Asystent nie odpowiada. Spróbuj ponownie.");
         }
         let skonczone = false;
         for await (const z of zdarzenia(r)) {
@@ -132,13 +132,13 @@ export function Rozmowa({
     <div className={`flex min-h-0 flex-col gap-2 ${className}`}>
       {!stan.polaczony && (
         <p className="m-0 rounded-lg bg-blekit p-3 text-[13px]">
-          Agent nie jest jeszcze połączony z modelem AI. <Link href="/trener/agent?widok=polaczenie" className="font-bold">Połącz go tutaj</Link>.
+          Asystent nie jest jeszcze połączony z modelem AI. <Link href="/trener/agent?widok=polaczenie" className="font-bold">Połącz go tutaj</Link>.
         </p>
       )}
       {stan.polaczony && bezZgody && (
         <p className="m-0 rounded-lg bg-ostrzezenie-tlo p-3 text-[13px]">
           {tryb === "trening"
-            ? "Ten zawodnik nie wyraził zgody na AI. Agent rozpisze trening w % progu, bez jego danych."
+            ? "Ten zawodnik nie wyraził zgody na AI. Asystent rozpisze trening w % progu, bez jego danych."
             : "Ten zawodnik nie wyraził zgody na analizę z pomocą AI. Może to zrobić w swojej aplikacji: Konto → Prywatność i zgody."}
         </p>
       )}
@@ -198,7 +198,7 @@ export function Rozmowa({
               value={tekst}
               maxLength={8000}
               placeholder={tryb === "trening" ? "Opisz trening…" : "Zapytaj lub napisz, co ma zapamiętać…"}
-              aria-label="Wiadomość do agenta"
+              aria-label="Wiadomość do asystenta"
               onChange={(e) => setTekst(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {

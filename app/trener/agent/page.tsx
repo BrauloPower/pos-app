@@ -13,8 +13,9 @@ import { HistoriaRozmow, type RozmowaNaLiscie } from "./HistoriaRozmow";
 import { NowyWpis } from "./NowyWpis";
 import { Odlacz } from "./Odlacz";
 import { PytaniaZawodnikow, type PytanieNaLiscie } from "./PytaniaZawodnikow";
+import { NAZWA_ASYSTENTA } from "@/lib/moduly";
 
-export const metadata = { title: "Agent AI" };
+export const metadata = { title: NAZWA_ASYSTENTA };
 
 const WIDOKI = { pamiec: "Pamięć i zasady", wiedza: "Baza wiedzy", pytania: "O co pytają zawodnicy", rozmowy: "Twoje rozmowy", polaczenie: "Połączenie" } as const;
 type Widok = keyof typeof WIDOKI;
@@ -35,7 +36,7 @@ export default async function StronaAgenta({ searchParams }: { searchParams: Pro
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="m-0 mr-2 text-xl font-extrabold">Agent AI</h1>
+        <h1 className="m-0 mr-2 text-xl font-extrabold">{NAZWA_ASYSTENTA}</h1>
         {(Object.keys(WIDOKI) as Widok[]).map((k) => (
           <Link key={k} href={`/trener/agent?widok=${k}`} aria-current={k === w ? "page" : undefined} className={`min-h-8 px-3 ${k === w ? "przycisk" : "przycisk-jasny"}`}>
             {WIDOKI[k]}
@@ -44,7 +45,7 @@ export default async function StronaAgenta({ searchParams }: { searchParams: Pro
       </div>
       {!ust.polaczony && w !== "polaczenie" && (
         <p className="m-0 rounded-lg bg-blekit p-3 text-sm">
-          Agent nie jest jeszcze połączony z modelem AI. Zasady i dokumenty możesz dodawać już teraz. <Link href="/trener/agent?widok=polaczenie" className="font-bold">Połącz agenta</Link>
+          Asystent nie jest jeszcze połączony z modelem AI. Zasady i dokumenty możesz dodawać już teraz. <Link href="/trener/agent?widok=polaczenie" className="font-bold">Połącz asystenta</Link>
         </p>
       )}
       {w === "pamiec" && <Pamiec zawodnicy={zawodnicy} nazwy={nazwy} wybrany={z && nazwy[z] ? z : null} />}
@@ -70,7 +71,7 @@ async function Pamiec({ zawodnicy, nazwy, wybrany }: { zawodnicy: { id: string; 
     <div className="grid items-start gap-3 lg:grid-cols-2">
       {propozycje.length > 0 && (
         <section className="karta flex flex-col gap-2 lg:col-span-2">
-          <h2 className="naglowek">Wnioski agenta do zatwierdzenia ({propozycje.length})</h2>
+          <h2 className="naglowek">Wnioski asystenta do zatwierdzenia ({propozycje.length})</h2>
           <div className="grid gap-2 lg:grid-cols-2">
             {propozycje.map((p) => (
               <WpisPamieciKarta key={p.id} wpis={p} podpis={p.athlete_id ? (nazwy[p.athlete_id] ?? "Zawodnik") : "Zasada ogólna"} />
@@ -80,7 +81,7 @@ async function Pamiec({ zawodnicy, nazwy, wybrany }: { zawodnicy: { id: string; 
       )}
       <section className="karta flex flex-col gap-2">
         <h2 className="naglowek">Twoje zasady</h2>
-        <p className="m-0 text-[13px] text-szary">Twoja metodyka i sposób pracy. Agent stosuje je u wszystkich zawodników i stawia przed badaniami. Zawodnicy ich nie widzą, chyba że przy wpisie klikniesz „udostępnij asystentowi zawodników”.</p>
+        <p className="m-0 text-[13px] text-szary">Twoja metodyka i sposób pracy. Asystent stosuje je u wszystkich zawodników i stawia przed badaniami. Zawodnicy ich nie widzą, chyba że przy wpisie klikniesz „udostępnij asystentowi zawodników”.</p>
         <NowyWpis zawodnikId={null} przyklad="np. W tygodniu startowym zostawiam dwa krótkie bodźce powyżej progu i ścinam objętość o połowę." />
         {zasady.map((p) => (
           <WpisPamieciKarta key={p.id + p.content} wpis={p} />
@@ -103,10 +104,10 @@ async function Pamiec({ zawodnicy, nazwy, wybrany }: { zawodnicy: { id: string; 
             {oZawodniku.map((p) => (
               <WpisPamieciKarta key={p.id + p.content} wpis={p} />
             ))}
-            {oZawodniku.length === 0 && <p className="m-0 text-[13px] text-szary">Agent nic jeszcze nie wie o tej osobie poza danymi z treningów.</p>}
+            {oZawodniku.length === 0 && <p className="m-0 text-[13px] text-szary">Asystent nic jeszcze nie wie o tej osobie poza danymi z treningów.</p>}
           </>
         ) : (
-          <p className="m-0 text-[13px] text-szary">Wybierz zawodnika, żeby zobaczyć i poprawić, co agent o nim pamięta.</p>
+          <p className="m-0 text-[13px] text-szary">Wybierz zawodnika, żeby zobaczyć i poprawić, co asystent o nim pamięta.</p>
         )}
       </section>
     </div>
@@ -195,7 +196,7 @@ async function Polaczenie({ ust, zawodnicy }: { ust: PolaczenieAI; zawodnicy: { 
       <section className="karta flex flex-col gap-2 text-sm">
         <h2 className="naglowek">Koszt i dane</h2>
         <p className="m-0">
-          Ten miesiąc: ok. <b>{usd(suma(moje) + suma(zawodnikow))} USD</b>, w tym Twój agent {usd(suma(moje))} USD (odpowiedzi: {(moje ?? []).length}) i asystent zawodników {usd(suma(zawodnikow))} USD (odpowiedzi: {(zawodnikow ?? []).length}). To szacunek, rachunek wystawia {ust.dostawca === "bedrock" ? "AWS" : "Anthropic"}.
+          Ten miesiąc: ok. <b>{usd(suma(moje) + suma(zawodnikow))} USD</b>, w tym Twój asystent {usd(suma(moje))} USD (odpowiedzi: {(moje ?? []).length}) i asystent zawodników {usd(suma(zawodnikow))} USD (odpowiedzi: {(zawodnikow ?? []).length}). To szacunek, rachunek wystawia {ust.dostawca === "bedrock" ? "AWS" : "Anthropic"}.
         </p>
         <p className="m-0 text-szary">{ust.dostawca === "bedrock" ? "Zapytania są przetwarzane w regionach Unii Europejskiej." : "Zapytania mogą być przetwarzane i czasowo przechowywane poza UE, m.in. w USA. Zawodnicy są o tym informowani w treści zgody."} Agent dostaje dane bez imion i nazwisk. Zdrobnienia i ksywki wpisane w komentarzach mogą się jednak przedostać.</p>
         <h3 className="m-0 mt-2 text-sm font-bold">Zgody zawodników: {zawodnicy.length - bez.length} z {zawodnicy.length}</h3>

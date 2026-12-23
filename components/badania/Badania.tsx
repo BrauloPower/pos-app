@@ -43,7 +43,7 @@ const zWierszy = (w: Wiersz[]) => Object.fromEntries(w.filter((x) => x.k.trim() 
 function Metryki({ wiersze, zmien }: { wiersze: Wiersz[]; zmien: (w: Wiersz[]) => void }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="etykieta">Kluczowe wartości (dla trenera i agenta AI)</span>
+      <span className="etykieta">Kluczowe wartości (dla trenera i asystenta AI)</span>
       {wiersze.map((w, i) => (
         <div key={i} className="flex gap-1">
           <input
