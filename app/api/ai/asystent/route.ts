@@ -10,6 +10,7 @@ import { getAppSettings, modulWidoczny } from "@/lib/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { pobierzWskazniki } from "@/lib/wskazniki";
+import { NAZWA_ASYSTENTA } from "@/lib/moduly";
 
 export const maxDuration = 120;
 
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
   return odpowiedzStrumieniem(ust.dostawca, async (wyslij) => {
     const o = await zapytajAsystenta({
       supabase, admin, athleteId: ja.id, dostawca: ust.dostawca, klucz, region: ust.region, model: ust.modelZawodnika,
-      nazwa: ustawienia.company.short_name || ustawienia.company.name, sesja, pytanie, wyslij,
+      nazwa: NAZWA_ASYSTENTA, sesja, pytanie, wyslij,
       widoczny: (k) => widocznosc(k, "athlete"),
     });
     const wspolne = { session_id: sesja, athlete_id: ja.id };
