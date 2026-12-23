@@ -674,18 +674,24 @@ def rez_page(tryb, h1, lead, body):
 
 POLA = '''<label>Imię i nazwisko<input name="imie" required maxlength="100" autocomplete="name"></label>
 <label>E-mail<input name="email" type="email" required maxlength="200" autocomplete="email"></label>'''
+KROKI = ["Rodzaj", "Usługa", "Termin", "Dane", "Płatność"]
 rez = rez_page("rezerwacja", "Zarezerwuj termin", "Wybierz usługę i godzinę, zapłać BLIK-iem lub kartą. Potwierdzenie przyjdzie na e-mail.", f'''
-<div class="rz-g"><form class="rz-f" novalidate>
-<section class="rz-k" data-k="1"><h2>Usługa</h2><div class="rz-us"></div><button type="button" class="rez rz-zmien" hidden>Zmień usługę</button></section>
-<section class="rz-k off" data-k="2"><h2>Termin</h2><div class="rz-t" aria-live="polite"></div></section>
-<section class="rz-k off" data-k="3"><h2>Twoje dane</h2><div class="rz-p">{POLA}
+<ol class="wz-s">{"".join(f'<li><button type="button" disabled><b>{k}</b><span></span></button></li>' for k in KROKI)}</ol>
+<form class="wz-f" novalidate>
+<section hidden><h2 tabindex="-1">Co Cię interesuje?</h2><div class="wz-g">{"".join(f'<button type="button" data-g="{g["nazwa"]}">{img(g["img"], "")}<b>{g["nazwa"]}</b><span>{g["opis"]}</span></button>' for g in REZ["grupy"])}</div></section>
+<section hidden><h2 tabindex="-1">Wybierz usługę</h2><div class="rz-us"></div></section>
+<section hidden><h2 tabindex="-1">Wybierz termin</h2><div class="rz-t" aria-live="polite"></div></section>
+<section hidden><h2 tabindex="-1">Twoje dane</h2><div class="rz-p">{POLA}
 <label>Telefon<input name="tel" type="tel" required maxlength="30" autocomplete="tel"></label>
 <label>NIP do faktury <small>(opcjonalnie)</small><input name="nip" maxlength="20" inputmode="numeric"></label>
 <label class="full">Uwagi <small>(opcjonalnie)</small><textarea name="uwagi" maxlength="1000" placeholder="Na przykład model roweru albo co Ci dolega"></textarea></label>
+<label class="full rz-z" hidden><input type="checkbox" name="warunek"><span></span></label></div></section>
+<section hidden><h2 tabindex="-1">Sprawdź i zapłać</h2><div class="wz-p"><dl></dl><div class="rz-p">
 <details class="full rz-v"><summary>Mam voucher</summary><div><input name="voucher" placeholder="POS-XXXX-XXXX-XXXX" autocomplete="off" aria-label="Kod vouchera"><button type="button" class="btn btn-g">Zastosuj</button></div><p role="status"></p></details>
-<label class="full rz-z" hidden><input type="checkbox" name="warunek"><span></span></label>
-<label class="full rz-z"><input type="checkbox" name="zgoda" required><span>{ZGODA}</span></label></div></section>
-</form><aside class="rz-sum" aria-live="polite"></aside></div>''')
+<label class="full rz-z"><input type="checkbox" name="zgoda" required><span>{ZGODA}</span></label>
+<p class="full wz-i">BLIK, karta, Apple Pay lub Google Pay. Bezpieczną płatność obsługuje Stripe.</p></div></div></section>
+<p class="rz-err" role="alert"></p></form>
+<div class="wz-b"><button type="button" class="wz-w">← Wstecz</button><div class="wz-c"></div><button type="button" class="btn btn-p wz-d">Dalej {AR}</button></div>''')
 page("/rezerwacja", "Rezerwacja online | Power of Science Bielsko-Biała",
      "Zarezerwuj online bikefitting, badanie wydolnościowe, trening lub tlenoterapię w Bielsku-Białej. Wybierz termin i zapłać BLIK-iem lub kartą.", rez, scripts=REZ_JS)
 

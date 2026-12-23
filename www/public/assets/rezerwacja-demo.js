@@ -1,6 +1,6 @@
 // Tryb próbny: przykładowe terminy i udawana płatność, bez serwera. Nie jest dołączany, gdy strona powstaje z REZERWACJE=live.
 (() => {
-  const { uslugi, ustawienia: U } = JSON.parse(document.getElementById('rez-dane').textContent);
+  const { uslugi, grupy, ustawienia: U } = JSON.parse(document.getElementById('rez-dane').textContent);
   const zapisane = {};
   const GODZINY = { maciej: { 1: [9, 17], 2: [12, 19], 4: [9, 17], 5: [9, 14], 6: [9, 13] }, michal: { 1: [15, 19], 3: [9, 17], 5: [10, 16] }, komora: { 1: [8, 19], 2: [8, 19], 3: [8, 19], 4: [8, 19], 5: [8, 17] } };
   const blad = t => { throw new Error(t); };
@@ -14,7 +14,7 @@
       if (!g || ['12-24', '12-25', '12-26', '01-01', '01-06'].includes(`${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`) || d.getTime() < Date.now() + U.wyprzedzenie_h * 36e5 - 864e5) continue;
       for (let m = g[0] * 60; m + u.min <= g[1] * 60; m += U.krok_min) {
         const t = new Date(d); t.setMinutes(m);
-        if ((i * 7 + Math.floor(m / 90) * 5) % 3) wynik.push(t.getTime()); // część godzin „zajęta”
+        if ((i * 7 + Math.floor(m / 60) * 5) % 3) wynik.push(t.getTime()); // część godzin „zajęta”
       }
     }
     return wynik;
@@ -49,7 +49,7 @@
     if (url.pathname === '/rezerwacja') {
       const reszta = Math.max(0, u.cena * 100 - (d.voucher ? 30000 : 0));
       if (reszta) await zaplac(reszta);
-      zapisane[`${id}.demo`] = { rodzaj: 'rezerwacja', status: 'oplacona', nazwa: u.nazwa, od: d.start, email: d.email };
+      zapisane[`${id}.demo`] = { rodzaj: 'rezerwacja', status: 'oplacona', nazwa: u.nazwa, od: d.start, email: d.email, zabierz: grupy.find(g => g.nazwa === u.grupa).zabierz };
     } else {
       const kwota = u ? u.cena : d.kwota, w = new Date();
       w.setMonth(w.getMonth() + U.voucher_miesiace);

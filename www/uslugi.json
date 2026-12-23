@@ -1,14 +1,20 @@
 {
   "ustawienia": {
-    "krok_min": 30,
+    "krok_min": 60,
     "wyprzedzenie_h": 24,
     "horyzont_dni": 60,
     "voucher_miesiace": 12,
     "voucher_min_zl": 100,
     "voucher_max_zl": 3000
   },
+  "grupy": [
+    { "nazwa": "Bikefitting", "opis": "Ustawienie roweru, siodło i wkładki", "img": "fit-lab", "zabierz": "Rower, buty z blokami i strój kolarski." },
+    { "nazwa": "Badania", "opis": "Progi, limitery i strefy treningowe", "img": "badanie-maska", "zabierz": "Strój i buty sportowe oraz ręcznik. Możesz przyjechać z własnym rowerem." },
+    { "nazwa": "Trening", "opis": "Motoryczny, kolarski i za skuterem", "img": "gym" },
+    { "nazwa": "Regeneracja", "opis": "Tlenoterapia i masaż", "img": "tlen-komora" }
+  ],
   "uslugi": [
-    { "id": "fit-szosa", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Pełny bikefitting", "opis": "Rower szosowy, MTB lub e-bike", "cena": 750, "min": 180, "kalendarz": "maciej" },
+    { "id": "fit-szosa", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Pełny bikefitting", "opis": "Rower szosowy, MTB lub e-bike", "cena": 750, "min": 180, "kalendarz": "maciej", "polecane": true },
     { "id": "fit-tri", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Pełny bikefitting triathlon / TT", "opis": "Rower triathlonowy lub do jazdy na czas", "cena": 850, "min": 180, "kalendarz": "maciej" },
     { "id": "fit-konsultacja", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Konsultacja bikefittingowa", "opis": "Drobne korekty ustawienia", "cena": 300, "min": 60, "kalendarz": "maciej" },
     { "id": "fit-siodlo", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Dobór siodła", "opis": "Na matach tensometrycznych Gebiomized", "cena": 400, "min": 90, "kalendarz": "maciej" },

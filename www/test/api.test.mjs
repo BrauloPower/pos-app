@@ -78,7 +78,7 @@ const ost = () => Object.values(sesje).at(-1), ref = (s) => new URL(s.sukces).se
 const os = { imie: "Jan <b>Próbny</b>", email: "jan@example.com", tel: "600 100 200", zgoda: true };
 
 let { terminy: T } = await get("/terminy?usluga=fit-szosa");
-assert.equal(T.length, 11); assert.equal(T[0], jutro);
+assert.equal(T.length, 6); assert.equal(T[0], jutro);
 // dwie osoby naraz na ten sam termin: jedna wygrywa
 const para = await Promise.all([1, 2].map(() => post("/rezerwacja", { ...os, usluga: "fit-szosa", start: jutro })));
 assert.deepEqual(para.map((x) => x.s).sort(), [200, 409]);

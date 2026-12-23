@@ -4,7 +4,7 @@ import { podziel, wolneTerminy } from "./terminy.js";
 import { wydarzenia, dodajWydarzenie, wyslijMail } from "./google.js";
 import { utworzSesje, pobierzSesje, zamknijSesje, podpisPoprawny } from "./stripe.js";
 
-const { ustawienia: U, uslugi: USLUGI } = DANE;
+const { ustawienia: U, grupy: GRUPY, uslugi: USLUGI } = DANE;
 const MIN = 60000, DZIEN = 86400000;
 const MIN_STRIPE = 200; // najmniejsza płatność w Stripe: 2 zł
 const WYMAGANE = ["DB", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "GOOGLE_SA_EMAIL", "GOOGLE_SA_KEY", "GOOGLE_USER", "KALENDARZE"];
@@ -17,6 +17,7 @@ const data = (ms, opcje) => new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe
 const kiedy = (ms) => `${data(ms, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, godz. ${data(ms, { hour: "2-digit", minute: "2-digit" })}`;
 const h = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const usluga = (id) => USLUGI.find((u) => u.id === id);
+const zabierz = (u) => GRUPY.find((g) => g.nazwa === u?.grupa)?.zabierz;
 const kalendarzId = (env, k) => (typeof env.KALENDARZE === "string" ? JSON.parse(env.KALENDARZE) : env.KALENDARZE)[k];
 
 function tekst(d, pole, max, wymagane = true) {
@@ -155,7 +156,7 @@ async function dokonczRezerwacje(env, id) {
   const wiersze = [["Usługa", u.nazwa], ["Termin", kiedy(r.od)], ["Zapłacono", zaplacono]];
   await wyslijMail(env, {
     do: r.email, temat: `Rezerwacja potwierdzona: ${u.nazwa}`,
-    html: list("Do zobaczenia w studiu!", `<p>Cześć ${h(r.imie)}, Twoja rezerwacja jest potwierdzona.</p>${tabela(wiersze)}<p>Chcesz zmienić termin? Zadzwoń albo odpowiedz na tę wiadomość.</p>`),
+    html: list("Do zobaczenia w studiu!", `<p>Cześć ${h(r.imie)}, Twoja rezerwacja jest potwierdzona.</p>${tabela(wiersze)}${zabierz(u) ? `<p><b>Co zabrać:</b> ${h(zabierz(u))}</p>` : ""}<p>Chcesz zmienić termin? Zadzwoń albo odpowiedz na tę wiadomość.</p>`),
   });
   await env.DB.prepare("UPDATE rezerwacje SET wyslano = 1 WHERE id = ?").bind(id).run();
   await doStudia(env, `Nowa rezerwacja: ${u.nazwa}`, tabela([...wiersze, ["Klient", r.imie], ["Telefon", r.tel], ["E-mail", r.email], ["NIP", r.nip], ["Uwagi", r.uwagi]]), r.email);
@@ -224,7 +225,7 @@ async function status(env, ref, adres) {
   await uzgodnij(env, tab, stary, adres);
   const { w } = await znajdz(env, ref);
   if (tab === "vouchery") return { rodzaj: "voucher", status: w.status, nazwa: w.nazwa, kwota: w.kwota, kod: w.kod, dla: w.dla, zyczenia: w.zyczenia, wazny_do: w.wazny_do, email: w.email };
-  return { rodzaj: "rezerwacja", status: w.status, nazwa: usluga(w.usluga)?.nazwa, od: w.od, email: w.email };
+  return { rodzaj: "rezerwacja", status: w.status, nazwa: usluga(w.usluga)?.nazwa, od: w.od, email: w.email, zabierz: zabierz(usluga(w.usluga)) };
 }
 
 async function anuluj(env, ref) {
