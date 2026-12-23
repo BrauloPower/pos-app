@@ -1,0 +1,30 @@
+{
+  "ustawienia": {
+    "krok_min": 30,
+    "wyprzedzenie_h": 24,
+    "horyzont_dni": 60,
+    "voucher_miesiace": 12,
+    "voucher_min_zl": 100,
+    "voucher_max_zl": 3000
+  },
+  "uslugi": [
+    { "id": "fit-szosa", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Pełny bikefitting", "opis": "Rower szosowy, MTB lub e-bike", "cena": 750, "min": 180, "kalendarz": "maciej" },
+    { "id": "fit-tri", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Pełny bikefitting triathlon / TT", "opis": "Rower triathlonowy lub do jazdy na czas", "cena": 850, "min": 180, "kalendarz": "maciej" },
+    { "id": "fit-konsultacja", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Konsultacja bikefittingowa", "opis": "Drobne korekty ustawienia", "cena": 300, "min": 60, "kalendarz": "maciej" },
+    { "id": "fit-siodlo", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Dobór siodła", "opis": "Na matach tensometrycznych Gebiomized", "cena": 400, "min": 90, "kalendarz": "maciej" },
+    { "id": "fit-wkladki", "grupa": "Bikefitting", "haslo": "bikefitting", "nazwa": "Wkładki FootBalance", "opis": "Indywidualne, wykonane na miejscu", "cena": 400, "min": 60, "kalendarz": "maciej" },
+    { "id": "badanie", "grupa": "Badania", "haslo": "badania", "nazwa": "Badanie wydolnościowe", "opis": "NIRS, MOXY i PNOE, kompleksowa ocena", "cena": 450, "min": 90, "kalendarz": "michal" },
+    { "id": "motoryczny-1", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening motoryczny, 1 osoba", "opis": "Siła, moc i stabilizacja", "cena": 150, "min": 90, "kalendarz": "maciej" },
+    { "id": "motoryczny-2", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening motoryczny, 2 osoby", "opis": "Cena łączna za dwie osoby", "cena": 200, "min": 90, "kalendarz": "maciej" },
+    { "id": "kolarski-1", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening kolarski z trenerem, 1 osoba", "opis": "Wspólna jazda z trenerem", "cena": 250, "min": 120, "kalendarz": "michal" },
+    { "id": "kolarski-2", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening kolarski z trenerem, 2 osoby", "opis": "Cena łączna za dwie osoby", "cena": 300, "min": 120, "kalendarz": "michal" },
+    { "id": "skuter-1", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening za skuterem, 1 osoba", "opis": "Jazda szybkościowa za skuterem", "cena": 200, "min": 90, "kalendarz": "michal" },
+    { "id": "skuter-2", "grupa": "Trening", "haslo": "trening", "nazwa": "Trening za skuterem, 2 osoby", "opis": "Cena łączna za dwie osoby", "cena": 250, "min": 90, "kalendarz": "michal" },
+    { "id": "tlen", "grupa": "Regeneracja", "haslo": "tlenoterapia", "nazwa": "Tlenoterapia hiperbaryczna", "opis": "Jedna sesja w komorze", "cena": 130, "min": 60, "kalendarz": "komora",
+      "warunek": "Moja sytuacja zdrowotna jest już omówiona ze studiem. Przed pierwszą sesją zadzwoń do nas." }
+  ],
+  "telefonicznie": [
+    { "grupa": "Regeneracja", "nazwa": "Masaż", "opis": "Termin i cenę ustalamy telefonicznie", "temat": "Masaż" },
+    { "grupa": "Trening", "nazwa": "Opieka trenerska", "opis": "Od 600 zł / mies., zaczynamy od rozmowy", "temat": "Opieka trenerska" }
+  ]
+}

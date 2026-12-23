@@ -5,7 +5,7 @@
 /hipoksja /oferta 301
 /usługi /oferta 301
 /us%C5%82ugi /oferta 301
-/book-online /kontakt 301
+/book-online /rezerwacja 301
 /bikecamp https://tour.peleton.cc 301
 /service-page/* https://tour.peleton.cc 301
 /category/* /oferta 301

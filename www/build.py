@@ -22,6 +22,11 @@ G_READ = f"https://www.google.com/maps/place/?q=place_id:{PLACE}"
 G_ADD = f"https://search.google.com/local/writereview?placeid={PLACE}"
 G_EMBED = "https://maps.google.com/maps?q=ul.+Kustronia+12,+43-300+Bielsko-Bia%C5%82a&z=16&output=embed"
 
+# Rezerwacje: usługi, ceny, czasy i zasady są w uslugi.json (ten sam plik czyta API, więc cena na stronie i w płatności jest jedna).
+# Bez REZERWACJE=live strona działa w trybie próbnym: przykładowe terminy, bez płatności.
+REZ = json.loads((Path(__file__).parent / "uslugi.json").read_text(encoding="utf-8"))
+LIVE = os.environ.get("REZERWACJE") == "live"
+
 AR = '<span class="ar">→</span>'
 EXT = '<span class="ar">↗</span>'
 
@@ -52,15 +57,15 @@ def header(active):
     for name, items in NAV:
         links = "".join(f'<a href="{u}"{" rel=noopener" if u.startswith("http") else ""}><b>{t}</b><span>{d}</span></a>' for u, t, d in items)
         dd += f'<div class="dd"><button>{name} ▾</button><div class="dd-m">{links}</div></div>'
-    simple = [("/kadra", "Kadra"), ("/oferta", "Cennik"), ("/kontakt", "Kontakt")]
+    simple = [("/kadra", "Kadra"), ("/oferta", "Cennik"), ("/voucher", "Voucher"), ("/kontakt", "Kontakt")]
     s = "".join(f'<a href="{u}"{" class=on" if u == active else ""}>{t}</a>' for u, t in simple)
     mob = "".join(f'<a href="{u}">{t}</a>' for _, items in NAV for u, t, _ in items) + "".join(f'<a href="{u}">{t}</a>' for u, t in simple)
     return f'''<a class="skip" href="#main">Przejdź do treści</a><header class="hdr"><div class="wrap">
 <a class="logo" href="/"><img src="/assets/img/logo.png" alt="Power of Science" width="42" height="42"><span>Power of Science<small>Performance Lab</small></span></a>
 <nav class="nav">{dd}{s}</nav>
-<a class="btn btn-p" href="/kontakt">Umów wizytę {AR}</a>
+<a class="btn btn-p" href="/rezerwacja">Zarezerwuj {AR}</a>
 <button class="burger" aria-label="Menu"><i></i><i></i></button></div></header>
-<nav class="mnav">{mob}<a class="btn btn-p" href="/kontakt">Umów wizytę</a></nav>'''
+<nav class="mnav">{mob}<a class="btn btn-p" href="/rezerwacja">Zarezerwuj termin</a></nav>'''
 
 
 mail_li = f'<li><a href="mailto:{MAIL}">{MAIL}</a></li>' if MAIL else ""
@@ -70,11 +75,11 @@ FOOTER = f'''<footer class="ftr"><div class="wrap">
 <p style="margin-top:20px;font-size:15px;max-width:340px">Studio fizjologii sportu dla kolarzy, triathlonistów i biegaczy. Bielsko-Biała i cała Polska online.</p>
 <a class="gbadge" href="{G_READ}" rel="noopener"><b>4,9</b><span class="stars">★★★★★</span><small>41 opinii w Google</small></a></div>
 <div><h5>Usługi</h5><ul><li><a href="/bikefitting">Bikefitting</a></li><li><a href="/badania-wydolnosciowe">Badania wydolnościowe</a></li><li><a href="/opiekatrenerska">Opieka trenerska</a></li><li><a href="/treningmotoryczny">Trening motoryczny</a></li><li><a href="/tlenoterapia-hiperbaryczna">Tlenoterapia hiperbaryczna</a></li><li><a href="{TOUR}" rel="noopener">Wyjazdy: Peleton Tour ↗</a></li></ul></div>
-<div><h5>Firma</h5><ul><li><a href="/kadra">Kadra</a></li><li><a href="/oferta">Cennik</a></li><li><a href="/kontakt">Kontakt</a></li><li><a href="{FB}" rel="noopener">Facebook</a> · <a href="{IG}" rel="noopener">Instagram</a></li></ul></div>
+<div><h5>Firma</h5><ul><li><a href="/kadra">Kadra</a></li><li><a href="/oferta">Cennik</a></li><li><a href="/rezerwacja">Rezerwacja online</a></li><li><a href="/voucher">Voucher na prezent</a></li><li><a href="/kontakt">Kontakt</a></li><li><a href="{FB}" rel="noopener">Facebook</a> · <a href="{IG}" rel="noopener">Instagram</a></li></ul></div>
 <div><h5>Kontakt</h5><ul><li>{ADR}</li><li>{tel(TEL_FIT)}</li><li>{tel(TEL)}</li>{mail_li}<li><a href="mailto:{MAIL_FIT}">{MAIL_FIT}</a></li></ul></div>
 </div>
 <div class="big">POWER OF SCIENCE</div>
-<div class="ftr-b"><span>© 2026 Power of Science Performance Lab</span><span>Bikefitting · Badania · Treningi · Bielsko-Biała</span><span><a href="/polityka-prywatnosci">Polityka prywatności</a></span></div>
+<div class="ftr-b"><span>© 2026 Power of Science Performance Lab</span><span>Bikefitting · Badania · Treningi · Bielsko-Biała</span><span><a href="/regulamin">Regulamin</a> · <a href="/polityka-prywatnosci">Polityka prywatności</a></span></div>
 </div></footer><div class="lb"><img alt=""></div>'''
 
 LD = {
@@ -88,7 +93,7 @@ LD = {
 }
 
 
-def page(path, title, desc, body, faqs=None):
+def page(path, title, desc, body, faqs=None, scripts="", noindex=False):
     canon = SITE + path
     ld = [LD] if path == "/" else []
     if faqs:
@@ -103,13 +108,13 @@ def page(path, title, desc, body, faqs=None):
 <meta property="og:url" content="{canon}"><meta property="og:image" content="{SITE}/assets/img/og.jpg"><meta property="og:locale" content="pl_PL">
 <link rel="icon" href="/favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/style.css">{lds}</head><body>
-{header(path)}<main id="main">{body}</main>{FOOTER}<script src="/assets/main.js" defer></script></body></html>'''
+<link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/rezerwacja.css">{'<meta name="robots" content="noindex">' if noindex else ""}{lds}</head><body>
+{header(path)}<main id="main">{body}</main>{FOOTER}<script src="/assets/main.js" defer></script>{scripts}</body></html>'''
     f = OUT / ("index.html" if path == "/" else path.strip("/") + ".html")
     f.write_text(html, encoding="utf-8")
 
 
-def phero(crumb, h1, lead, im, cta=("Umów wizytę", "/kontakt"), cta2=("Zobacz cennik", "/oferta"), meta=None, extra=""):
+def phero(crumb, h1, lead, im, cta=("Umów wizytę", "/rezerwacja"), cta2=("Zobacz cennik", "/oferta"), meta=None, extra=""):
     m = ""
     if meta:
         m = '<div class="hero-meta rv d3">' + "".join(f"<div><b>{a}</b>{b}</div>" for a, b in meta) + "</div>"
@@ -142,7 +147,7 @@ def forwho(h2, items, im, alt):
     return f'''<section class="sec sec-t"><div class="wrap"><div class="split">
 <div class="media rv">{img(im, alt)}</div>
 <div><span class="eyebrow rv">Dla kogo</span><h2 class="rv d1">{h2}</h2>{checks(items)}
-<a class="btn btn-p rv d3" href="/kontakt">Umów wizytę {AR}</a></div></div></div></section>'''
+<a class="btn btn-p rv d3" href="/rezerwacja">Umów wizytę {AR}</a></div></div></div></section>'''
 
 
 def faq(items):
@@ -163,7 +168,7 @@ def cta(h, p, im="hero-kolarz", btn="Umów wizytę", mail=None):
     ml = f'<a class="btn btn-g" href="mailto:{m}">Napisz: {m}</a>' if m else ""
     return f'''<section class="sec sec-t"><div class="wrap"><div class="cta rv">{img(im, "")}
 <span class="eyebrow">Zacznij teraz</span><h2>{h}</h2><p>{p}</p>
-<div class="hero-cta"><a class="btn btn-p" href="/kontakt">{btn} {AR}</a><a class="btn btn-g" href="tel:{TEL_FIT.replace(" ", "")}">Zadzwoń {TEL_FIT}</a>{ml}</div></div></div></section>'''
+<div class="hero-cta"><a class="btn btn-p" href="{"/rezerwacja" if btn == "Umów wizytę" else "/kontakt"}">{btn} {AR}</a><a class="btn btn-g" href="tel:{TEL_FIT.replace(" ", "")}">Zadzwoń {TEL_FIT}</a>{ml}</div></div></div></section>'''
 
 
 def plan(name, desc, price, unit, items, hl=False, badge="", href="/kontakt?usluga=Opieka+trenerska"):
@@ -173,8 +178,9 @@ def plan(name, desc, price, unit, items, hl=False, badge="", href="/kontakt?uslu
 <div class="pr">{price} <small>{unit}</small></div><ul>{li}</ul><a class="btn {'btn-p' if hl else 'btn-g'}" href="{href}">Wybieram {AR}</a></div>'''
 
 
-def prow(t, s, v):
-    return f'<div class="prow"><div><b>{t}</b><span>{s}</span></div><div class="v">{v}</div></div>'
+def prow(t, s, v, rez=None):
+    b = f'<a class="rez" href="/rezerwacja?usluga={rez}" aria-label="Rezerwuj: {t}">Rezerwuj</a>' if rez else ""
+    return f'<div class="prow"><div><b>{t}</b><span>{s}</span></div><div class="v">{v}{b}</div></div>'
 
 
 COACH_PLANS = (
@@ -284,7 +290,7 @@ home = f'''
 <div class="wrap"><span class="eyebrow rv">Power of Science Performance Lab</span>
 <h1 class="rv d1 h1s">Studio treningowo-diagnostyczne <span class="grad">dla sportowców w Bielsku-Białej</span></h1>
 <p class="lead rv d2">Performance Lab to miejsce, w którym diagnostyka spotyka trening. Badania wydolnościowe, bikefitting, opieka trenerska, trening motoryczny i regeneracja w jednym studiu. Prowadzą je trenerzy, którzy sami ścigali się na najwyższym poziomie.</p>
-<div class="hero-cta rv d3"><a class="btn btn-p" href="/kontakt">Umów wizytę {AR}</a><a class="btn btn-g" href="#uslugi">Zobacz usługi</a></div>
+<div class="hero-cta rv d3"><a class="btn btn-p" href="/rezerwacja">Umów wizytę {AR}</a><a class="btn btn-g" href="#uslugi">Zobacz usługi</a></div>
 <div class="hero-meta rv d3"><div><b>NIRS · MOXY · PNOE</b>trzy pomiary w jednym badaniu</div><div><b>~3 h</b>pełny bikefitting, bez pośpiechu</div><div><b>4,9 ★</b>41 opinii w Google</div></div></div>
 <div class="scroll-ind">Przewiń</div></section>
 
@@ -339,7 +345,7 @@ home = f'''
 <section class="sec sec-t"><div class="wrap"><div class="split">
 <div><span class="eyebrow rv">Dojazd i kontakt</span><h2 class="rv d1">Studio w Bielsku-Białej</h2>
 <div class="ci rv d2"><div><span>Power of Science Performance Lab</span><b>{ADR}</b></div><div><span>Telefon</span>{tel(TEL_FIT)}<br>{tel(TEL)}</div></div>
-<div class="hero-cta rv d3" style="margin-top:34px"><a class="btn btn-p" href="/kontakt">Umów wizytę {AR}</a><a class="btn btn-g" href="{G_READ}" rel="noopener">Otwórz w Mapach Google {EXT}</a></div></div>
+<div class="hero-cta rv d3" style="margin-top:34px"><a class="btn btn-p" href="/rezerwacja">Umów wizytę {AR}</a><a class="btn btn-g" href="{G_READ}" rel="noopener">Otwórz w Mapach Google {EXT}</a></div></div>
 <div class="map rv" style="margin:0;height:460px"><iframe title="Mapa dojazdu do studia" loading="lazy" src="{G_EMBED}"></iframe></div></div></div></section>
 
 {cta("Gotowy na następny poziom?", "Napisz lub zadzwoń. Dobierzemy usługę i termin.")}
@@ -358,17 +364,17 @@ BF_FAQ = [
 ]
 bf = phero("Bikefitting", 'Rower ustawiony<br><span class="grad">pod Ciebie</span>',
            "Kompleksowy bikefitting prowadzi fizjoterapeuta sportowy na profesjonalnym sprzęcie. Ustawiamy pozycję po wywiadzie i badaniu zdolności motorycznych, żeby jazda była wygodna, wydajna i aerodynamiczna.",
-           "fit-lab", cta=("Umów się na bikefitting", "/kontakt?usluga=Bikefitting"), cta2=("Zobacz ceny", "#ceny"),
+           "fit-lab", cta=("Umów się na bikefitting", "/rezerwacja?grupa=Bikefitting"), cta2=("Zobacz ceny", "#ceny"),
            meta=[("ok. 3 h", "pełny bikefitting"), ("od 750 zł", "szosa · MTB · e-bike"), ("Raport PDF", "wymiary roweru i ćwiczenia")],
            extra=f'<p class="rv d3 hero-note">Rezerwacje: {tel(TEL_FIT)} · {tel(TEL)} · <a href="mailto:{MAIL_FIT}">{MAIL_FIT}</a></p>') + STATS + f'''
 <section class="sec sec-t" id="ceny"><div class="wrap">{head("Cennik", "Wybierz<br>pakiet", "Kompletny bikefitting to około 3 godziny pracy. Są też krótsze usługi, jeśli potrzebujesz tylko korekty, siodła albo wkładek.")}
 <div class="pcards">
-<a class="pc hl rv" href="/kontakt?usluga=Bikefitting"><span class="k">Szosa · MTB · e-bike</span><b>750 zł</b><span>Pełny bikefitting, pakiet Premium, ok. 3 h</span></a>
-<a class="pc rv d1" href="/kontakt?usluga=Bikefitting"><span class="k">Triathlon · jazda na czas</span><b>850 zł</b><span>Pełny bikefitting z pozycją aerodynamiczną, ok. 3 h</span></a>
+<a class="pc hl rv" href="/rezerwacja?usluga=fit-szosa"><span class="k">Szosa · MTB · e-bike</span><b>750 zł</b><span>Pełny bikefitting, pakiet Premium, ok. 3 h</span></a>
+<a class="pc rv d1" href="/rezerwacja?usluga=fit-tri"><span class="k">Triathlon · jazda na czas</span><b>850 zł</b><span>Pełny bikefitting z pozycją aerodynamiczną, ok. 3 h</span></a>
 <a class="pc rv d2" href="/kontakt?usluga=Bikefitting"><span class="k">2. lub 3. rower</span><b>400 zł</b><span>Dodatkowy rower przy tym samym fittingu (szosa, MTB, e-bike)</span></a>
-<a class="pc rv" href="/kontakt?usluga=Bikefitting"><span class="k">Konsultacja</span><b>300 zł</b><span>Drobne korekty, ok. 1 h</span></a>
-<a class="pc rv d1" href="/kontakt?usluga=Bikefitting"><span class="k">Dobór siodła</span><b>400 zł</b><span>Maty tensometryczne Gebiomized, ok. 1,5 h</span></a>
-<a class="pc rv d2" href="/kontakt?usluga=Bikefitting"><span class="k">Wkładki FootBalance</span><b>400 zł</b><span>Indywidualne wkładki wykonane na miejscu</span></a></div></div></section>
+<a class="pc rv" href="/rezerwacja?usluga=fit-konsultacja"><span class="k">Konsultacja</span><b>300 zł</b><span>Drobne korekty, ok. 1 h</span></a>
+<a class="pc rv d1" href="/rezerwacja?usluga=fit-siodlo"><span class="k">Dobór siodła</span><b>400 zł</b><span>Maty tensometryczne Gebiomized, ok. 1,5 h</span></a>
+<a class="pc rv d2" href="/rezerwacja?usluga=fit-wkladki"><span class="k">Wkładki FootBalance</span><b>400 zł</b><span>Indywidualne wkładki wykonane na miejscu</span></a></div></div></section>
 ''' + steps([("Wywiad i ocena", "Zaczynamy od wywiadu fizjoterapeutycznego i oceny zdolności motorycznych. Dopiero potem dotykamy roweru."),
              ("Pomiary ciała", "Biomechanika i pomiary antropometryczne pokazują, jakie pozycje są dla Ciebie realne."),
              ("Buty i bloki", "Ustawiamy bloki, dobieramy obuwie i w razie potrzeby podkładki pod bloki."),
@@ -413,7 +419,7 @@ PARAMS = [("SmO₂", "saturacja mięśniowa"), ("tHb", "hemoglobina całkowita")
           ("VO₂", "pochłanianie tlenu"), ("VCO₂", "wydalanie CO₂"), ("BF", "częstość oddechów"), ("RER", "wymiana oddechowa")]
 bw = phero("Badania wydolnościowe", 'Wydolność<br><span class="grad">w liczbach</span>',
            "Badania wydolnościowe są podstawą do odpowiedniego zaplanowania programu treningowego. Dla sportowców indywidualnych i drużynowych, w dyscyplinach wytrzymałościowych i siłowo-szybkościowych.",
-           "badanie-maska", cta=("Umów badanie", "/kontakt?usluga=Badanie+wydolno%C5%9Bciowe"), cta2=("Poznaj metody", "#metody"),
+           "badanie-maska", cta=("Umów badanie", "/rezerwacja?usluga=badanie"), cta2=("Poznaj metody", "#metody"),
            meta=[("SmO₂ · VO₂ · RER", "dane zamiast domysłów"), ("3 metody", "NIRS, MOXY i PNOE"), ("450 zł", "kompleksowa ocena")]) + STATS + f'''
 <section class="sec sec-t" id="metody"><div class="wrap">{head("Metody", "Trzy metody,<br>jedno badanie")}
 <div class="feats">
@@ -434,7 +440,7 @@ bw = phero("Badania wydolnościowe", 'Wydolność<br><span class="grad">w liczba
 <div class="feat rv"><div class="ic">01</div><h4>Badania terenowe</h4><p>Możemy badać także poza laboratorium.</p></div>
 <div class="feat rv d1"><div class="ic">02</div><h4>Ciągła rejestracja</h4><p>Parametry zapisujemy przez cały czas wysiłku.</p></div>
 <div class="feat rv d2"><div class="ic">03</div><h4>Przewaga nad mleczanami</h4><p>Pomiar ciągły daje pełniejszy obraz niż badanie stężenia mleczanów we krwi.</p></div></div>
-<div class="pbar rv"><div><span class="k">Kompleksowa ocena wydolnościowa</span><b>450 zł</b><span>Na rowerze własnym lub stacjonarnym</span></div><a class="btn btn-p" href="/kontakt?usluga=Badanie+wydolno%C5%9Bciowe">Umów badanie {AR}</a></div></div></section>
+<div class="pbar rv"><div><span class="k">Kompleksowa ocena wydolnościowa</span><b>450 zł</b><span>Na rowerze własnym lub stacjonarnym</span></div><a class="btn btn-p" href="/rezerwacja?usluga=badanie">Umów badanie {AR}</a></div></div></section>
 ''' + forwho("Dla kogo są badania wydolnościowe w Bielsku-Białej",
              ["Kolarze szosowi, MTB i triathloniści, którzy chcą poznać swoje progi i zaplanować trening na podstawie danych.",
               "Biegacze oraz sportowcy dyscyplin wytrzymałościowych i siłowo-szybkościowych, indywidualnych i drużynowych.",
@@ -523,7 +529,7 @@ tm = phero("Trening motoryczny", 'Siła, która<br><span class="grad">jedzie na 
 <div class="feat rv d2"><div class="ic">03</div><h4>Pływanie</h4><p>Lepsza ruchomość odcinka piersiowego i stawów barkowych oraz siła mięśni wokół nich.</p></div></div></div></section>
 <section class="sec sec-t" id="ceny"><div class="wrap">{head("Oferta", "Wybierz<br>formę treningu")}
 <div class="pcards">
-<a class="pc rv" href="/kontakt?usluga=Trening+motoryczny"><span class="k">Trening indywidualny</span><b>150 zł</b><span>1–1,5 h dla jednej osoby. Dla dwóch osób 200 zł.</span></a>
+<a class="pc rv" href="/rezerwacja?usluga=motoryczny-1"><span class="k">Trening indywidualny</span><b>150 zł</b><span>1–1,5 h dla jednej osoby. Dla dwóch osób 200 zł.</span></a>
 <a class="pc hl rv d1" href="/kontakt?usluga=Trening+motoryczny"><span class="k">Plan + 2 treningi</span><b>400 zł <small>/ mies.</small></b><span>Plan treningowy i dwa treningi indywidualne w miesiącu</span></a>
 <a class="pc rv d2" href="/kontakt?usluga=Trening+motoryczny"><span class="k">Pakiet 10 treningów</span><b>1200 zł</b><span>Dziesięć treningów indywidualnych</span></a></div></div></section>
 <section class="sec sec-t"><div class="wrap"><div class="split rev">
@@ -577,26 +583,26 @@ page("/tlenoterapia-hiperbaryczna", "Tlenoterapia hiperbaryczna Bielsko-Biała |
 # ================================================================ CENNIK
 of = f'''<section class="hero phero" style="min-height:60svh"><div class="hero-bg">{img("studio-wnetrze", "", eager=True)}</div><div class="wrap">
 <div class="crumbs rv"><a href="/">Strona główna</a> / Cennik</div><h1 class="rv d1">Jasne <span class="grad">ceny</span></h1><p class="lead rv d2">Wszystkie usługi w jednym miejscu. Pytania o pakiety, rabaty i terminy kieruj do nas telefonicznie lub mailowo.</p>
-<div class="hero-cta rv d3"><a class="btn btn-p" href="/kontakt">Umów wizytę {AR}</a></div></div></section>
+<div class="hero-cta rv d3"><a class="btn btn-p" href="/rezerwacja">Umów wizytę {AR}</a></div></div></section>
 <section class="sec" style="padding-top:60px"><div class="wrap"><div class="tabset">
 <div class="tabs rv"><button class="on" data-t="t1">Bikefitting</button><button data-t="t2">Opieka trenerska</button><button data-t="t3">Treningi indywidualne</button><button data-t="t4">Badania i terapia</button></div>
 <div class="tpanel on" id="t1"><div class="plist">
-{prow("Pełny bikefitting", "ok. 3 h, rower szosowy, MTB lub e-bike", "750 zł")}
-{prow("Pełny bikefitting, triathlon lub jazda na czas", "ok. 3 h", "850 zł")}
+{prow("Pełny bikefitting", "ok. 3 h, rower szosowy, MTB lub e-bike", "750 zł", rez="fit-szosa")}
+{prow("Pełny bikefitting, triathlon lub jazda na czas", "ok. 3 h", "850 zł", rez="fit-tri")}
 {prow("Drugi lub trzeci rower przy tym samym fittingu", "szosa, MTB, e-bike", "400 zł")}
-{prow("Konsultacja bikefittingowa z drobnymi korektami", "ok. 1 h", "300 zł")}
-{prow("Indywidualne wkładki FootBalance", "wykonane na miejscu", "400 zł")}
-{prow("Dobór siodła na matach tensometrycznych Gebiomized", "ok. 1,5 h", "400 zł")}</div></div>
+{prow("Konsultacja bikefittingowa z drobnymi korektami", "ok. 1 h", "300 zł", rez="fit-konsultacja")}
+{prow("Indywidualne wkładki FootBalance", "wykonane na miejscu", "400 zł", rez="fit-wkladki")}
+{prow("Dobór siodła na matach tensometrycznych Gebiomized", "ok. 1,5 h", "400 zł", rez="fit-siodlo")}</div></div>
 <div class="tpanel" id="t2"><div class="plans">{COACH_PLANS}</div></div>
 <div class="tpanel" id="t3"><div class="plist">
-{prow("Trening kolarski z trenerem", "1,5–2 h, 1 osoba (2 osoby: 300 zł)", "250 zł")}
-{prow("Trening kolarski za skuterem", "1–1,5 h, 1 osoba (2 osoby: 250 zł)", "200 zł")}
-{prow("Trening motoryczny lub siłowy", "1–1,5 h, 1 osoba (2 osoby: 200 zł)", "150 zł")}
+{prow("Trening kolarski z trenerem", "1,5–2 h, 1 osoba (2 osoby: 300 zł)", "250 zł", rez="kolarski-1")}
+{prow("Trening kolarski za skuterem", "1–1,5 h, 1 osoba (2 osoby: 250 zł)", "200 zł", rez="skuter-1")}
+{prow("Trening motoryczny lub siłowy", "1–1,5 h, 1 osoba (2 osoby: 200 zł)", "150 zł", rez="motoryczny-1")}
 {prow("Przygotowanie motoryczne kolarstwo i triathlon", "plan miesięczny i 2 sesje indywidualne", "400 zł / mies.")}
 {prow("Pakiet 10 treningów motorycznych", "", "1200 zł")}</div></div>
 <div class="tpanel" id="t4"><div class="plist">
-{prow("Kompleksowa ocena wydolnościowa", "na rowerze własnym lub stacjonarnym", "450 zł")}
-{prow("Tlenoterapia hiperbaryczna", "sesja 60 min w komorze hiperbarycznej", "130 zł")}</div></div>
+{prow("Kompleksowa ocena wydolnościowa", "na rowerze własnym lub stacjonarnym", "450 zł", rez="badanie")}
+{prow("Tlenoterapia hiperbaryczna", "sesja 60 min w komorze hiperbarycznej", "130 zł", rez="tlen")}</div></div>
 <p class="mt rv" style="color:var(--mut)">Podopieczni opieki trenerskiej mają rabaty 20–50% na inne usługi firmy. Pakiety tlenoterapii ustalamy indywidualnie.</p>
 </div></div></section>''' + cta("Masz pytania o ofertę?", "Zadzwoń lub napisz. Pomożemy dobrać usługę.")
 page("/oferta", "Cennik usług | Power of Science Bielsko-Biała",
@@ -640,16 +646,64 @@ kt = f'''<section class="hero phero" style="min-height:60svh"><div class="hero-b
 <div><span>Bikefitting</span><a href="mailto:{MAIL_FIT}">{MAIL_FIT}</a><br>{tel(TEL_FIT)} · {tel(TEL)}</div>
 <div><span>Pozostałe usługi</span>{f'<a href="mailto:{MAIL}">{MAIL}</a><br>' if MAIL else ""}{tel(TEL)}</div>
 <div><span>Social media</span><a href="{FB}" rel="noopener">Facebook</a> · <a href="{IG}" rel="noopener">Instagram</a></div></div>
-<form class="f rv d1" data-mail="{MAIL or MAIL_FIT}" data-mailf="{MAIL_FIT}"><input class="hp" name="www" tabindex="-1" autocomplete="off" aria-hidden="true">
+<form class="f rv d1"{" data-api" if LIVE else ""} data-mail="{MAIL or MAIL_FIT}" data-mailf="{MAIL_FIT}"><input class="hp" name="www" tabindex="-1" autocomplete="off" aria-hidden="true">
 <label>Imię i nazwisko<input name="imie" required autocomplete="name"></label><label>Telefon (opcjonalnie)<input name="tel" type="tel" autocomplete="tel"></label>
 <label class="full">E-mail<input name="email" type="email" required autocomplete="email"></label>
 <label class="full">Czego dotyczy zapytanie<select name="usluga">{opts}</select></label>
 <label class="full">Wiadomość<textarea name="msg" placeholder="Twoje cele, dyscyplina, preferowany termin…"></textarea></label>
 <label class="full cons"><input type="checkbox" required>Wyrażam zgodę na kontakt w sprawie mojego zapytania. Administratorem danych jest Power of Science Performance Lab.</label>
-<button class="btn btn-p full" style="justify-content:center">Przygotuj wiadomość {AR}</button>
-<p class="full" style="font-size:13px;color:var(--mut)">Przycisk otworzy Twój program pocztowy z gotową wiadomością do nas.</p></form></div>
+<button class="btn btn-p full" style="justify-content:center">{"Wyślij wiadomość" if LIVE else "Przygotuj wiadomość"} {AR}</button>
+<p class="full" style="font-size:13px;color:var(--mut)">{"Odpowiemy na podany adres e-mail." if LIVE else "Przycisk otworzy Twój program pocztowy z gotową wiadomością do nas."}</p></form></div>
 <div class="map rv"><iframe title="Mapa dojazdu do studia" loading="lazy" src="{G_EMBED}"></iframe></div></div></section>'''
 page("/kontakt", "Kontakt i rezerwacja | Power of Science Bielsko-Biała", f"Power of Science Performance Lab, {ADR}. Tel. {TEL_FIT}, {TEL}. Umów bikefitting, badanie wydolnościowe lub konsultację trenerską.", kt)
+
+# ================================================================ REZERWACJA I VOUCHERY
+REZ_JS = (f'<script type="application/json" id="rez-dane">{json.dumps(REZ, ensure_ascii=False)}</script>'
+          + ("" if LIVE else '<script src="/assets/rezerwacja-demo.js" defer></script>') + '<script src="/assets/rezerwacja.js" defer></script>')
+DEMO_BAR = "" if LIVE else '<p class="rz-demo"><b>Wersja próbna.</b> Terminy są przykładowe, nic nie jest pobierane z konta i maile nie wychodzą.</p>'
+HELP = f'''<aside class="rz-help"><div><b>Wolisz umówić się z człowiekiem?</b><span>Zadzwoń albo zostaw wiadomość, oddzwonimy z terminem.</span></div>
+<div class="rz-help-b"><a class="btn btn-g" href="tel:{TEL_FIT.replace(" ", "")}">Zadzwoń {TEL_FIT}</a><a class="btn btn-g" href="/kontakt">Napisz przez formularz</a></div></aside>'''
+ZGODA = 'Akceptuję <a href="/regulamin" target="_blank">regulamin</a> i zapoznałem/am się z <a href="/polityka-prywatnosci" target="_blank">polityką prywatności</a>.'
+
+
+def rez_page(tryb, h1, lead, body):
+    return f'''<section class="rz-top"><div class="wrap"><h1>{h1}</h1><p class="lead">{lead}</p>{DEMO_BAR}</div></section>
+<section class="rz-sec"><div class="wrap"><div id="rz" data-tryb="{tryb}">{body}</div>
+<noscript><p>Rezerwacja online wymaga JavaScript. Zadzwoń: {TEL_FIT}</p></noscript>{HELP}</div></section>'''
+
+
+POLA = '''<label>Imię i nazwisko<input name="imie" required maxlength="100" autocomplete="name"></label>
+<label>E-mail<input name="email" type="email" required maxlength="200" autocomplete="email"></label>'''
+rez = rez_page("rezerwacja", "Zarezerwuj termin", "Wybierz usługę i godzinę, zapłać BLIK-iem lub kartą. Potwierdzenie przyjdzie na e-mail.", f'''
+<div class="rz-g"><form class="rz-f" novalidate>
+<section class="rz-k" data-k="1"><h2>Usługa</h2><div class="rz-us"></div><button type="button" class="rez rz-zmien" hidden>Zmień usługę</button></section>
+<section class="rz-k off" data-k="2"><h2>Termin</h2><div class="rz-t" aria-live="polite"></div></section>
+<section class="rz-k off" data-k="3"><h2>Twoje dane</h2><div class="rz-p">{POLA}
+<label>Telefon<input name="tel" type="tel" required maxlength="30" autocomplete="tel"></label>
+<label>NIP do faktury <small>(opcjonalnie)</small><input name="nip" maxlength="20" inputmode="numeric"></label>
+<label class="full">Uwagi <small>(opcjonalnie)</small><textarea name="uwagi" maxlength="1000" placeholder="Na przykład model roweru albo co Ci dolega"></textarea></label>
+<details class="full rz-v"><summary>Mam voucher</summary><div><input name="voucher" placeholder="POS-XXXX-XXXX-XXXX" autocomplete="off" aria-label="Kod vouchera"><button type="button" class="btn btn-g">Zastosuj</button></div><p role="status"></p></details>
+<label class="full rz-z" hidden><input type="checkbox" name="warunek"><span></span></label>
+<label class="full rz-z"><input type="checkbox" name="zgoda" required><span>{ZGODA}</span></label></div></section>
+</form><aside class="rz-sum" aria-live="polite"></aside></div>''')
+page("/rezerwacja", "Rezerwacja online | Power of Science Bielsko-Biała",
+     "Zarezerwuj online bikefitting, badanie wydolnościowe, trening lub tlenoterapię w Bielsku-Białej. Wybierz termin i zapłać BLIK-iem lub kartą.", rez, scripts=REZ_JS)
+
+vch = rez_page("voucher", "Voucher na prezent", f"Podaruj konkretną usługę albo kwotę do wykorzystania. Voucher dostaniesz e-mailem od razu po płatności. Jest ważny {REZ['ustawienia']['voucher_miesiace']} miesięcy.", f'''
+<div class="rz-g"><form class="rz-f" novalidate>
+<section class="rz-k"><h2>Na co voucher?</h2><div class="rz-kw"></div></section>
+<section class="rz-k"><h2>Dane do vouchera</h2><div class="rz-p">
+<label class="full">Dla kogo <small>(opcjonalnie, pojawi się na voucherze)</small><input name="dla" maxlength="100" autocomplete="off"></label>
+<label class="full">Życzenia <small>(opcjonalnie)</small><textarea name="zyczenia" maxlength="300"></textarea></label>
+{POLA.replace("Imię i nazwisko", "Twoje imię i nazwisko").replace("E-mail<", "Twój e-mail<")}
+<label class="full">NIP do faktury <small>(opcjonalnie)</small><input name="nip" maxlength="20" inputmode="numeric"></label>
+<label class="full rz-z"><input type="checkbox" name="zgoda" required><span>{ZGODA}</span></label></div></section>
+</form><aside class="rz-sum" aria-live="polite"></aside></div>''')
+page("/voucher", "Voucher na bikefitting i badania | Power of Science",
+     "Voucher prezentowy dla kolarza, biegacza i triathlonisty: bikefitting, badanie wydolnościowe, trening lub dowolna kwota. Od razu na e-mail.", vch, scripts=REZ_JS)
+
+page("/regulamin", "Regulamin rezerwacji i voucherów | Power of Science", "Regulamin rezerwacji online i voucherów Power of Science Performance Lab.",
+     '<section class="sec" style="padding-top:160px"><div class="wrap" style="max-width:820px"><h1 style="font-size:56px;margin-bottom:30px">Regulamin</h1><p>Treść regulaminu zostanie uzupełniona przed uruchomieniem płatności online.</p></div></section>', noindex=True)
 
 page("/polityka-prywatnosci", "Polityka prywatności | Power of Science", "Polityka prywatności Power of Science Performance Lab.",
      '<section class="sec" style="padding-top:160px"><div class="wrap" style="max-width:820px"><h1 style="font-size:56px;margin-bottom:30px">Polityka prywatności</h1><p>Treść polityki prywatności zostanie uzupełniona przed publikacją strony na domenie powerofscience.pl.</p></div></section>')
@@ -657,7 +711,7 @@ page("/polityka-prywatnosci", "Polityka prywatności | Power of Science", "Polit
 page("/404", "Nie znaleziono strony | Power of Science", "Strona nie istnieje.",
      f'<section class="sec" style="padding-top:200px;min-height:80vh"><div class="wrap"><span class="eyebrow">404</span><h1>Tej strony<br>nie ma na trasie.</h1><p class="lead mt">Wróć na <a class="acc" href="/">stronę główną</a> lub zobacz <a class="acc" href="/oferta">cennik</a>.</p></div></section>')
 
-urls = ["/", "/bikefitting", "/badania-wydolnosciowe", "/opiekatrenerska", "/treningmotoryczny", "/tlenoterapia-hiperbaryczna", "/kadra", "/oferta", "/kontakt"]
+urls = ["/", "/rezerwacja", "/voucher", "/bikefitting", "/badania-wydolnosciowe", "/opiekatrenerska", "/treningmotoryczny", "/tlenoterapia-hiperbaryczna", "/kadra", "/oferta", "/kontakt"]
 (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
                                  "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
 print("OK", len(list(OUT.glob("*.html"))), "stron")

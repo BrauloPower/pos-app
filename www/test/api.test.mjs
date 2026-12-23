@@ -1,0 +1,130 @@
+// Test całej ścieżki na lokalnym Workerze (wrangler dev) z udawanym Google i Stripe. Uruchom: node test/api.test.mjs
+import { spawn, execFileSync } from "node:child_process";
+import { createServer } from "node:http";
+import { createHmac, generateKeyPairSync } from "node:crypto";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+import { polnoc, podziel, wolneTerminy } from "../api/terminy.js";
+
+const WWW = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const WRANGLER = (process.env.WRANGLER || "npx wrangler").split(" ");
+const PORT = 8899, ATRAPA = 8898, URL_ = `http://127.0.0.1:${PORT}`, SEKRET = "whsec_test";
+
+// --- terminy: jednostkowo
+assert.equal(new Date(polnoc("2027-01-15")).toISOString(), "2027-01-14T23:00:00.000Z");
+assert.equal(new Date(polnoc("2027-07-15")).toISOString(), "2027-07-14T22:00:00.000Z");
+{
+  const dt = (a) => ({ dateTime: a });
+  const z = [
+    { summary: "Wolne", start: dt("2027-01-15T09:00:00+01:00"), end: dt("2027-01-15T11:00:00+01:00") },
+    { summary: "WOLNE: bikefitting", start: dt("2027-01-15T11:00:00+01:00"), end: dt("2027-01-15T12:00:00+01:00") },
+    { summary: "wolne: trening", start: dt("2027-01-15T12:00:00+01:00"), end: dt("2027-01-15T15:00:00+01:00") },
+    { summary: "Dentysta", start: dt("2027-01-15T09:00:00+01:00"), end: dt("2027-01-15T09:30:00+01:00") },
+    { summary: "Wolne", start: dt("2027-01-16T09:00:00+01:00"), end: dt("2027-01-16T12:00:00+01:00") },
+    { summary: "Urlop", start: { date: "2027-01-16" }, end: { date: "2027-01-17" } },
+  ];
+  const t = wolneTerminy({ ...podziel(z, "bikefitting"), minuty: 90, krok: 30, odKiedy: 0 }).map((x) => new Date(x).toISOString().slice(0, 16));
+  assert.deepEqual(t, ["2027-01-15T08:30", "2027-01-15T09:00", "2027-01-15T09:30"]);
+}
+
+// --- atrapa Google i Stripe
+const jutro = Math.ceil(Date.now() / 86400000) * 86400000 + 2 * 86400000 + 8 * 3600000; // 08:00 UTC za ok. 3 dni
+const kal = [{ id: "o", summary: "Wolne", start: { dateTime: new Date(jutro).toISOString() }, end: { dateTime: new Date(jutro + 8 * 3600000).toISOString() } }];
+const sesje = {}, maile = [];
+let gmailPada = false;
+createServer(async (req, res) => {
+  let c = ""; for await (const x of req) c += x;
+  const u = new URL(req.url, "http://x"), odp = (o, s = 200) => { res.writeHead(s, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
+  if (u.pathname === "/token") return odp({ access_token: "t", expires_in: 3600 });
+  if (u.pathname.includes("/messages/send")) { if (gmailPada) return odp({}, 500); maile.push(Buffer.from(JSON.parse(c).raw, "base64url").toString()); return odp({}); }
+  if (u.pathname.includes("/events")) {
+    if (req.method === "GET") return odp({ items: kal });
+    const w = JSON.parse(c); if (kal.some((k) => k.id === w.id)) return odp({}, 409); kal.push(w); return odp(w);
+  }
+  const m = /^\/v1\/checkout\/sessions(?:\/([^/]+))?(\/expire)?$/.exec(u.pathname);
+  if (!m) return odp({}, 404);
+  if (!m[1]) { const p = new URLSearchParams(c), id = `cs_${Object.keys(sesje).length}`; sesje[id] = { id, status: "open", payment_status: "unpaid", kwota: +p.get("line_items[0][price_data][unit_amount]"), metadata: { rodzaj: p.get("metadata[rodzaj]"), id: p.get("metadata[id]") }, sukces: p.get("success_url"), url: `https://stripe.test/${id}` }; return odp(sesje[id]); }
+  const s = sesje[m[1]];
+  if (m[2]) { if (s.status !== "open") return odp({ error: { message: "nie" } }, 400); s.status = "expired"; }
+  return odp(s);
+}).listen(ATRAPA);
+
+// --- lokalny Worker
+const dir = mkdtempSync(join(tmpdir(), "pos-")), stan = join(dir, "stan"), plik = join(dir, "test.env");
+const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
+writeFileSync(plik, Object.entries({
+  ADRES: URL_, STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: SEKRET, GOOGLE_SA_EMAIL: "sa@test", GOOGLE_USER: "studio@example.com",
+  GOOGLE_SA_KEY: privateKey.replace(/\n/g, "\\n"), KALENDARZE: '{"maciej":"m","michal":"b","komora":"k"}',
+  STRIPE_API_URL: `http://127.0.0.1:${ATRAPA}`, GOOGLE_API_URL: `http://127.0.0.1:${ATRAPA}`, GOOGLE_OAUTH_URL: `http://127.0.0.1:${ATRAPA}`,
+}).map(([k, v]) => `${k}='${v}'`).join("\n"));
+const cfg = ["-c", join(WWW, "wrangler.live.toml")];
+const w = (args) => execFileSync(WRANGLER[0], [...WRANGLER.slice(1), ...args], { cwd: WWW, encoding: "utf8" });
+w(["d1", "execute", "pos-rezerwacje", "--local", "--persist-to", stan, "--file", join(WWW, "schema.sql"), ...cfg]);
+const sql = (q) => JSON.parse(w(["d1", "execute", "pos-rezerwacje", "--local", "--persist-to", stan, "--json", "--command", q, ...cfg]))[0].results;
+const dev = spawn(WRANGLER[0], [...WRANGLER.slice(1), "dev", "--local", "--port", String(PORT), "--persist-to", stan, "--env-file", plik, ...cfg], { cwd: WWW, detached: true });
+let log = ""; dev.stdout.on("data", (x) => (log += x)); dev.stderr.on("data", (x) => (log += x));
+const koniec = (kod) => { try { process.kill(-dev.pid); } catch {} process.exit(kod); };
+process.on("uncaughtException", (e) => { console.error(e, "\n", log.slice(-3000)); koniec(1); });
+process.on("unhandledRejection", (e) => { console.error(e, "\n", log.slice(-3000)); koniec(1); });
+for (let i = 0; !(await fetch(`${URL_}/api/terminy?usluga=fit-szosa`).then((r) => r.ok, () => false)); i++) { assert(i < 60, "Worker nie wstał"); await new Promise((r) => setTimeout(r, 500)); }
+
+const get = async (s) => (await fetch(URL_ + "/api" + s)).json();
+const post = async (s, d) => { const r = await fetch(URL_ + "/api" + s, { method: "POST", headers: { "CF-Connecting-IP": `10.0.0.${post.n = (post.n || 0) + 1}` }, body: JSON.stringify(d) }); return { s: r.status, ...(await r.json()) }; };
+const hook = (s, type = "checkout.session.completed", sekret = SEKRET) => { const c = JSON.stringify({ type, data: { object: s } }), t = Math.floor(Date.now() / 1000); return fetch(URL_ + "/api/stripe", { method: "POST", body: c, headers: { "Stripe-Signature": `t=${t},v1=${createHmac("sha256", sekret).update(`${t}.${c}`).digest("hex")}` } }); };
+const ost = () => Object.values(sesje).at(-1), ref = (s) => new URL(s.sukces).searchParams.get("ok");
+const os = { imie: "Jan <b>Próbny</b>", email: "jan@example.com", tel: "600 100 200", zgoda: true };
+
+let { terminy: T } = await get("/terminy?usluga=fit-szosa");
+assert.equal(T.length, 11); assert.equal(T[0], jutro);
+// dwie osoby naraz na ten sam termin: jedna wygrywa
+const para = await Promise.all([1, 2].map(() => post("/rezerwacja", { ...os, usluga: "fit-szosa", start: jutro })));
+assert.deepEqual(para.map((x) => x.s).sort(), [200, 409]);
+const s1 = ost(); assert.equal(s1.kwota, 75000);
+assert.equal((await get("/terminy?usluga=fit-szosa")).terminy[0], jutro + 3 * 3600000);
+assert.equal((await hook(s1, undefined, "zly")).status, 400);
+assert.equal((await get(`/status?ref=${ref(s1)}`)).status, "oczekuje");
+// płatność, webhook dwa razy: jedno wydarzenie, jeden mail do klienta i jeden do studia
+s1.payment_status = "paid"; s1.status = "complete";
+await Promise.all([hook(s1), hook(s1)]); await hook(s1);
+assert.equal((await get(`/status?ref=${ref(s1)}`)).status, "oplacona");
+assert.equal(kal.length, 2); assert.equal(maile.length, 2);
+assert(!Buffer.from(maile[0].split("\r\n\r\n")[1], "base64").toString().includes("<b>Próbny"));
+// anulowanie zwalnia termin, opłaconej nie da się anulować
+assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-konsultacja", start: jutro + 3 * 3600000 })).s, 200);
+assert.equal((await post("/anuluj", { ref: ref(ost()) })).status, "anulowana");
+assert((await get("/terminy?usluga=fit-konsultacja")).terminy.includes(jutro + 3 * 3600000));
+assert.equal((await post("/anuluj", { ref: ref(s1) })).status, "oplacona");
+// voucher: zakup, częściowe użycie z dopłatą, zwrot po wygaśnięciu, pełne użycie
+assert.equal((await post("/voucher", { ...os, kwota: 5 })).s, 400);
+assert.equal((await post("/voucher", { ...os, kwota: 500, dla: "Ola" })).s, 200);
+const sv = ost(); sv.payment_status = "paid"; sv.status = "complete"; await hook(sv);
+const { kod } = await get(`/status?ref=${ref(sv)}`); assert.match(kod, /^POS-(\w{4}-){2}\w{4}$/);
+const saldo = async () => (await post("/voucher/sprawdz", { kod: kod.toLowerCase() })).saldo;
+assert.equal(await saldo(), 50000);
+assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-szosa", start: jutro + 3 * 3600000, voucher: kod })).s, 200);
+const s2 = ost(); assert.equal(s2.kwota, 25000); assert.equal((await post("/voucher/sprawdz", { kod })).s, 410);
+s2.status = "expired"; await Promise.all([hook(s2, "checkout.session.expired"), hook(s2, "checkout.session.expired")]);
+assert.equal(await saldo(), 50000);
+gmailPada = true;
+const pelna = await post("/rezerwacja", { ...os, usluga: "motoryczny-1", start: jutro + 3 * 3600000, voucher: kod });
+assert.equal(pelna.ok, true); assert.equal(await saldo(), 35000); assert.equal(kal.length, 3);
+// mail padł: zadanie cykliczne wysyła go później, bez drugiego wpisu w kalendarzu
+gmailPada = false; const przed = maile.length;
+sql("UPDATE rezerwacje SET blokada = 0"); await fetch(`${URL_}/cdn-cgi/handler/scheduled`); await new Promise((r) => setTimeout(r, 1500));
+assert.equal(maile.length, przed + 2); assert.equal(kal.length, 3);
+// zgubiony webhook: zadanie cykliczne samo sprawdza Stripe
+await post("/rezerwacja", { ...os, usluga: "fit-konsultacja", start: jutro + 5 * 3600000 });
+const s3 = ost(); s3.payment_status = "paid"; s3.status = "complete";
+sql("UPDATE rezerwacje SET utworzono = utworzono - 600000 WHERE status = 'oczekuje'"); await fetch(`${URL_}/cdn-cgi/handler/scheduled`); await new Promise((r) => setTimeout(r, 1500));
+assert.equal(kal.length, 4);
+// walidacja
+assert.equal((await post("/rezerwacja", { ...os, usluga: "tlen", start: jutro })).s, 400);
+assert.equal((await post("/rezerwacja", { ...os, usluga: "tlen", start: jutro + 60000, warunek: true })).s, 409);
+assert.equal((await post("/rezerwacja", { ...os, email: "a@b.pl,c@d.pl", usluga: "tlen", start: jutro, warunek: true })).s, 400);
+assert.equal((await post("/kontakt", { imie: "Ala", email: "ala@example.com", msg: "Hej" })).s, 200);
+assert.equal((await fetch(`${URL_}/rezerwacja`)).status, 200);
+console.log("OK: wszystkie sprawdzenia przeszły");
+koniec(0);

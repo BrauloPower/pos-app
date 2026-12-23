@@ -11,3 +11,5 @@ Wygląd: `public/assets/style.css` i `public/assets/main.js`. Treści i ceny: w 
 - `public/_headers` – `noindex` na czas podglądu (usunąć przy przenosinach domeny).
 
 - Filmy główne `public/assets/hero-noga.mp4` (poziomy) i `public/assets/badanie-noga.mp4` (pionowy, telefony) oraz plakaty `public/assets/img/hero-noga-poster.jpg` i `badanie-noga-poster.jpg` nie są w repozytorium (jest publiczne). Leżą w folderze wdrożeniowym na Macu i muszą tam być przed `wrangler deploy`.
+
+- Rezerwacje online, płatności i vouchery: zobacz `REZERWACJE.md`.

@@ -74,7 +74,7 @@
     lb.addEventListener('click', () => lb.classList.remove('on'));
   }
 
-  // formularz: na razie otwiera e-mail z wypełnioną wiadomością
+  // formularz: z data-api wysyła przez /api/kontakt, bez niego otwiera e-mail z wypełnioną wiadomością
   const qs = new URLSearchParams(location.search).get('usluga');
   document.querySelectorAll('form.f').forEach(f => {
     const sel = f.querySelector('select[name=usluga]');
@@ -84,6 +84,15 @@
     e.preventDefault();
     const d = new FormData(f), s = d.get('usluga') || 'Zapytanie';
     if (d.get('www')) return;
+    if ('api' in f.dataset) {
+      const b = f.querySelector('button'), info = f.querySelector('p');
+      b.disabled = true;
+      fetch('/api/kontakt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(d)) })
+        .then(async r => { if (!r.ok) throw new Error((await r.json()).blad); f.reset(); info.textContent = 'Dziękujemy, wiadomość wysłana.'; })
+        .catch(() => { info.textContent = 'Nie udało się wysłać wiadomości. Zadzwoń albo napisz do nas e-mail.'; })
+        .finally(() => { b.disabled = false; });
+      return;
+    }
     const to = s === 'Bikefitting' ? (f.dataset.mailf || f.dataset.mail) : f.dataset.mail;
     const body = `Imię i nazwisko: ${d.get('imie')}\nTelefon: ${d.get('tel')}\nE-mail: ${d.get('email')}\nUsługa: ${s}\n\n${d.get('msg') || ''}`;
     location.href = `mailto:${to}?subject=${encodeURIComponent('Strona www: ' + s)}&body=${encodeURIComponent(body)}`;

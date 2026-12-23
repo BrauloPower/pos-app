@@ -1,7 +1,13 @@
 // Statyczne pliki Workers nie obsługują żądań Range (zawsze 200 z całym plikiem),
-// a Safari na iPhonie wymaga odpowiedzi 206, żeby odtworzyć film. Ten skrypt obsługuje tylko pliki .mp4.
+// a Safari na iPhonie wymaga odpowiedzi 206, żeby odtworzyć film. Ten skrypt obsługuje pliki .mp4 oraz API rezerwacji (/api/*).
+import { api, sprzatanie } from "./api/index.js";
+
 export default {
+  async scheduled(_zdarzenie, env, ctx) {
+    ctx.waitUntil(sprzatanie(env));
+  },
   async fetch(request, env) {
+    if (new URL(request.url).pathname.startsWith("/api/")) return api(request, env);
     const range = request.headers.get("Range");
     if (!["GET", "HEAD"].includes(request.method)) return env.ASSETS.fetch(request);
 
