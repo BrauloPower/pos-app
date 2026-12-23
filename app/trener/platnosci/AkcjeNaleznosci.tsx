@@ -1,23 +1,23 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { anulujNaleznosc, cofnijWplate, faktura, rozlaczStripe, usunPakietZawodnika } from "./actions";
+import { anulujNaleznosc, faktura, rozlaczStripe, usunPakietZawodnika } from "./actions";
 
-export function AkcjeNaleznosci({ id, status, faktura: maFakture, metoda }: { id: string; status: string; faktura: boolean; metoda: string | null }) {
+export function AkcjeNaleznosci({ id, status, faktura: maFakture }: { id: string; status: string; faktura: boolean }) {
   const [trwa, start] = useTransition();
   const [info, setInfo] = useState<{ ok?: string; blad?: string }>({});
   const wykonaj = (f: () => Promise<{ ok?: string; blad?: string }>) => start(async () => setInfo(await f()));
   return (
     <div className="flex flex-col items-end gap-1 text-[12px] font-bold">
       <span className="flex flex-wrap justify-end gap-2.5">
-        {status === "oczekuje" && (
-          <button type="button" className="text-ostrzezenie" disabled={trwa} onClick={() => confirm("Anulować należność?") && wykonaj(() => anulujNaleznosc(id))}>
+        {status !== "anulowana" && (
+          <button
+            type="button"
+            className="text-ostrzezenie"
+            disabled={trwa}
+            onClick={() => confirm(status === "oplacona" ? "Anulować opłaconą pozycję? Wpłacona kwota wróci na saldo zawodnika." : "Anulować tę opłatę?") && wykonaj(() => anulujNaleznosc(id))}
+          >
             anuluj
-          </button>
-        )}
-        {status === "oplacona" && metoda !== "stripe" && (
-          <button type="button" className="text-szary" disabled={trwa} onClick={() => confirm("Cofnąć zapis wpłaty?") && wykonaj(() => cofnijWplate(id))}>
-            cofnij wpłatę
           </button>
         )}
         {status !== "anulowana" && !maFakture && (
