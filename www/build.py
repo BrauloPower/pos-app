@@ -352,50 +352,78 @@ BF_FAQ = [
     ("Ile trwa pełny bikefitting?", "Pakiet Premium trwa około 3 godzin. Konsultacja z drobnymi korektami trwa około godziny, a dobór siodła na matach Gebiomized około 1,5 godziny."),
     ("Ile kosztuje bikefitting?", "Rower szosowy, MTB lub e-bike to 750 zł, rower triathlonowy lub do jazdy na czas 850 zł. Drugi lub trzeci rower przy tym samym fittingu kosztuje 400 zł."),
     ("Czy bikefitting jest tylko dla zawodników?", "Nie. Pracujemy zarówno z kolarzami i triathlonistami startującymi w zawodach, jak i z osobami jeżdżącymi rekreacyjnie."),
+    ("Co zabrać na bikefitting?", "Rower, na którym jeździsz, buty kolarskie z pedałami, strój kolarski, ręcznik i bidon z wodą."),
     ("Co dostanę po wizycie?", "Raport PDF z wymiarami roweru oraz zestaw ćwiczeń do wykonywania w domu."),
     ("Czy mogę dobrać rower przed zakupem?", "Tak. Dla osób planujących zakup dobieramy rozmiar i ramę oraz komponenty jeszcze przed kupnem roweru."),
     ("Czy wkładki można zrobić na miejscu?", "Tak. Oceniamy stopę i możemy wykonać spersonalizowane wkładki FootBalance w trakcie wizyty."),
 ]
+BF_PRICES = [
+    ("Pełny bikefitting: szosa, MTB, e-bike", "750 zł", "Pakiet Premium, ok. 3 h",
+     ["Ocena zdolności motorycznych, biomechaniki i pomiary antropometryczne", "Ustawienie bloków, dobór obuwia i ewentualne podkładki pod bloki", "Analiza wideo pozycji",
+      "Dobór siodła na matach Gebiomized, z możliwością wypożyczenia siodła do testów", "Dobór i ustawienie komponentów", "Raport PDF z wymiarami roweru i ćwiczenia do domu"]),
+    ("Pełny bikefitting: triathlon, jazda na czas", "850 zł", "Pozycja aerodynamiczna, ok. 3 h",
+     ["Wszystko z pełnego bikefittingu", "Ustawienie pozycji aerodynamicznej na rowerze triathlonowym lub czasowym"]),
+    ("Drugi lub trzeci rower", "400 zł", "Przy tym samym fittingu",
+     ["Dodatkowy rower szosowy, MTB lub e-bike ustawiany podczas tej samej wizyty"]),
+    ("Konsultacja bikefittingowa", "300 zł", "ok. 1 h",
+     ["Drobne korekty pozycji"]),
+    ("Dobór siodła", "400 zł", "ok. 1,5 h",
+     ["Pomiar nacisku na matach tensometrycznych Gebiomized", "Możliwość wypożyczenia siodła do testów"]),
+    ("Wkładki FootBalance", "400 zł", "Wykonane na miejscu",
+     ["Ocena stopy", "Indywidualne wkładki formowane w trakcie wizyty"]),
+]
+bf_prices = "".join(
+    f'''<details{" open" if i == 0 else ""}><summary><span><b>{t}</b><small>{d}</small></span><span class="pv">{p}</span></summary>
+<ul class="checks">{"".join(f"<li>{x}</li>" for x in sc)}</ul><a class="btn btn-g" href="/kontakt?usluga=Bikefitting">Zarezerwuj {AR}</a></details>'''
+    for i, (t, p, d, sc) in enumerate(BF_PRICES))
+BF_PACK = ["Rower, na którym jeździsz", "Buty kolarskie i pedały", "Strój kolarski, w którym trenujesz", "Ręcznik", "Bidon z wodą"]
+bf_pack = "".join(f'<label><input type="checkbox" id="bf-pack-{i}"><span>{x}</span></label>' for i, x in enumerate(BF_PACK))
+bf_strip = "".join(f'<figure>{img(n, alt)}</figure>' for n, alt in [
+    ("fit-lab", "Ustawianie roweru w Performance Lab"), ("fit-kamera", "Nagrywanie pozycji do analizy wideo"), ("fitting-1", "Kolarz na stanowisku do bikefittingu"),
+    ("fit-pomiar", "Pomiar roweru"), ("fit-siodlo", "Kontrola siodła"), ("regulacja", "Regulacja siodła"), ("fit-wkladki", "Dobór wkładek FootBalance")])
+
 bf = phero("Bikefitting", 'Rower ustawiony<br><span class="grad">pod Ciebie</span>',
            "Kompleksowy bikefitting prowadzi fizjoterapeuta sportowy na profesjonalnym sprzęcie. Ustawiamy pozycję po wywiadzie i badaniu zdolności motorycznych, żeby jazda była wygodna, wydajna i aerodynamiczna.",
-           "fit-lab", cta=("Umów się na bikefitting", "/kontakt?usluga=Bikefitting"), cta2=("Zobacz ceny", "#ceny"),
-           meta=[("ok. 3 h", "pełny bikefitting"), ("od 750 zł", "szosa · MTB · e-bike"), ("Raport PDF", "wymiary roweru i ćwiczenia")],
-           extra=f'<p class="rv d3 hero-note">Rezerwacje: {tel(TEL_FIT)} · {tel(TEL)} · <a href="mailto:{MAIL_FIT}">{MAIL_FIT}</a></p>') + STATS + f'''
-<section class="sec sec-t" id="ceny"><div class="wrap">{head("Cennik", "Wybierz<br>pakiet", "Kompletny bikefitting to około 3 godziny pracy. Są też krótsze usługi, jeśli potrzebujesz tylko korekty, siodła albo wkładek.")}
-<div class="pcards">
-<a class="pc hl rv" href="/kontakt?usluga=Bikefitting"><span class="k">Szosa · MTB · e-bike</span><b>750 zł</b><span>Pełny bikefitting, pakiet Premium, ok. 3 h</span></a>
-<a class="pc rv d1" href="/kontakt?usluga=Bikefitting"><span class="k">Triathlon · jazda na czas</span><b>850 zł</b><span>Pełny bikefitting z pozycją aerodynamiczną, ok. 3 h</span></a>
-<a class="pc rv d2" href="/kontakt?usluga=Bikefitting"><span class="k">2. lub 3. rower</span><b>400 zł</b><span>Dodatkowy rower przy tym samym fittingu (szosa, MTB, e-bike)</span></a>
-<a class="pc rv" href="/kontakt?usluga=Bikefitting"><span class="k">Konsultacja</span><b>300 zł</b><span>Drobne korekty, ok. 1 h</span></a>
-<a class="pc rv d1" href="/kontakt?usluga=Bikefitting"><span class="k">Dobór siodła</span><b>400 zł</b><span>Maty tensometryczne Gebiomized, ok. 1,5 h</span></a>
-<a class="pc rv d2" href="/kontakt?usluga=Bikefitting"><span class="k">Wkładki FootBalance</span><b>400 zł</b><span>Indywidualne wkładki wykonane na miejscu</span></a></div></div></section>
+           "fit-lab", cta=("Zarezerwuj termin", "#rezerwacja"), cta2=("Cennik", "#ceny"),
+           meta=[("ok. 3 h", "pełna sesja"), ("Gebiomized", "mata nacisku na siodle"), ("FootBalance", "wkładki robione na miejscu"), ("od 750 zł", "szosa · MTB · e-bike")]) + f'''
+<div class="strip" tabindex="0" aria-label="Zdjęcia z bikefittingu">{bf_strip}</div>
+
+<section class="sec sec-t"><div class="wrap"><p class="bigline rv">Zaczynamy od wywiadu i oceny ciała. <span>Dopiero potem dotykamy roweru.</span></p></div></section>
+
+<section class="sec sec-t"><div class="wrap">{head("Mierzymy, zamiast zgadywać", "Nacisk widać<br>na mapie", "Maty Gebiomized pokazują, jak naprawdę siedzisz. Na tej podstawie dobieramy siodło i ustawiamy pozycję tak, żeby odciążyć newralgiczne miejsca.")}
+<div class="duo"><figure class="rv"><div class="wh">{img("siodlo", "Mapa rozkładu nacisku na siodle z maty Gebiomized")}</div><figcaption>Mapa nacisku na siodle z maty Gebiomized</figcaption></figure>
+<figure class="rv d1"><div>{img("fit-wkladki", "Dobór wkładek FootBalance w studiu")}</div><figcaption>Stopa to fundament pozycji, dlatego oceniamy ją osobno. Gdy jest potrzeba, wykonujemy na miejscu spersonalizowane wkładki FootBalance.</figcaption></figure></div></div></section>
 ''' + steps([("Wywiad i ocena", "Zaczynamy od wywiadu fizjoterapeutycznego i oceny zdolności motorycznych. Dopiero potem dotykamy roweru."),
              ("Pomiary ciała", "Biomechanika i pomiary antropometryczne pokazują, jakie pozycje są dla Ciebie realne."),
              ("Buty i bloki", "Ustawiamy bloki, dobieramy obuwie i w razie potrzeby podkładki pod bloki."),
              ("Analiza wideo", "Nagrywamy pozycję w Dartfish i na ekranie porównujemy ją z założeniami."),
              ("Siodło i komponenty", "Siodło dobieramy na matach Gebiomized i możemy wypożyczyć je do testów. Ustawiamy też komponenty."),
              ("Raport i ćwiczenia", "Dostajesz raport PDF z wymiarami roweru i ćwiczenia do domu.")],
-            "Jak wygląda wizyta", "Sześć kroków do<br>idealnej pozycji") + f'''
+            "Jak wygląda sesja", "Sześć kroków do<br>idealnej pozycji") + f'''
 <section class="sec sec-t"><div class="wrap"><div class="split">
 <div class="vid rv"><video controls preload="none" playsinline poster="/assets/img/bikefitting-poster.jpg"><source src="/assets/bikefitting.mp4" type="video/mp4"></video></div>
-<div><span class="eyebrow rv">Zobacz, jak pracujemy</span><h2 class="rv d1">Od oceny<br>do siodła</h2>
-<p class="rv d2">Wywiad i badanie fizjoterapeutyczne, skan stopy, dobór wkładek, a potem ustawienie roweru. Cała wizyta w jednym miejscu, z jednym zespołem.</p>
-<p class="rv d2" style="color:var(--mut);font-size:15px">Film pokazuje wybrane etapy wizyty w naszym studiu w Bielsku-Białej.</p></div></div></div></section>
-<section class="sec sec-t"><div class="wrap"><div class="split rev">
-<div class="media rv">{img("fit-siodlo", "Fizjoterapeuta sprawdza siodło podczas bikefittingu")}<div class="tag"><b>Pakiet Premium</b>ok. 3 h, fizjoterapeuta sportowy</div></div>
-<div><span class="eyebrow rv">Pakiet Premium</span><h2 class="rv d1">Co obejmuje bikefitting</h2>
-{checks(["Ocena zdolności motorycznych, biomechaniki i pomiary antropometryczne", "Ustawienie bloków, dobór obuwia i ewentualne podkładki pod bloki", "Analiza wideo pozycji",
-         "Dobór siodła na matach Gebiomized, z możliwością wypożyczenia siodła do testów", "Dobór i ustawienie komponentów", "Dla planujących zakup: rozmiar, rama i komponenty przed kupnem roweru",
-         "Konsultacja wkładek, ocena stopy i możliwość wykonania wkładek FootBalance na miejscu", "Raport PDF z wymiarami roweru i ćwiczenia do domu"])}</div></div></div></section>
-<section class="sec sec-t"><div class="wrap">{head("Siodło i stopa", "Nacisk widać<br>na mapie", "Maty Gebiomized pokazują, jak naprawdę siedzisz. Na tej podstawie dobieramy siodło i ustawiamy pozycję tak, żeby odciążyć newralgiczne miejsca.")}
-<div class="duo"><figure class="rv"><div class="wh">{img("siodlo", "Mapa rozkładu nacisku na siodle z maty Gebiomized")}</div><figcaption>Mapa nacisku na siodle z maty Gebiomized</figcaption></figure>
-<figure class="rv d1"><div>{img("fit-wkladki", "Dobór wkładek FootBalance w studiu")}</div><figcaption>Stopa to fundament pozycji, dlatego oceniamy ją osobno. Gdy jest potrzeba, wykonujemy na miejscu spersonalizowane wkładki FootBalance.</figcaption></figure></div></div></section>
-<section class="sec sec-t"><div class="wrap"><div class="gal">
-<figure class="t rv">{img("fit-kamera", "Nagrywanie pozycji do analizy wideo")}</figure><figure class="w rv d1">{img("fit-lab", "Ustawianie roweru w Performance Lab")}</figure><figure class="rv d2">{img("fit-pomiar", "Pomiar roweru")}</figure><figure class="w rv">{img("regulacja", "Regulacja siodła")}</figure><figure class="rv d1">{img("fit-siodlo", "Kontrola siodła")}</figure></div></div></section>
+<div><span class="eyebrow rv">Twój bikefitter</span><h2 class="rv d1">Maciej Potucha</h2>
+<p class="rv d2">Bikefitter i trener przygotowania motorycznego. Absolwent AWF Katowice, ze specjalizacją w gimnastyce korekcyjnej i wadach postawy. Sam ściga się w Elicie, więc wie, jak pozycja przekłada się na jazdę.</p>
+<p class="rv d2">Na sesji przechodzisz przez wywiad i badanie, skan stopy i dobór wkładek, a potem ustawienie roweru. Cała wizyta w jednym miejscu, z jednym zespołem.</p>
+<a class="btn btn-g rv d3" href="/kadra" style="margin-top:28px">Poznaj kadrę {AR}</a></div></div></div></section>
+
+<section class="sec sec-t" id="ceny"><div class="wrap"><div class="faqw"><div><span class="eyebrow rv">Cennik</span><h2 class="rv d1">Wybierz<br>usługę</h2>
+<p class="rv d2">Kliknij pozycję, żeby zobaczyć, co obejmuje. Kompletny bikefitting to około 3 godziny pracy. Są też krótsze usługi, jeśli potrzebujesz tylko korekty, siodła albo wkładek.</p></div>
+<div class="faq plist rv">{bf_prices}</div></div></div></section>
+
+<section class="sec sec-t"><div class="wrap"><div class="pack rv"><div><span class="eyebrow">Co zabrać</span><h2>Spakuj się<br>na fitting</h2>
+<p>Zaznacz, co masz już przygotowane.</p></div>
+<div><div class="pack-l">{bf_pack}</div>
+<div class="pack-ok" role="status"><b>Wszystko spakowane.</b> Zostało tylko wybrać termin. <a href="#rezerwacja">Zarezerwuj termin {AR}</a></div></div></div></div></section>
+
+<section class="sec sec-t" id="rezerwacja"><div class="wrap"><div class="cta rv">{img("fit-pomiar", "")}
+<span class="eyebrow">Zarezerwuj termin</span><h2>Umów bikefitting</h2><p>Zadzwoń lub napisz, a ustalimy termin i rodzaj roweru. Jeśli chcesz dobrać siodło albo wkładki, napisz o tym w wiadomości.</p>
+<div class="hero-cta"><a class="btn btn-p" href="/kontakt?usluga=Bikefitting">Zarezerwuj termin {AR}</a><a class="btn btn-g" href="tel:{TEL_FIT.replace(" ", "")}">Zadzwoń {TEL_FIT}</a><a class="btn btn-g" href="mailto:{MAIL_FIT}">Napisz: {MAIL_FIT}</a></div></div></div></section>
+
 <section class="sec sec-t"><div class="wrap"><div class="gear rv"><span class="eyebrow">Sprzęt i metody</span><h2>Czym mierzymy</h2>
 <div class="logos">{"".join(f"<span>{x}</span>" for x in ["Gebiomized", "FootBalance", "BikeFit", "Dartfish", "Wahoo"])}</div>
 <p>Dla kolarzy i triathlonistów startujących w zawodach oraz dla osób jeżdżących rekreacyjnie. Cel jest ten sam: jazda bez dolegliwości, z komfortem, mocą i dobrą aerodynamiką.</p></div></div></section>
-''' + faq(BF_FAQ) + REVIEWS + cta("Umów bikefitting", "Zadzwoń lub napisz, a ustalimy termin i rodzaj roweru.", "fit-pomiar", "Formularz kontaktowy", mail=MAIL_FIT)
+''' + faq(BF_FAQ) + REVIEWS
 page("/bikefitting", "Bikefitting Bielsko-Biała | od 750 zł | Power of Science",
      "Bikefitting w Bielsku-Białej z fizjoterapeutą sportowym: maty Gebiomized, analiza wideo Dartfish, wkładki FootBalance, raport PDF. Od 750 zł, ok. 3 h.", bf, BF_FAQ)
 

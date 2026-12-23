@@ -65,6 +65,13 @@
     }
   }
 
+  // bikefitting: lista „co zabrać”
+  document.querySelectorAll('.pack').forEach(p => {
+    const boxes = [...p.querySelectorAll('input[type=checkbox]')];
+    const upd = () => p.classList.toggle('done', boxes.every(b => b.checked));
+    boxes.forEach(b => b.addEventListener('change', upd)); upd();
+  });
+
   // galeria
   const lb = document.querySelector('.lb');
   if (lb) {
