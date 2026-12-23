@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { podpisPoprawny, sekret } from "@/lib/stripe";
-import { oznaczOplacone, zapiszMetode, kwotaPL } from "@/lib/platnosci";
+import { zapiszMetode, zapiszWplateOnline, kwotaPL } from "@/lib/platnosci";
 import { powiadom, trenerzyGlowni } from "@/lib/push";
 
 // Zdarzenia Stripe: opłacone sesje Checkout (także asynchroniczne – BLIK, P24) i płatności automatyczne.
@@ -20,10 +20,10 @@ export async function POST(req: NextRequest) {
 
   try {
     if ((zd.type === "checkout.session.completed" && o.payment_status === "paid") || zd.type === "checkout.session.async_payment_succeeded") {
-      const ile = await oznaczOplacone(admin, ids, { metoda: "stripe", sesja: o.id as string, platnosc: (o.payment_intent as string) ?? null });
+      const kwota = Number(o.amount_total ?? 0) / 100;
+      const nowa = meta.athlete_id && kwota > 0 && (await zapiszWplateOnline(admin, meta.athlete_id, kwota, ids, { platnosc: (o.payment_intent as string | null) ?? (o.id as string), sesja: o.id as string }));
       if (meta.zapamietaj === "1" && o.payment_intent && meta.athlete_id) await zapiszMetode(admin, meta.athlete_id, o.payment_intent as string);
-      if (ile && meta.athlete_id) {
-        const kwota = Number(o.amount_total ?? 0) / 100;
+      if (nowa) {
         const { data: p } = await admin.from("profiles").select("first_name, last_name").eq("id", meta.athlete_id).maybeSingle();
         await powiadom(await trenerzyGlowni(), "alerty", {
           title: "Wpłata online",
@@ -32,7 +32,8 @@ export async function POST(req: NextRequest) {
         });
       }
     } else if (zd.type === "payment_intent.succeeded" && meta.zrodlo === "auto") {
-      await oznaczOplacone(admin, ids, { metoda: "stripe", platnosc: o.id as string });
+      const kwota = Number(o.amount_received ?? o.amount ?? 0) / 100;
+      if (meta.athlete_id && kwota > 0) await zapiszWplateOnline(admin, meta.athlete_id, kwota, ids, { platnosc: o.id as string });
     }
   } catch (e) {
     return NextResponse.json({ blad: e instanceof Error ? e.message : "błąd" }, { status: 500 });

@@ -31,6 +31,8 @@ export interface ElementPlanu {
   name: string;
   description: string | null;
   steps: unknown;
+  exercises: unknown;
+  motor: boolean; // zaplanował trener motoryczny
   duration_secs: number | null;
   tss_est: number | null;
   wysylka: "niewysłany" | "wysłany" | "zmieniony";
@@ -82,7 +84,7 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
     pobierzWskazniki(),
     supabase
       .from("plan_items")
-      .select("id, day, sort, sport, name, description, steps, duration_secs, tss_est, sent_at, sent_hash")
+      .select("id, day, sort, sport, name, description, steps, exercises, motor, duration_secs, tss_est, sent_at, sent_hash")
       .eq("athlete_id", athleteId)
       .gte("day", odPon)
       .lte("day", koniec)
@@ -174,6 +176,8 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
           name: p.name as string,
           description: p.description as string | null,
           steps: p.steps,
+          exercises: p.exercises,
+          motor: p.motor === true,
           duration_secs: p.duration_secs as number | null,
           tss_est: p.tss_est as number | null,
           wysylka: !p.sent_at ? "niewysłany" : p.sent_hash === hash ? "wysłany" : "zmieniony",

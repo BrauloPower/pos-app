@@ -12,7 +12,7 @@ export default async function StronaBiblioteki({ searchParams }: { searchParams:
   const { z, w } = await searchParams;
   const plan = czytajKalendarz(z && w ? `${z}_${w}` : (await cookies()).get(CIASTKO_KALENDARZA)?.value);
   const [{ data: treningi }, { data: kategorie }, { data: zawodnik }] = await Promise.all([
-    supabase.from("workout_library").select("id, name, sport, category_id, subtype_id, description, steps, duration_secs, tss_est").order("name"),
+    supabase.from("workout_library").select("id, name, sport, category_id, subtype_id, description, steps, exercises, duration_secs, tss_est").order("name"),
     supabase.from("workout_categories").select("id, name, parent_id").order("sort").order("name"),
     plan ? supabase.from("profiles").select("first_name, last_name, email").eq("id", plan.z).eq("role", "athlete").eq("is_active", true).maybeSingle() : { data: null },
   ]);

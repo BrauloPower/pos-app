@@ -12,23 +12,25 @@ import { WylaczAutomat, AnulujProsbe } from "./Przyciski";
 
 export const metadata = { title: "Pakiet" };
 
-const METODA: Record<string, string> = { stripe: "online", przelew: "przelew", gotowka: "gotówka", inna: "inna" };
+const METODA: Record<string, string> = { stripe: "online", przelew: "przelew", gotowka: "gotówka", blik: "BLIK", inna: "inna" };
 
 export default async function Pakiet({ searchParams }: { searchParams: Promise<{ oplacono?: string }> }) {
   const ja = await requireOnboarded("athlete");
   const { oplacono } = await searchParams;
   const supabase = await createClient();
   const dzis = dzisiaj();
-  const [{ data: plan }, { data: subs }, { data: otwarte }, { data: historia }, { data: pakiety }, { data: prosby }, online, zal] = await Promise.all([
+  const [{ data: plan }, { data: subs }, { data: otwarte }, { data: historia }, { data: pakiety }, { data: prosby }, online, zal, { data: salda }] = await Promise.all([
     supabase.from("athlete_billing").select("*").eq("athlete_id", ja.id).maybeSingle(),
     supabase.from("athlete_subscriptions").select("id, item_id, monthly_price, start_month, end_month, offer_items(name, description, price)").eq("athlete_id", ja.id).order("start_month"),
-    supabase.from("charges").select("id, title, amount, due_date").eq("athlete_id", ja.id).eq("status", "oczekuje").order("due_date"),
+    supabase.from("charges").select("id, title, amount, covered, due_date").eq("athlete_id", ja.id).eq("status", "oczekuje").order("due_date"),
     supabase.from("charges").select("id, title, amount, paid_at, paid_method, invoice_url").eq("athlete_id", ja.id).eq("status", "oplacona").order("paid_at", { ascending: false }).limit(24),
     supabase.from("offer_items").select("id, name, price, description").eq("kind", "pakiet").order("sort"),
     supabase.from("orders").select("id, kind, item_name, status, coach_note, created_at").eq("athlete_id", ja.id).order("created_at", { ascending: false }).limit(10),
     stripeSkonfigurowany(),
     zaleglosc(supabase, ja.id),
+    supabase.rpc("salda"),
   ]);
+  const nadplata = Number(((salda ?? []) as { athlete_id: string; nadplata: number }[]).find((x) => x.athlete_id === ja.id)?.nadplata ?? 0);
   const biezacy = `${dzis.slice(0, 7)}-01`;
   const moje = (subs ?? []).filter((x) => !x.end_month || (x.end_month as string) >= biezacy);
   const faktura = (plan?.invoice ?? {}) as Record<string, string>;
@@ -72,8 +74,13 @@ export default async function Pakiet({ searchParams }: { searchParams: Promise<{
 
       <section className="karta flex flex-col gap-2">
         <h2 className="naglowek">Do zapłaty</h2>
+        {nadplata > 0 && (
+          <p className="m-0 rounded-md bg-ok-tlo px-3 py-2 text-sm text-ok">
+            Nadpłata: <b>{kwotaPL(nadplata)}</b>. Kolejne opłaty rozliczą się z niej same.
+          </p>
+        )}
         <Naleznosci
-          lista={(otwarte ?? []).map((n) => ({ id: n.id as string, title: n.title as string, amount: Number(n.amount), due_date: n.due_date as string, zalegla: (n.due_date as string) < dzis }))}
+          lista={(otwarte ?? []).map((n) => ({ id: n.id as string, title: n.title as string, amount: Number(n.amount) - Number(n.covered), calosc: Number(n.amount), due_date: n.due_date as string, zalegla: (n.due_date as string) < dzis }))}
           online={online}
           automat={!!(plan?.auto_pay && plan.stripe_pm_id)}
         />

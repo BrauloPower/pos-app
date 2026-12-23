@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireOnboarded } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { FormularzAkcji } from "@/components/FormularzAkcji";
+import { ALERTY_SZCZEGOLOWE } from "@/lib/plan/motoryczny";
 import { zapiszProgi, zapiszWskazniki } from "../intervals-actions";
 
 export const metadata = { title: "Progi alertów i wskaźniki" };
@@ -29,7 +30,7 @@ export default async function ProgiAlertow() {
         <h1 className="naglowek text-2xl">Progi alertów</h1>
         <p className="m-0 text-sm text-szary">
           Alerty pojawiają się w „Sygnałach” na pulpicie i na górze raportów. Kolumna „Trener motoryczny” decyduje, czy alert widzi
-          też trener motoryczny u przypisanych zawodników (nigdy nie widzi alertów z wellness).
+          też trener motoryczny u przypisanych zawodników. Alertów z wellness i ze szczegółów treningów (interwały, odchylenia od planu, RPE) nie widzi nigdy.
         </p>
         <FormularzAkcji akcja={zapiszProgi} przycisk="Zapisz progi">
           <div className="overflow-x-auto">
@@ -44,7 +45,7 @@ export default async function ProgiAlertow() {
               </thead>
               <tbody>
                 {((reguly ?? []) as Regula[]).map((r) => {
-                  const wellness = ["hrv_dev", "weight_dev", "sleep", "wellness_subjective", "decoupling", "feedback_prompt"].includes(r.key);
+                  const niedostepny = [...ALERTY_SZCZEGOLOWE, "hrv_dev", "weight_dev", "sleep", "wellness_subjective", "decoupling", "feedback_prompt"].includes(r.key);
                   return (
                     <tr key={r.key} className="border-b border-linia">
                       <td className="p-2">
@@ -67,7 +68,7 @@ export default async function ProgiAlertow() {
                         <input type="checkbox" name={`${r.key}.enabled`} defaultChecked={r.enabled} className="size-5 accent-akcent" aria-label={`Włączony: ${r.name}`} />
                       </td>
                       <td className="p-2 text-center">
-                        {wellness ? (
+                        {niedostepny ? (
                           <span className="text-xs text-szary">nie</span>
                         ) : (
                           <input type="checkbox" name={`${r.key}.for_sc`} defaultChecked={r.for_sc} className="size-5 accent-akcent" aria-label={`Widzi trener motoryczny: ${r.name}`} />

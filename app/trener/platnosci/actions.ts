@@ -7,7 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adresAplikacji } from "@/lib/site";
 import { BladStripe, stripe } from "@/lib/stripe";
-import { kwotaPL, naliczAbonamenty, oznaczOplacone, pierwszyDzien, wystawFakture } from "@/lib/platnosci";
+import { kwotaPL, naliczAbonamenty, pierwszyDzien, powiadomOOplatach, wystawFakture } from "@/lib/platnosci";
+import { czytajKwote } from "@/lib/saldo";
 import { powiadom } from "@/lib/push";
 import type { DaneFirmy, UstawieniaPlatnosci } from "@/lib/types";
 
@@ -35,13 +36,39 @@ export async function zapiszPozycje(_: Stan, fd: FormData): Promise<Stan> {
     price: kwota(fd.get("price")),
     active: fd.get("active") === "on",
     sort: Number(fd.get("sort") ?? 0) || 0,
+    package_type_id: fd.get("kind") === "pakiet" ? String(fd.get("package_type_id") ?? "") || null : null,
+    trening_1na1: fd.get("kind") !== "pakiet" && fd.get("trening_1na1") === "on",
     updated_at: new Date().toISOString(),
   };
   if (!["pakiet", "dodatek", "usluga"].includes(wiersz.kind) || !wiersz.name || !(wiersz.price >= 0)) return { blad: "Uzupełnij nazwę, rodzaj i cenę." };
+  if (wiersz.trening_1na1 && !(wiersz.price > 0)) return { blad: "Trening 1/1 musi mieć cenę większą od zera." };
   const supabase = await createClient();
   const { error } = id ? await supabase.from("offer_items").update(wiersz).eq("id", id) : await supabase.from("offer_items").insert(wiersz);
   odswiez();
   return error ? { blad: "Nie udało się zapisać." } : { ok: id ? "Zapisano." : "Dodano do oferty." };
+}
+
+/** Nazwy rodzajów pakietów (tyle o pakiecie widzi trener motoryczny). Pusta nazwa usuwa rodzaj. */
+export async function zapiszRodzajePakietow(_: Stan, fd: FormData): Promise<Stan> {
+  await requireRole("head_coach");
+  const supabase = await createClient();
+  const { data: rodzaje } = await supabase.from("package_types").select("id, name");
+  for (const r of rodzaje ?? []) {
+    const nazwa = fd.get(`rodzaj.${r.id}`);
+    if (nazwa === null) continue;
+    const name = String(nazwa).trim().slice(0, 80);
+    if (name === r.name) continue;
+    const { error } = name ? await supabase.from("package_types").update({ name }).eq("id", r.id) : await supabase.from("package_types").delete().eq("id", r.id);
+    if (error) return { blad: "Nie udało się zapisać." };
+  }
+  const nowy = String(fd.get("nowy") ?? "").trim().slice(0, 80);
+  if (nowy) {
+    const { error } = await supabase.from("package_types").insert({ name: nowy, sort: ((rodzaje ?? []).length + 1) * 10 });
+    if (error) return { blad: "Nie udało się dodać rodzaju." };
+  }
+  odswiez();
+  revalidatePath("/motoryczny/platnosci");
+  return { ok: "Zapisano rodzaje pakietów." };
 }
 
 /* ------------------- Pakiety i usługi zawodnika ------------------- */
@@ -93,16 +120,20 @@ export async function dodajUsluge(_: Stan, fd: FormData): Promise<Stan> {
   const termin = String(fd.get("due_date") ?? "");
   if (!(cena > 0)) return { blad: "Podaj kwotę większą od zera." };
   const opis = String(fd.get("title") ?? "").trim();
-  const { error } = await supabase.from("charges").insert({
-    athlete_id: athleteId,
-    kind: "zamowienie",
-    title: (opis || poz.name) as string,
-    amount: cena,
-    due_date: DZIEN.test(termin) ? termin : new Date().toISOString().slice(0, 10),
-    created_by: ja.id,
-  });
-  if (error) return { blad: "Nie udało się dodać usługi." };
-  after(() => powiadom([athleteId], "komunikaty", { title: "Nowa płatność", body: `${opis || poz.name} – ${kwotaPL(cena)}`, url: "/zawodnik/pakiet", tag: "platnosc" }));
+  const { data: nowa, error } = await supabase
+    .from("charges")
+    .insert({
+      athlete_id: athleteId,
+      kind: "zamowienie",
+      title: (opis || poz.name) as string,
+      amount: cena,
+      due_date: DZIEN.test(termin) ? termin : new Date().toISOString().slice(0, 10),
+      created_by: ja.id,
+    })
+    .select("id")
+    .single();
+  if (error || !nowa) return { blad: "Nie udało się dodać usługi." };
+  after(() => powiadomOOplatach(createAdminClient(), [nowa.id as string]));
   odswiez();
   return { ok: "Dodano usługę." };
 }
@@ -118,58 +149,77 @@ export async function dodajNaleznosc(_: Stan, fd: FormData): Promise<Stan> {
   const okres = String(fd.get("period_month") ?? "");
   if (!athleteId || !title || !(amount > 0) || !DZIEN.test(due)) return { blad: "Uzupełnij zawodnika, tytuł, kwotę i termin." };
   const supabase = await createClient();
-  const { error } = await supabase.from("charges").insert({
-    athlete_id: athleteId,
-    kind: MIESIAC.test(okres) ? "abonament" : "inna",
-    period_month: MIESIAC.test(okres) ? `${okres}-01` : null,
-    title,
-    amount,
-    due_date: due,
-    created_by: ja.id,
-  });
-  if (error) return { blad: error.code === "23505" ? "Opłata za ten miesiąc już istnieje." : "Nie udało się dodać należności." };
-  after(() => powiadom([athleteId], "komunikaty", { title: "Nowa płatność", body: `${title} – ${kwotaPL(amount)}`, url: "/zawodnik/pakiet", tag: "platnosc" }));
+  const { data: nowa, error } = await supabase
+    .from("charges")
+    .insert({
+      athlete_id: athleteId,
+      kind: MIESIAC.test(okres) ? "abonament" : "inna",
+      period_month: MIESIAC.test(okres) ? `${okres}-01` : null,
+      title,
+      amount,
+      due_date: due,
+      created_by: ja.id,
+    })
+    .select("id")
+    .single();
+  if (error || !nowa) return { blad: error?.code === "23505" ? "Opłata za ten miesiąc już istnieje." : "Nie udało się dodać należności." };
+  after(() => powiadomOOplatach(createAdminClient(), [nowa.id as string]));
   odswiez();
   return { ok: "Dodano należność." };
 }
 
-/** Wpłata ręczna (przelew / gotówka) – zdejmuje zaległość. */
-export async function wplataReczna(_: Stan, fd: FormData): Promise<Stan> {
+const METODY = ["gotowka", "blik", "przelew", "inna"];
+/** Błędy zgłoszone przez funkcje w bazie są po polsku; pozostałych nie pokazujemy. */
+const opisBledu = (e: { code?: string; message: string }, inny: string) => (e.code === "P0001" ? e.message : inny);
+
+/** Wpłata ręczna na saldo zawodnika: rozlicza opłaty od najstarszej, nadwyżka zostaje na kolejne. */
+export async function wplataReczna(d: { zawodnik: string; kwota: string; metoda: string; dzien: string; notatka: string }): Promise<Stan> {
   await requireRole("head_coach");
-  const ids = fd.getAll("charge_id").map(String).filter(Boolean);
-  const metoda = String(fd.get("metoda") ?? "przelew") as "przelew" | "gotowka" | "inna";
-  if (!ids.length) return { blad: "Wybierz należność." };
-  // sprawdzenie uprawnień przez RLS, zapis jak dla Stripe
+  const ile = czytajKwote(String(d.kwota ?? ""));
+  if (!d.zawodnik) return { blad: "Wybierz zawodnika." };
+  if (ile === null) return { blad: "Podaj kwotę, np. 600 albo 600,50." };
+  if (!DZIEN.test(d.dzien)) return { blad: "Podaj dzień wpłaty." };
   const supabase = await createClient();
-  const { data } = await supabase.from("charges").select("id").in("id", ids);
-  const ile = await oznaczOplacone(createAdminClient(), (data ?? []).map((x) => x.id as string), {
-    metoda: ["przelew", "gotowka", "inna"].includes(metoda) ? metoda : "inna",
-    notatka: String(fd.get("notatka") ?? "").trim().slice(0, 300) || null,
+  const { data: id, error } = await supabase.rpc("zapisz_wplate", {
+    p_athlete: d.zawodnik,
+    p_amount: ile,
+    p_method: METODY.includes(d.metoda) ? d.metoda : "inna",
+    p_day: d.dzien,
+    p_note: d.notatka || null,
   });
+  if (error || !id) return { blad: error ? opisBledu(error, "Nie udało się zapisać wpłaty.") : "Nie udało się zapisać wpłaty." };
+  const [{ data: r }, { data: salda }] = await Promise.all([
+    supabase.from("payment_allocations").select("amount, charges(title, amount, covered, due_date)").eq("payment_id", id as string),
+    supabase.rpc("salda"),
+  ]);
+  const saldo = ((salda ?? []) as { athlete_id: string; nadplata: number; do_zaplaty: number }[]).find((x) => x.athlete_id === d.zawodnik);
+  const opis = ((r ?? []) as unknown as { amount: number; charges: { title: string; amount: number; covered: number; due_date: string } }[])
+    .sort((a, b) => (a.charges.due_date < b.charges.due_date ? -1 : 1))
+    .map((x) => {
+      const zostalo = Number(x.charges.amount) - Number(x.charges.covered);
+      return `${x.charges.title}: ${kwotaPL(x.amount)}${zostalo > 0 ? ` (zostało ${kwotaPL(zostalo)})` : ""}`;
+    });
   odswiez();
-  return ile ? { ok: `Zapisano wpłatę (${ile}).` } : { blad: "Ta należność jest już rozliczona." };
+  const koniec = saldo ? (Number(saldo.nadplata) > 0 ? ` Nadpłata: ${kwotaPL(saldo.nadplata)}.` : Number(saldo.do_zaplaty) > 0 ? ` Zostało do zapłaty: ${kwotaPL(saldo.do_zaplaty)}.` : " Wszystko opłacone.") : "";
+  return { ok: `Zapisano ${kwotaPL(ile)}.${opis.length ? ` Rozliczono: ${opis.join("; ")}.` : ""}${koniec}` };
 }
 
+/** Anuluje opłatę; jeśli była już (częściowo) zapłacona, kwota wraca na saldo zawodnika. */
 export async function anulujNaleznosc(id: string): Promise<Stan> {
   await requireRole("head_coach");
   const supabase = await createClient();
-  const { error } = await supabase.from("charges").update({ status: "anulowana" }).eq("id", id).eq("status", "oczekuje");
+  const { data, error } = await supabase.from("charges").update({ status: "anulowana" }).eq("id", id).neq("status", "anulowana").select("id");
   odswiez();
-  return error ? { blad: "Nie udało się anulować." } : { ok: "Anulowano." };
+  return error || !data?.length ? { blad: "Nie udało się anulować." } : { ok: "Anulowano." };
 }
 
+/** Cofa pomyłkę: opłaty rozliczone tą wpłatą wracają do nieopłaconych. */
 export async function cofnijWplate(id: string): Promise<Stan> {
   await requireRole("head_coach");
-  const supabase = await createClient();
-  const { data: c } = await supabase.from("charges").select("paid_method").eq("id", id).maybeSingle();
-  if (c?.paid_method === "stripe") return { blad: "Płatność online cofasz zwrotem w panelu Stripe." };
-  const { error } = await supabase
-    .from("charges")
-    .update({ status: "oczekuje", paid_at: null, paid_method: null, paid_note: null })
-    .eq("id", id)
-    .eq("status", "oplacona");
+  const { data, error } = await (await createClient()).rpc("cofnij_wplate", { p_id: id });
   odswiez();
-  return error ? { blad: "Nie udało się cofnąć." } : { ok: "Cofnięto wpłatę." };
+  if (error) return { blad: opisBledu(error, "Nie udało się cofnąć wpłaty.") };
+  return data === true ? { ok: "Cofnięto wpłatę." } : { blad: "Ta wpłata jest już cofnięta." };
 }
 
 export async function faktura(id: string): Promise<Stan> {
@@ -303,7 +353,8 @@ export async function zapiszFakturowo(_: Stan, fd: FormData): Promise<Stan> {
     fakturowo_url: url || undefined,
     fakturowo_vat: String(fd.get("vat") ?? "23").slice(0, 6),
     fakturowo_rodzaj: Number(fd.get("rodzaj") ?? 0) || 0,
-    dni_na_zaplate: Math.max(0, Math.min(28, Number(fd.get("dni") ?? 0) || 0)),
+    dni_na_zaplate: Math.max(0, Math.min(28, Math.round(Number(fd.get("dni") ?? 0)) || 0)),
+    dni_na_zaplate_1na1: Math.max(0, Math.min(60, Math.round(Number(fd.get("dni_1na1") ?? 7)) || 0)),
   });
   odswiez();
   return { ok: apiId ? "Zapisano (klucz Fakturowo w sejfie)." : "Zapisano ustawienia." };

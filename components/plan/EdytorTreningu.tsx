@@ -2,7 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { czasNaTekst, EdytorSchodkow, tekstNaCzas } from "./EdytorSchodkow";
+import { TabelaCwiczen } from "./TabelaCwiczen";
 import { Komunikat } from "@/components/Komunikat";
+import { parsujCwiczenia, type Cwiczenie } from "@/lib/plan/cwiczenia";
 import { progiDla, type ProgiSportow } from "@/lib/plan/progi";
 import { oszacujZTempa, parsujKroki, podsumuj, reczneZBazy, rozwin, SPORTY, SPORTY_Z_KROKAMI, tekstIntervals, type Element, type Reczne } from "@/lib/plan/kroki";
 import { czas, liczbaPL } from "@/lib/format-sport";
@@ -13,6 +15,7 @@ export interface TreningWEdytorze {
   sport: string;
   description: string | null;
   steps: unknown;
+  exercises?: unknown;
   duration_secs?: number | null;
   tss_est?: number | null;
   day?: string;
@@ -22,7 +25,9 @@ export interface TreningWEdytorze {
 }
 
 export type Kategoria = { id: string; name: string; parent_id: string | null };
-export type TreningDoZapisu = TreningWEdytorze & { steps: Element[]; reczne: Reczne | null };
+export type TreningDoZapisu = TreningWEdytorze & { steps: Element[]; exercises: Cwiczenie[]; reczne: Reczne | null };
+/** Sporty z listą ćwiczeń zamiast kroków. */
+const Z_CWICZENIAMI = new Set(["WeightTraining", "Yoga"]);
 type Wynik = { ok?: string; blad?: string; id?: string };
 
 export function EdytorTreningu({
@@ -34,6 +39,8 @@ export function EdytorTreningu({
   zapisz,
   zapiszWBibliotece,
   zamknij,
+  sporty,
+  dodatkowo,
 }: {
   poczatek: TreningWEdytorze;
   tytul: string;
@@ -43,9 +50,12 @@ export function EdytorTreningu({
   zapisz: (t: TreningDoZapisu) => Promise<Wynik>;
   zapiszWBibliotece?: (t: TreningDoZapisu) => Promise<Wynik>;
   zamknij: () => void;
+  sporty?: string[]; // trening motoryczny: tylko te sporty i same ćwiczenia, bez kroków
+  dodatkowo?: React.ReactNode;
 }) {
   const [t, setT] = useState<TreningWEdytorze>(poczatek);
   const [kroki, setKroki] = useState<Element[]>(() => parsujKroki(poczatek.steps));
+  const [cwiczenia, setCwiczenia] = useState<Cwiczenie[]>(() => parsujCwiczenia(poczatek.exercises));
   const [reczne, setReczne] = useState<Reczne | null>(() => reczneZBazy(poczatek.steps, poczatek.duration_secs, poczatek.tss_est));
   const [pokazKroki, setPokazKroki] = useState(false);
   const [tekst, setTekst] = useState(false);
@@ -69,7 +79,7 @@ export function EdytorTreningu({
 
   const wykonaj = (f: (x: TreningDoZapisu) => Promise<Wynik>, zamykaj: boolean) =>
     start(async () => {
-      const w = await f({ ...t, steps: kroki, reczne });
+      const w = await f({ ...t, steps: kroki, exercises: parsujCwiczenia(cwiczenia), reczne });
       setStan(w);
       if (w.ok && zamykaj) zamknij();
     });
@@ -90,7 +100,7 @@ export function EdytorTreningu({
         <label className="flex flex-col gap-0.5">
           <span className="etykieta">Sport</span>
           <select className="pole" value={t.sport} onChange={(e) => setT({ ...t, sport: e.target.value })}>
-            {SPORTY.map((s) => (
+            {SPORTY.filter((s) => !sporty || sporty.includes(s.kod) || s.kod === poczatek.sport).map((s) => (
               <option key={s.kod} value={s.kod}>
                 {s.nazwa}
               </option>
@@ -158,9 +168,11 @@ export function EdytorTreningu({
         <span>
           IF <b>{IF ? liczbaPL(IF, 2) : "—"}</b>
         </span>
-        <button type="button" className="ml-auto font-sans text-[11px] font-bold text-glowny" onClick={() => setTekst(!tekst)}>
-          {tekst ? "ukryj tekst intervals.icu" : "tekst intervals.icu"}
-        </button>
+        {!sporty && (
+          <button type="button" className="ml-auto font-sans text-[11px] font-bold text-glowny" onClick={() => setTekst(!tekst)}>
+            {tekst ? "ukryj tekst intervals.icu" : "tekst intervals.icu"}
+          </button>
+        )}
       </div>
       {tekst && <pre className="m-0 overflow-auto rounded-md bg-black/30 p-2.5 font-kod text-[11px] text-white">{tekstIntervals(kroki, t.sport) || "—"}</pre>}
 
@@ -175,10 +187,14 @@ export function EdytorTreningu({
 
       {edytorKrokow ? (
         <EdytorSchodkow kroki={kroki} zmien={setKroki} sport={t.sport} progi={progiSportu} />
-      ) : (
+      ) : sporty ? null : (
         <button type="button" className="self-start text-[12px] font-bold text-glowny" onClick={() => setPokazKroki(true)}>
           + dodaj kroki treningu
         </button>
+      )}
+
+      {(sporty || Z_CWICZENIAMI.has(t.sport) || cwiczenia.length > 0) && (
+        <TabelaCwiczen lista={cwiczenia} zmien={setCwiczenia} nazwaZPliku={(n) => setT((x) => (x.name.trim() ? x : { ...x, name: n.slice(0, 120) }))} />
       )}
 
       {rower && (bezMocy || zakresy) && (
@@ -196,9 +212,11 @@ export function EdytorTreningu({
           value={t.description ?? ""}
           maxLength={4000}
           onChange={(e) => setT({ ...t, description: e.target.value })}
-          placeholder={edytorKrokow ? "Cel treningu, wskazówki…" : "Ćwiczenia, serie, powtórzenia, wskazówki…"}
+          placeholder="Cel treningu, wskazówki…"
         />
       </label>
+
+      {dodatkowo}
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="przycisk" disabled={trwa} onClick={() => wykonaj(zapisz, true)}>

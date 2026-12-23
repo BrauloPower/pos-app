@@ -54,7 +54,7 @@ export async function naliczAbonamenty(admin: SupabaseClient = createAdminClient
   const ust = await ustawienia(admin);
   const biezacy = pierwszyDzien(dzisiaj());
   let ile = 0;
-  const nowePerZawodnik = new Map<string, { tytuly: string[]; suma: number }>();
+  const noweIds: string[] = [];
 
   for (const p of subs) {
     const prof = (Array.isArray(p.profiles) ? p.profiles[0] : p.profiles) as { is_active?: boolean } | null;
@@ -82,14 +82,9 @@ export async function naliczAbonamenty(admin: SupabaseClient = createAdminClient
     const { data } = await admin.from("charges").insert(nowe).select("id");
     if (!data?.length) continue;
     ile += data.length;
-    const z = nowePerZawodnik.get(p.athlete_id as string) ?? { tytuly: [], suma: 0 };
-    z.tytuly.push(...nowe.map((n) => n.title));
-    z.suma += kwota * data.length;
-    nowePerZawodnik.set(p.athlete_id as string, z);
+    noweIds.push(...data.map((x) => x.id as string));
   }
-  for (const [id, z] of nowePerZawodnik) {
-    await powiadom([id], "komunikaty", { title: "Nowa płatność", body: `${z.tytuly.join(", ")} – ${kwotaPL(z.suma)}`, url: "/zawodnik/pakiet", tag: "platnosc" });
-  }
+  await powiadomOOplatach(admin, noweIds);
   return ile;
 }
 
@@ -114,27 +109,38 @@ export async function zaleglosc(supabase: SupabaseClient, athleteId: string): Pr
   return { od, kwota: Number(w?.kwota ?? 0), liczba: Number(w?.liczba ?? 0), dniZaleglosci: dni, blokada: !!od && dzis >= miesiacPozniej };
 }
 
-/** Oznacza należności jako opłacone (wpłata ręczna albo Stripe). */
-export async function oznaczOplacone(
-  admin: SupabaseClient,
-  ids: string[],
-  d: { metoda: "stripe" | "przelew" | "gotowka" | "inna"; notatka?: string | null; sesja?: string | null; platnosc?: string | null }
-): Promise<number> {
-  if (!ids.length) return 0;
-  const { data } = await admin
-    .from("charges")
-    .update({
-      status: "oplacona",
-      paid_at: new Date().toISOString(),
-      paid_method: d.metoda,
-      paid_note: d.notatka ?? null,
-      ...(d.sesja ? { stripe_session_id: d.sesja } : {}),
-      ...(d.platnosc ? { stripe_payment_intent: d.platnosc } : {}),
-    })
-    .in("id", ids)
-    .eq("status", "oczekuje")
-    .select("id");
-  return data?.length ?? 0;
+/**
+ * Zapisuje płatność online na saldzie zawodnika i rozlicza nią wskazane należności (nadwyżka zostaje jako nadpłata).
+ * Zwraca false, gdy ta płatność jest już zapisana – Stripe potrafi przysłać to samo zdarzenie kilka razy.
+ */
+export async function zapiszWplateOnline(admin: SupabaseClient, athleteId: string, kwota: number, ids: string[], d: { platnosc: string; sesja?: string | null }): Promise<boolean> {
+  const { data, error } = await admin.rpc("zapisz_wplate", {
+    p_athlete: athleteId,
+    p_amount: kwota,
+    p_method: "stripe",
+    p_najpierw: ids,
+    p_intent: d.platnosc,
+    p_sesja: d.sesja ?? null,
+  });
+  if (error) throw new Error(`Nie zapisano płatności online: ${error.message}`);
+  return !!data;
+}
+
+/** Powiadomienie o nowych opłatach; gdy pokryła je nadpłata, zawodnik widzi to od razu. */
+export async function powiadomOOplatach(admin: SupabaseClient, ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  const { data } = await admin.from("charges").select("athlete_id, title, amount, covered").in("id", ids).neq("status", "anulowana");
+  for (const id of new Set((data ?? []).map((x) => x.athlete_id as string))) {
+    const jego = (data ?? []).filter((x) => x.athlete_id === id);
+    const suma = jego.reduce((a, x) => a + Number(x.amount), 0);
+    const zostalo = jego.reduce((a, x) => a + Number(x.amount) - Number(x.covered), 0);
+    await powiadom([id], "komunikaty", {
+      title: zostalo > 0 ? "Nowa płatność" : "Opłacone z nadpłaty",
+      body: `${jego.map((x) => x.title).join(", ")} – ${kwotaPL(suma)}${zostalo > 0 && zostalo < suma ? `, po odjęciu nadpłaty: ${kwotaPL(zostalo)}` : ""}`,
+      url: "/zawodnik/pakiet",
+      tag: "platnosc",
+    });
+  }
 }
 
 /** Klient Stripe zawodnika (tworzony przy pierwszej płatności). */
@@ -157,7 +163,7 @@ async function klientStripe(admin: SupabaseClient, athleteId: string): Promise<s
 /** Sesja Stripe Checkout dla wybranych należności zawodnika (karta, Apple/Google Pay, BLIK, P24 – wg ustawień konta Stripe). */
 export async function sesjaPlatnosci(athleteId: string, ids: string[], adres: string, zapamietaj: boolean): Promise<string> {
   const admin = createAdminClient();
-  const { data: nal } = await admin.from("charges").select("id, title, amount").eq("athlete_id", athleteId).eq("status", "oczekuje").in("id", ids);
+  const { data: nal } = await admin.from("charges").select("id, title, amount, covered").eq("athlete_id", athleteId).eq("status", "oczekuje").in("id", ids);
   if (!nal?.length) throw new BladStripe("Brak należności do zapłaty.", 400);
   const customer = await klientStripe(admin, athleteId);
   const sesja = await stripe<{ id: string; url: string }>("POST", "/checkout/sessions", {
@@ -167,7 +173,7 @@ export async function sesjaPlatnosci(athleteId: string, ids: string[], adres: st
     currency: "pln",
     line_items: nal.map((n) => ({
       quantity: 1,
-      price_data: { currency: "pln", unit_amount: groszy(Number(n.amount)), product_data: { name: n.title as string } },
+      price_data: { currency: "pln", unit_amount: groszy(Number(n.amount) - Number(n.covered)), product_data: { name: n.title as string } },
     })),
     metadata: { athlete_id: athleteId, charge_ids: nal.map((n) => n.id).join(","), zapamietaj: zapamietaj ? "1" : "0" },
     payment_intent_data: {
@@ -211,19 +217,20 @@ export async function platnosciAutomatyczne(admin: SupabaseClient = createAdminC
   for (const p of plany ?? []) {
     const { data: nal } = await admin
       .from("charges")
-      .select("id, title, amount")
+      .select("id, title, amount, covered")
       .eq("athlete_id", p.athlete_id)
       .eq("status", "oczekuje")
       .is("auto_attempted_at", null)
       .lte("due_date", dzisiaj());
     for (const n of nal ?? []) {
+      const kwota = Number(n.amount) - Number(n.covered); // bez części zapłaconej wcześniej
       await admin.from("charges").update({ auto_attempted_at: new Date().toISOString() }).eq("id", n.id);
       try {
         const pi = await stripe<{ id: string; status: string }>(
           "POST",
           "/payment_intents",
           {
-            amount: groszy(Number(n.amount)),
+            amount: groszy(kwota),
             currency: "pln",
             customer: p.stripe_customer_id,
             payment_method: p.stripe_pm_id,
@@ -234,11 +241,11 @@ export async function platnosciAutomatyczne(admin: SupabaseClient = createAdminC
           },
           { idempotencja: `auto-${n.id}` }
         );
-        if (pi.status === "succeeded") ile += await oznaczOplacone(admin, [n.id as string], { metoda: "stripe", platnosc: pi.id });
+        if (pi.status === "succeeded" && (await zapiszWplateOnline(admin, p.athlete_id as string, kwota, [n.id as string], { platnosc: pi.id }))) ile++;
       } catch {
         await powiadom([p.athlete_id as string], "komunikaty", {
           title: "Płatność automatyczna nie powiodła się",
-          body: `${n.title} – ${kwotaPL(n.amount as number)}. Zapłać w aplikacji (Pakiet).`,
+          body: `${n.title} – ${kwotaPL(kwota)}. Zapłać w aplikacji (Pakiet).`,
           url: "/zawodnik/pakiet",
           tag: "platnosc",
         });

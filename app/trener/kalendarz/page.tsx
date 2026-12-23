@@ -50,9 +50,9 @@ export default async function Kalendarz({ searchParams }: { searchParams: Promis
       .eq("role", "athlete")
       .eq("is_active", true)
       .order("last_name"),
-    supabase.from("workout_library").select("id, name, sport, category_id, subtype_id, description, steps, duration_secs, tss_est").order("name"),
+    supabase.from("workout_library").select("id, name, sport, category_id, subtype_id, description, steps, exercises, duration_secs, tss_est").order("name"),
     supabase.from("workout_categories").select("id, name, parent_id").order("sort").order("name"),
-    supabase.from("plan_items").select("athlete_id, day").gte("day", jutro).lte("day", zapas),
+    supabase.from("plan_items").select("athlete_id, day").eq("motor", false).gte("day", jutro).lte("day", zapas),
     supabase.from("planned_workouts").select("athlete_id, day").is("external_id", null).gte("day", jutro).lte("day", zapas),
     supabase.from("races").select("athlete_id, day").gte("day", jutro).lte("day", koniec),
   ]);

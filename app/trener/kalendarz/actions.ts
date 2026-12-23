@@ -5,13 +5,11 @@ import { powiadom } from "@/lib/push";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { dodajDni, poniedzialek } from "@/lib/daty";
-import { parsujKroki, podsumuj, poprawneReczne, reczneZBazy, skrot, SPORTY, tekstIntervals, type Reczne } from "@/lib/plan/kroki";
-import { BladIntervals, intervalsSkonfigurowane, klientIntervals, usunWydarzenie, wyslijPlan } from "@/lib/intervals/client";
-import type { WydarzenieDoWysylki } from "@/lib/intervals/client";
+import { dodajDni, dzisiaj, poniedzialek } from "@/lib/daty";
+import { parsujCwiczenia } from "@/lib/plan/cwiczenia";
+import { parsujKroki, podsumuj, poprawneReczne, reczneZBazy, SPORTY, type Reczne } from "@/lib/plan/kroki";
+import { usunZIntervals, wyslijPlanTygodnia } from "@/lib/plan/wysylka";
 import { daneKalendarza, type TydzienKalendarza } from "@/lib/plan/kalendarz";
-import { dzisiaj } from "@/lib/daty";
 
 export type Wynik = { ok?: string; blad?: string; id?: string };
 
@@ -26,11 +24,12 @@ export interface DaneTreningu {
   name: string;
   description?: string | null;
   steps: unknown;
+  exercises?: unknown;
   reczne?: Reczne | null;
   library_id?: string | null;
 }
 
-function oczysc(d: { sport: string; name: string; description?: string | null; steps: unknown; reczne?: Reczne | null }) {
+function oczysc(d: { sport: string; name: string; description?: string | null; steps: unknown; exercises?: unknown; reczne?: Reczne | null }) {
   const steps = parsujKroki(d.steps);
   const r = poprawneReczne(d.reczne);
   const s = podsumuj(steps);
@@ -39,6 +38,7 @@ function oczysc(d: { sport: string; name: string; description?: string | null; s
     name: String(d.name ?? "").trim().slice(0, 120),
     description: (d.description ?? "").trim().slice(0, 4000) || null,
     steps,
+    exercises: parsujCwiczenia(d.exercises),
     duration_secs: r.sekundy ?? (s.sekundy || null),
     distance_m: s.metry || null,
     tss_est: r.tss ?? (s.tss || null),
@@ -48,27 +48,6 @@ function oczysc(d: { sport: string; name: string; description?: string | null; s
 function odswiez() {
   revalidatePath("/trener/kalendarz");
   revalidatePath("/zawodnik/plan");
-}
-
-async function idIntervals(athleteId: string): Promise<string | null> {
-  const admin = createAdminClient();
-  const { data } = await admin.from("athlete_profiles").select("intervals_athlete_id").eq("athlete_id", athleteId).maybeSingle();
-  return (data?.intervals_athlete_id as string | null) ?? null;
-}
-
-/** Usuwa wysłany trening z kalendarza intervals.icu (błąd nie blokuje zmian w aplikacji). */
-async function usunZIntervals(athleteId: string, eventId: string | null): Promise<string | null> {
-  if (!eventId || !intervalsSkonfigurowane()) return null;
-  const iid = await idIntervals(athleteId);
-  if (!iid) return null;
-  try {
-    await usunWydarzenie(klientIntervals(), iid, eventId);
-    await createAdminClient().from("planned_workouts").delete().eq("id", eventId);
-    return null;
-  } catch (e) {
-    if (e instanceof BladIntervals && e.status === 404) return null;
-    return "Nie udało się usunąć treningu z intervals.icu – usuń go tam ręcznie.";
-  }
 }
 
 /* ---------------------------- Treningi w planie ---------------------------- */
@@ -84,7 +63,7 @@ export async function pobierzKalendarz(athleteId: string, odDnia: string, tygodn
 export async function dodajZBiblioteki(libraryId: string, athleteId: string, day: string): Promise<Wynik> {
   await requireRole("head_coach");
   const supabase = await createClient();
-  const { data: b } = await supabase.from("workout_library").select("id, name, sport, description, steps, duration_secs, tss_est").eq("id", libraryId).maybeSingle();
+  const { data: b } = await supabase.from("workout_library").select("id, name, sport, description, steps, exercises, duration_secs, tss_est").eq("id", libraryId).maybeSingle();
   if (!b) return { blad: "Nie znaleziono treningu w bibliotece." };
   return zapiszTrening({
     athlete_id: athleteId,
@@ -93,6 +72,7 @@ export async function dodajZBiblioteki(libraryId: string, athleteId: string, day
     name: b.name as string,
     description: b.description as string | null,
     steps: b.steps,
+    exercises: b.exercises,
     reczne: reczneZBazy(b.steps, b.duration_secs as number | null, b.tss_est as number | null),
     library_id: b.id as string,
   });
@@ -174,7 +154,7 @@ export async function wklej(dane: {
   const supabase = await createClient();
   const { data: zrodla } = await supabase
     .from("plan_items")
-    .select("id, athlete_id, sport, name, description, steps, duration_secs, distance_m, tss_est, library_id, intervals_event_id, sort")
+    .select("id, athlete_id, sport, name, description, steps, exercises, motor, duration_secs, distance_m, tss_est, library_id, intervals_event_id, sort")
     .in(
       "id",
       dane.elementy.map((e) => e.id)
@@ -197,6 +177,8 @@ export async function wklej(dane: {
         name: z.name,
         description: z.description,
         steps: z.steps,
+        exercises: z.exercises,
+        motor: z.motor,
         duration_secs: z.duration_secs,
         distance_m: z.distance_m,
         tss_est: z.tss_est,
@@ -226,66 +208,23 @@ export async function wklej(dane: {
   return { ok: `Wklejono ${n}.` };
 }
 
-/** Wysyła do intervals.icu nowe i zmienione treningi z tygodnia (upsert po external_id). */
+/** Wysyła do intervals.icu nowe i zmienione treningi z tygodnia. */
 export async function wyslijTydzien(athleteId: string, dzien: string): Promise<Wynik> {
   await requireRole("head_coach");
   if (!DZIEN.test(dzien)) return { blad: "Niepoprawna data." };
-  if (!intervalsSkonfigurowane()) return { blad: "Brak klucza intervals.icu na serwerze." };
-  const iid = await idIntervals(athleteId);
-  if (!iid) return { blad: "Zawodnik nie jest połączony z intervals.icu (Ustawienia → intervals.icu)." };
-
-  const pon = poniedzialek(dzien);
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("plan_items")
-    .select("id, day, sport, name, description, steps, duration_secs, tss_est, sent_hash")
-    .eq("athlete_id", athleteId)
-    .gte("day", pon)
-    .lte("day", dodajDni(pon, 6));
-  const doWysylki = (data ?? [])
-    .map((p) => ({ p, hash: skrot(p as Parameters<typeof skrot>[0]) }))
-    .filter(({ p, hash }) => p.sent_hash !== hash);
-  if (!doWysylki.length) return { ok: "Wszystko jest już wysłane." };
-
-  const wydarzenia: WydarzenieDoWysylki[] = doWysylki.map(({ p }) => {
-    const tekst = tekstIntervals(parsujKroki(p.steps), p.sport as string);
-    const r = reczneZBazy(p.steps, p.duration_secs as number | null, p.tss_est as number | null);
-    return {
-      external_id: `pos-${p.id}`,
-      category: "WORKOUT",
-      start_date_local: `${p.day}T00:00:00`,
-      type: p.sport as string,
-      name: p.name as string,
-      description: [((p.description as string | null) ?? "").trim(), tekst].filter(Boolean).join("\n\n"),
-      ...(r?.sekundy != null ? { moving_time: r.sekundy } : {}),
-      ...(r?.tss != null ? { icu_training_load: r.tss } : {}),
-    };
-  });
-
-  let odp: Record<string, unknown>[] | null;
-  try {
-    odp = (await wyslijPlan(klientIntervals(), iid, wydarzenia)) as Record<string, unknown>[] | null;
-  } catch (e) {
-    return { blad: `intervals.icu odrzuciło wysyłkę${e instanceof Error ? `: ${e.message}` : ""}.` };
-  }
-  const idPoExternal = new Map((odp ?? []).map((w) => [String(w.external_id ?? ""), w.id !== undefined ? String(w.id) : null]));
-  const teraz = new Date().toISOString();
-  for (const { p, hash } of doWysylki) {
-    await supabase
-      .from("plan_items")
-      .update({ sent_at: teraz, sent_hash: hash, intervals_event_id: idPoExternal.get(`pos-${p.id}`) ?? null })
-      .eq("id", p.id);
-  }
+  const w = await wyslijPlanTygodnia(await createClient(), athleteId, dzien);
+  if ("blad" in w) return w;
+  if (!w.ile) return { ok: "Wszystko jest już wysłane." };
   odswiez();
   after(() =>
     powiadom([athleteId], "plan", {
       title: "Plan treningowy",
-      body: `Trener zaktualizował plan na tydzień od ${pon.split("-").reverse().slice(0, 2).join(".")}.`,
-      url: `/zawodnik/plan?w=${pon}`,
-      tag: `plan-${pon}`,
+      body: `Trener zaktualizował plan na tydzień od ${w.pon.split("-").reverse().slice(0, 2).join(".")}.`,
+      url: `/zawodnik/plan?w=${w.pon}`,
+      tag: `plan-${w.pon}`,
     })
   );
-  return { ok: `Wysłano do intervals.icu: ${doWysylki.length}.` };
+  return { ok: `Wysłano do intervals.icu: ${w.ile}.` };
 }
 
 /* -------------------------------- Biblioteka ------------------------------- */
@@ -298,6 +237,7 @@ export interface DaneBiblioteki {
   subtype_id?: string | null;
   description?: string | null;
   steps: unknown;
+  exercises?: unknown;
   reczne?: Reczne | null;
 }
 

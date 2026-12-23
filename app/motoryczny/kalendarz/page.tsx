@@ -1,126 +1,94 @@
-import Link from "next/link";
 import { requireOnboarded, imieNazwisko } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { dataPL, dniTygodnia, dodajDni, dzisiaj, krotkiDzien, numerTygodnia, poniedzialek } from "@/lib/daty";
-import { czasGodz, liczbaPL } from "@/lib/format-sport";
+import { dataPL, dodajDni, dzisiaj, poniedzialek } from "@/lib/daty";
+import { tygodnieObciazenia, type FormaDnia, type ObciazenieDnia } from "@/lib/plan/forma";
+import { skrot } from "@/lib/plan/kroki";
+import type { TreningMotoryczny } from "@/lib/plan/motoryczny";
 import type { Profil } from "@/lib/types";
+import { PlanMotoryczny, type Start } from "./PlanMotoryczny";
 
 export const metadata = { title: "Kalendarz" };
-
-type Obc = { athlete_id: string; day: string; actual_load: number | null; actual_secs: number | null; planned_load: number | null; planned_secs: number | null; sessions: number; planned_sessions: number };
 
 const PRIORYTET: Record<string, string> = {
   A: "bg-ostrzezenie-tlo text-ostrzezenie",
   B: "bg-blekit text-glowny",
   C: "bg-tlo text-szary",
 };
+const TYGODNI = 2;
 
-// Trener motoryczny: obciążenie zaplanowane / wykonane dzień po dniu i zawody przypisanych zawodników.
-// RLS: tylko przypisani zawodnicy, obciążenie wyłącznie przez load_by_day (bez szczegółów treningów i wellness).
-export default async function KalendarzMotoryczny({ searchParams }: { searchParams: Promise<{ w?: string }> }) {
+// Trener motoryczny: własne treningi ze szczegółami, reszta tylko jako TSS dnia.
+// RLS w plan_items przepuszcza wyłącznie treningi motoryczne przypisanych zawodników.
+export default async function KalendarzMotoryczny({ searchParams }: { searchParams: Promise<{ w?: string; z?: string }> }) {
   await requireOnboarded("sc_coach");
-  const { w } = await searchParams;
+  const { w, z } = await searchParams;
   const dzis = dzisiaj();
   const pon = w && /^\d{4}-\d{2}-\d{2}$/.test(w) ? poniedzialek(w) : poniedzialek(dzis);
-  const nd = dodajDni(pon, 6);
+  const nd = dodajDni(pon, TYGODNI * 7 - 1);
   const supabase = await createClient();
-  const [{ data }, { data: obc }, { data: zawody }] = await Promise.all([
-    supabase.from("profiles").select("id, first_name, last_name, email").eq("role", "athlete").eq("is_active", true).order("last_name"),
-    supabase.rpc("load_by_day", { p_from: pon, p_to: nd }),
-    supabase.from("races").select("id, athlete_id, name, day, distance, priority").gte("day", dzis).order("day").limit(60),
+  const { data } = await supabase.from("profiles").select("id, first_name, last_name, email").eq("role", "athlete").eq("is_active", true).order("last_name");
+  const zawodnicy = ((data ?? []) as Pick<Profil, "id" | "first_name" | "last_name" | "email">[]).map((x) => ({ id: x.id, nazwa: imieNazwisko(x) }));
+  const zawodnik = zawodnicy.find((x) => x.id === z) ?? zawodnicy[0];
+  if (!zawodnik) return <p className="karta m-0 text-sm text-szary">Trener główny nie przypisał Ci jeszcze zawodników.</p>;
+
+  // Forma i plan także od dziś do początku widoku – potrzebne do prognozy TSB w dalszych tygodniach
+  const odDanych = pon < dzis ? pon : dzis;
+  const [{ data: obc }, { data: forma }, { data: plan }, { data: wyk }, { data: zawody }] = await Promise.all([
+    supabase.rpc("load_by_day", { p_from: odDanych, p_to: nd }),
+    supabase.rpc("sc_forma", { p_from: dodajDni(odDanych, -7), p_to: dzis }),
+    supabase
+      .from("plan_items")
+      .select("id, day, sport, name, description, steps, exercises, duration_secs, tss_est, sent_at, sent_hash")
+      .eq("athlete_id", zawodnik.id)
+      .eq("motor", true)
+      .gte("day", pon)
+      .lte("day", nd)
+      .order("day")
+      .order("sort"),
+    supabase.rpc("sc_wykonanie", { p_from: pon, p_to: nd }),
+    supabase.from("races").select("id, athlete_id, name, day, distance, priority").gte("day", pon).order("day").limit(80),
   ]);
-  const zawodnicy = (data ?? []) as Pick<Profil, "id" | "first_name" | "last_name" | "email">[];
-  const o = (obc ?? []) as Obc[];
-  const dni = dniTygodnia(pon);
+  const jego = <T extends { athlete_id: string }>(l: unknown) => ((l ?? []) as T[]).filter((x) => x.athlete_id === zawodnik.id);
+  const tygodnie = tygodnieObciazenia(jego<ObciazenieDnia>(obc), jego<FormaDnia>(forma), Array.from({ length: TYGODNI }, (_, i) => dodajDni(pon, 7 * i)), dzis);
+  const zrobione = new Map(((wyk ?? []) as { plan_id: string; secs: number | null; load: number | null }[]).map((x) => [x.plan_id, { czas: x.secs, tss: x.load }]));
+  const treningi: TreningMotoryczny[] = (plan ?? []).map((p) => ({
+    id: p.id as string,
+    day: p.day as string,
+    sport: p.sport as string,
+    name: p.name as string,
+    description: p.description as string | null,
+    steps: p.steps,
+    exercises: p.exercises,
+    duration_secs: p.duration_secs as number | null,
+    tss_est: p.tss_est as number | null,
+    wysylka: !p.sent_at ? "niewysłany" : p.sent_hash === skrot(p as Parameters<typeof skrot>[0]) ? "wysłany" : "zmieniony",
+    wykonanie: zrobione.get(p.id as string) ?? ((p.day as string) < dzis ? "pominięty" : null),
+  }));
+  const nadchodzace = (zawody ?? []).filter((r) => (r.day as string) >= dzis);
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col">
-          <h1 className="m-0 text-2xl font-extrabold tracking-[-0.03em]">Kalendarz</h1>
-          <span className="text-sm text-szary">
-            Tydz. {numerTygodnia(pon)} · {dataPL(pon)} – {dataPL(nd)} · plan / wykonanie (TSS)
-          </span>
-        </div>
-        <div className="flex gap-1">
-          <Link href={`/motoryczny/kalendarz?w=${dodajDni(pon, -7)}`} className="przycisk-jasny px-4" aria-label="Poprzedni tydzień">
-            ←
-          </Link>
-          <Link href="/motoryczny/kalendarz" className="przycisk-jasny px-4">
-            Dziś
-          </Link>
-          <Link href={`/motoryczny/kalendarz?w=${dodajDni(pon, 7)}`} className="przycisk-jasny px-4" aria-label="Następny tydzień">
-            →
-          </Link>
-        </div>
-      </div>
-
-      <section className="karta overflow-x-auto">
-        {zawodnicy.length === 0 ? (
-          <p className="m-0 text-sm text-szary">Trener główny nie przypisał Ci jeszcze zawodników.</p>
-        ) : (
-          <table className="w-full min-w-[760px] border-collapse text-sm">
-            <thead>
-              <tr className="text-left text-[13px] text-szary">
-                <th className="border-b border-ramka p-2 font-medium">Zawodnik</th>
-                {dni.map((d) => (
-                  <th key={d} className={`border-b border-ramka p-2 text-center font-medium first-letter:uppercase ${d === dzis ? "text-glowny" : ""}`}>
-                    {krotkiDzien(d)} {dataPL(d, { day: "numeric" })}
-                  </th>
-                ))}
-                <th className="border-b border-ramka p-2 text-right font-medium">Tydzień</th>
-              </tr>
-            </thead>
-            <tbody>
-              {zawodnicy.map((z) => {
-                const moje = o.filter((x) => x.athlete_id === z.id);
-                const startDnia = (d: string) => (zawody ?? []).find((r) => r.athlete_id === z.id && r.day === d);
-                const planT = moje.reduce((s, x) => s + (x.planned_load ?? 0), 0);
-                const wykT = moje.reduce((s, x) => s + (x.actual_load ?? 0), 0);
-                return (
-                  <tr key={z.id} className="border-b border-linia">
-                    <td className="p-2 font-bold">{imieNazwisko(z)}</td>
-                    {dni.map((d) => {
-                      const x = moje.find((y) => y.day === d);
-                      const r = startDnia(d);
-                      return (
-                        <td key={d} className="p-2 text-center font-mono text-xs">
-                          {r && <span className={`znaczek mb-1 ${PRIORYTET[r.priority as string] ?? "bg-tlo text-szary"}`}>start {(r.priority as string | null) ?? ""}</span>}
-                          {x && (x.planned_load || x.actual_load) ? (
-                            <span className="block">
-                              {liczbaPL(x.planned_load)} / <span className="text-szary">{d <= dzis ? liczbaPL(x.actual_load) : "—"}</span>
-                            </span>
-                          ) : (
-                            !r && <span className="text-szary-jasny">·</span>
-                          )}
-                        </td>
-                      );
-                    })}
-                    <td className="p-2 text-right font-mono text-xs">
-                      {liczbaPL(planT)} / {liczbaPL(wykT)}
-                      <span className="block text-szary">{czasGodz(moje.reduce((s, x) => s + (x.planned_secs ?? 0), 0))} plan</span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </section>
+      <PlanMotoryczny
+        key={`${zawodnik.id}-${pon}`}
+        zawodnicy={zawodnicy}
+        zawodnik={zawodnik}
+        dzis={dzis}
+        tygodnie={tygodnie}
+        treningi={treningi}
+        starty={(zawody ?? []).filter((r) => r.athlete_id === zawodnik.id) as Start[]}
+      />
 
       <section className="karta flex flex-col gap-2" aria-label="Zawody">
         <h2 className="naglowek">Nadchodzące zawody</h2>
-        {(zawody ?? []).length === 0 ? (
+        {nadchodzace.length === 0 ? (
           <p className="m-0 text-sm text-szary">Brak zaplanowanych zawodów.</p>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {(zawody ?? []).map((r) => (
+            {nadchodzace.map((r) => (
               <li key={r.id as string} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-tlo px-3.5 py-2.5">
                 <span className={`znaczek ${PRIORYTET[r.priority as string] ?? "bg-tlo text-szary"}`}>{r.priority ? `priorytet ${r.priority}` : "bez priorytetu"}</span>
                 <span className="font-bold">{r.name as string}</span>
                 <span className="text-sm text-szary">
-                  {imieNazwisko(zawodnicy.find((z) => z.id === r.athlete_id) ?? { first_name: null, last_name: null, email: "" })} ·{" "}
-                  {dataPL(r.day as string, { day: "numeric", month: "long", year: "numeric" })}
+                  {zawodnicy.find((x) => x.id === r.athlete_id)?.nazwa} · {dataPL(r.day as string, { day: "numeric", month: "long", year: "numeric" })}
                   {r.distance ? ` · ${r.distance}` : ""}
                 </span>
               </li>

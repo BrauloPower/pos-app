@@ -66,6 +66,14 @@ Synchronizacja automatyczna co 30 minut działa po wdrożeniu (harmonogram w Sup
 6. Notatka: w niedzielę po treningu (albo od poniedziałku bez notatki za poprzedni tydzień) zawodnik widzi tylko okno notatki; po wysłaniu – trener widzi ją na górze kalendarza.
 7. `npm run test:rls` – testy dostępu z Etapu 3 (plan, biblioteka, notatki, zawody).
 
+## Trener motoryczny
+
+- **Moi zawodnicy**: TSS, czas, CTL, ATL i TSB tydzień po tygodniu, bez treningów, biblioteki, komentarzy i wiadomości trenera głównego.
+- **Kalendarz**: własne treningi motoryczne wpisane ręcznie lub wgrane z Excela (wzór: `public/wzor-treningu-silowego.xlsx`), wysyłka do intervals.icu. Trener główny widzi je w swoim kalendarzu ze znacznikiem „trener motoryczny”.
+- **Płatności**: rodzaj pakietu i treningi 1/1, bez kwot i zaległości.
+
+Dostęp pilnuje baza (RLS i funkcje `sc_*`), nie tylko ekran.
+
 ## Etap 4 – Komunikacja (gotowe)
 
 - **Czat** (`/trener/czat`, `/motoryczny/czat`, `/zawodnik/czat`): rozmowy 1:1 trener ↔ zawodnik, trener motoryczny ↔ jego zawodnicy, trener ↔ trener motoryczny (zawodnicy nie piszą do siebie). Wiadomości na żywo (Supabase Realtime), licznik nieprzeczytanych w menu, zdjęcia i pliki do 15 MB.
@@ -92,6 +100,9 @@ Synchronizacja automatyczna co 30 minut działa po wdrożeniu (harmonogram w Sup
 - **Zaległości**: okno przy każdym uruchomieniu aplikacji; po miesiącu od terminu aplikacja zawodnika pokazuje tylko płatności.
 - **Prośby i zamówienia**: zawodnik „Poproś o zmianę” pakietu i „Zamów” dodatek – trener dostaje powiadomienie, zatwierdza (powstaje płatność / zmienia się pakiet) albo odrzuca.
 - **Faktury**: Fakturowo.pl przez API (przycisk „FV” przy należności); wysyłka do KSeF w Fakturowo. Dane do faktury uzupełnia zawodnik w zakładce Pakiet.
+
+- **Wpłaty ręczne i salda** (Płatności → Należności): gotówka, BLIK, przelew lub inna, z wyborem zawodnika. Wpłata rozlicza opłaty od najstarszej (także częściowo), a nadwyżka zostaje jako nadpłata i sama pokrywa kolejne opłaty. Pomyłkę cofasz na liście „Ostatnie wpłaty”. Płatności online trafiają na to samo saldo.
+- **Rodzaje pakietów i treningi 1/1** (Płatności → Oferta): rodzaj pakietu to jedyne, co z płatności widzi trener motoryczny. Pozycję oznaczoną jako trening 1/1 może on dodać zawodnikowi do zapłaty po cenie z cennika.
 
 ### Jak przetestować Etap 5
 
@@ -154,7 +165,7 @@ Otwórz e-mail, kliknij „Dołącz” – aplikacja otworzy się na `http://loc
 3. **Ustawienia:** zmień krótką nazwę firmy i opis – od razu widać je w menu i na ekranie logowania (otwórz okno incognito). Wyłącz moduł „Czat” dla zawodnika.
 4. **Zaproś zawodnika:** Zawodnicy › Zaproś – wpisz drugi swój adres (np. `twoj+zawodnik@gmail.com`). Status „zaproszony”.
 5. **Zawodnik** (w oknie incognito lub na telefonie): link z e-maila → hasło lub link → profil, dyscypliny, zgody. Zgoda na dane zdrowotne jest wymagana, na fazę cyklu – nie. Sprawdź dolne menu (bez „Czat”, jeśli wyłączyłeś) i Konto › zgody.
-6. **Trener motoryczny:** zaproś trzeci adres jako trenera motorycznego, przypisz mu zawodnika. Po zalogowaniu widzi tylko przypisanych; nie ma menu badań ani płatności, a wejście na `/trener` przekierowuje go do jego panelu.
+6. **Trener motoryczny:** zaproś trzeci adres jako trenera motorycznego, przypisz mu zawodnika. Po zalogowaniu widzi tylko przypisanych; nie ma menu badań, w Płatnościach widzi tylko rodzaje pakietów i treningi 1/1, a wejście na `/trener` przekierowuje go do jego panelu.
 7. **Wyłączenie konta:** Zawodnicy › osoba › „Wyłącz konto” – ta osoba nie zaloguje się, dopóki konta nie włączysz.
 8. **Telefon (PWA):** po wdrożeniu na Vercel (HTTPS) otwórz adres w Safari/Chrome › „Dodaj do ekranu głównego”.
 

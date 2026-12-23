@@ -437,7 +437,7 @@ export function KalendarzTrenera({
                 if (w.ok) void odswiez(); // edytor zamyka się od razu, kalendarz dogrywa się w tle
                 return w;
               }}
-              zapiszWBibliotece={(x) => zapiszWBibliotece({ name: x.name, sport: x.sport, description: x.description, steps: x.steps, reczne: x.reczne })}
+              zapiszWBibliotece={(x) => zapiszWBibliotece({ name: x.name, sport: x.sport, description: x.description, steps: x.steps, exercises: x.exercises, reczne: x.reczne })}
             />
             </Suspense>
           </div>
@@ -583,7 +583,7 @@ function Tydzien({
                     key={e.id}
                     e={e}
                     zawodnikId={zawodnikId}
-                    otworz={() => otworz({ id: e.id, name: e.name, sport: e.sport, description: e.description, steps: e.steps, duration_secs: e.duration_secs, tss_est: e.tss_est, day: e.day })}
+                    otworz={() => otworz({ id: e.id, name: e.name, sport: e.sport, description: e.description, steps: e.steps, exercises: e.exercises, duration_secs: e.duration_secs, tss_est: e.tss_est, day: e.day })}
                     kopiuj={() => doSchowka("kopiuj", [e], e.name)}
                     wytnij={() => doSchowka("wytnij", [e], e.name)}
                     usun={() => usun(e)}
@@ -757,6 +757,7 @@ function Karta({ e, zawodnikId, otworz, kopiuj, wytnij, usun }: { e: ElementPlan
       <span className="absolute top-0 bottom-0 left-0 w-1.5" style={{ background: kolorSportu(e.sport) }} />
       <button type="button" onClick={otworz} className="block w-full text-left">
         <NazwaTreningu sport={e.sport} nazwa={e.name} />
+        {e.motor && <span className="block text-[11px] font-semibold text-glowny">trener motoryczny</span>}
         {!zrobiony && (
           <span className="block font-mono text-[12px] text-szary">
             <b className="text-atrament">{hmm(e.duration_secs)}</b>

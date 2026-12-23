@@ -6,8 +6,9 @@ import { dzisiaj } from "@/lib/daty";
 import { kwotaPL, nazwaMiesiaca } from "@/lib/platnosci";
 import { stripeSkonfigurowany, sekret } from "@/lib/stripe";
 import { FormularzAkcji } from "@/components/FormularzAkcji";
-import { decyzja, dodajNaleznosc, dodajUsluge, polaczStripe, wplataReczna, zapiszFakturowo, zapiszPakietZawodnika, zapiszPozycje } from "./actions";
+import { decyzja, dodajNaleznosc, dodajUsluge, polaczStripe, zapiszFakturowo, zapiszPakietZawodnika, zapiszPozycje, zapiszRodzajePakietow } from "./actions";
 import { AkcjeNaleznosci, RozlaczStripe, UsunPakiet } from "./AkcjeNaleznosci";
+import { CofnijWplate, WplataReczna, type SaldoZawodnika } from "./WplataReczna";
 
 export const metadata = { title: "Płatności" };
 
@@ -20,7 +21,7 @@ const ZAKLADKI = [
 ] as const;
 
 const RODZAJ = { pakiet: "Pakiet (miesięcznie)", dodatek: "Dodatek", usluga: "Usługa / wyjazd" } as const;
-const METODA = { stripe: "online", przelew: "przelew", gotowka: "gotówka", inna: "inna" } as Record<string, string>;
+const METODA = { stripe: "online", przelew: "przelew", gotowka: "gotówka", blik: "BLIK", inna: "inna" } as Record<string, string>;
 
 export default async function Platnosci({ searchParams }: { searchParams: Promise<{ t?: string; z?: string; s?: string }> }) {
   await requireOnboarded("head_coach");
@@ -29,10 +30,12 @@ export default async function Platnosci({ searchParams }: { searchParams: Promis
   const dzis = dzisiaj();
   const poczMies = `${dzis.slice(0, 7)}-01`;
 
-  const [{ data: zawodnicy }, { data: oferta }, { data: nowe }] = await Promise.all([
+  const [{ data: zawodnicy }, { data: oferta }, { data: nowe }, { data: rodzaje }, { data: motoryczni }] = await Promise.all([
     supabase.from("profiles").select("id, first_name, last_name, email").eq("role", "athlete").eq("is_active", true).order("last_name"),
     supabase.from("offer_items").select("*").order("kind").order("sort").order("name"),
     supabase.from("orders").select("id").eq("status", "nowe"),
+    supabase.from("package_types").select("id, name").order("sort").order("name"),
+    supabase.from("profiles").select("id, first_name, last_name, email").eq("role", "sc_coach"),
   ]);
   const nazwa = (id: string) => imieNazwisko(((zawodnicy ?? []).find((x) => x.id === id) ?? { first_name: null, last_name: null, email: "?" }) as never);
 
@@ -48,7 +51,7 @@ export default async function Platnosci({ searchParams }: { searchParams: Promis
         ))}
       </div>
 
-      {t === "naleznosci" && <Naleznosci s={s} z={z} dzis={dzis} poczMies={poczMies} zawodnicy={zawodnicy ?? []} nazwa={nazwa} />}
+      {t === "naleznosci" && <Naleznosci s={s} z={z} dzis={dzis} poczMies={poczMies} zawodnicy={zawodnicy ?? []} nazwa={nazwa} motoryczni={new Map((motoryczni ?? []).map((m) => [m.id as string, imieNazwisko(m as never)]))} />}
 
       {t === "zawodnicy" && (
         <PlanyZawodnikow zawodnicy={zawodnicy ?? []} oferta={oferta ?? []} nazwa={nazwa} />
@@ -60,14 +63,24 @@ export default async function Platnosci({ searchParams }: { searchParams: Promis
         <div className="grid gap-3 lg:grid-cols-2">
           <section className="karta flex flex-col gap-2">
             <h2 className="naglowek">Nowa pozycja</h2>
-            <FormularzPozycji />
+            <FormularzPozycji rodzaje={rodzaje ?? []} />
+          </section>
+          <section className="karta flex flex-col gap-2">
+            <h2 className="naglowek">Rodzaje pakietów</h2>
+            <p className="m-0 text-sm text-szary">Trener motoryczny widzi tylko rodzaj pakietu zawodnika, bez kwot i zaległości. Pusta nazwa usuwa rodzaj.</p>
+            <FormularzAkcji akcja={zapiszRodzajePakietow} przycisk="Zapisz rodzaje" className="flex flex-col gap-2">
+              {(rodzaje ?? []).map((r) => (
+                <input key={r.id as string} name={`rodzaj.${r.id}`} className="pole" defaultValue={r.name as string} maxLength={80} aria-label={`Rodzaj pakietu: ${r.name}`} />
+              ))}
+              <input key={`nowy-${rodzaje?.length ?? 0}`} name="nowy" className="pole" placeholder="+ nowy rodzaj" maxLength={80} aria-label="Nowy rodzaj pakietu" />
+            </FormularzAkcji>
           </section>
           {(oferta ?? []).map((o) => (
             <section key={o.id as string} className={`karta flex flex-col gap-2 ${o.active ? "" : "opacity-60"}`}>
               <h2 className="naglowek">
                 {o.name as string} <span className="text-sm font-semibold text-szary">· {RODZAJ[o.kind as keyof typeof RODZAJ]}</span>
               </h2>
-              <FormularzPozycji o={o as never} />
+              <FormularzPozycji o={o as never} rodzaje={rodzaje ?? []} />
             </section>
           ))}
         </div>
@@ -78,7 +91,13 @@ export default async function Platnosci({ searchParams }: { searchParams: Promis
   );
 }
 
-function FormularzPozycji({ o }: { o?: { id: string; kind: string; name: string; description: string | null; price: number; active: boolean; sort: number } }) {
+function FormularzPozycji({
+  o,
+  rodzaje,
+}: {
+  o?: { id: string; kind: string; name: string; description: string | null; price: number; active: boolean; sort: number; package_type_id: string | null; trening_1na1: boolean };
+  rodzaje: { id: unknown; name: unknown }[];
+}) {
   return (
     <FormularzAkcji akcja={zapiszPozycje} przycisk={o ? "Zapisz" : "Dodaj"} className="grid gap-2 sm:grid-cols-2">
       {o && <input type="hidden" name="id" value={o.id} />}
@@ -104,6 +123,24 @@ function FormularzPozycji({ o }: { o?: { id: string; kind: string; name: string;
         <span className="etykieta">Opis (widzi zawodnik)</span>
         <textarea name="description" className="pole min-h-16" defaultValue={o?.description ?? ""} maxLength={2000} />
       </label>
+      {(!o || o.kind === "pakiet") && (
+        <label className="flex flex-col gap-0.5 sm:col-span-2">
+          <span className="etykieta">Rodzaj pakietu (widzi go trener motoryczny)</span>
+          <select name="package_type_id" className="pole" defaultValue={o?.package_type_id ?? ""}>
+            <option value="">nieustawiony</option>
+            {rodzaje.map((r) => (
+              <option key={r.id as string} value={r.id as string}>
+                {r.name as string}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {(!o || o.kind !== "pakiet") && (
+        <label className="flex items-center gap-2 text-sm sm:col-span-2">
+          <input type="checkbox" name="trening_1na1" defaultChecked={o?.trening_1na1 ?? false} className="size-4" /> trening 1/1: trener motoryczny może doliczyć go zawodnikowi (dodatek lub usługa)
+        </label>
+      )}
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="active" defaultChecked={o?.active ?? true} className="size-4" /> widoczna dla zawodników
       </label>
@@ -121,6 +158,7 @@ async function Naleznosci({
   poczMies,
   zawodnicy,
   nazwa,
+  motoryczni,
 }: {
   s: string;
   z?: string;
@@ -128,6 +166,7 @@ async function Naleznosci({
   poczMies: string;
   zawodnicy: { id: string; first_name: string | null; last_name: string | null; email: string }[];
   nazwa: (id: string) => string;
+  motoryczni: Map<string, string>;
 }) {
   const supabase = await createClient();
   let q = supabase.from("charges").select("*").order("due_date", { ascending: false }).limit(300);
@@ -135,31 +174,59 @@ async function Naleznosci({
   else if (s === "zalegle") q = q.eq("status", "oczekuje").lt("due_date", dzis);
   else if (s === "oplacone") q = q.eq("status", "oplacona");
   if (z) q = q.eq("athlete_id", z);
-  const [{ data: lista }, { data: otwarte }, { data: wplaty }] = await Promise.all([
+  let ostatnie = supabase
+    .from("payments")
+    .select("id, athlete_id, amount, method, day, note, payment_allocations(amount, charges(title))")
+    .is("cancelled_at", null)
+    .order("day", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(z ? 60 : 20);
+  if (z) ostatnie = ostatnie.eq("athlete_id", z);
+  const [{ data: lista }, { data: otwarte }, { data: wplaty }, { data: salda }, { data: pakiety }, { data: historia }] = await Promise.all([
     q,
-    supabase.from("charges").select("amount, due_date").eq("status", "oczekuje"),
-    supabase.from("charges").select("amount").eq("status", "oplacona").gte("paid_at", poczMies),
+    supabase.from("charges").select("id, athlete_id, title, amount, covered, due_date").eq("status", "oczekuje").order("due_date"),
+    supabase.from("payments").select("amount").is("cancelled_at", null).gte("day", poczMies),
+    supabase.rpc("salda"),
+    supabase.from("athlete_subscriptions").select("athlete_id, monthly_price, offer_items(price)").lte("start_month", poczMies).or(`end_month.is.null,end_month.gte.${poczMies}`),
+    ostatnie,
   ]);
+  const zostalo = (x: { amount: unknown; covered: unknown }) => Number(x.amount) - Number(x.covered);
+  const suma = (l: number[]) => l.reduce((a, x) => a + x, 0);
   const zalegle = (otwarte ?? []).filter((x) => (x.due_date as string) < dzis);
-  const suma = (l: { amount: unknown }[] | null | undefined) => (l ?? []).reduce((a, x) => a + Number(x.amount), 0);
+  const wTerminie = (otwarte ?? []).filter((x) => (x.due_date as string) >= dzis);
+  const saldaZawodnikow: SaldoZawodnika[] = zawodnicy.map((x) => {
+    const w = ((salda ?? []) as { athlete_id: string; nadplata: number; do_zaplaty: number; zalegle: number }[]).find((y) => y.athlete_id === x.id);
+    return {
+      id: x.id,
+      nazwa: imieNazwisko(x as never),
+      nadplata: Number(w?.nadplata ?? 0),
+      doZaplaty: Number(w?.do_zaplaty ?? 0),
+      zalegle: Number(w?.zalegle ?? 0),
+      miesiecznie: suma((pakiety ?? []).filter((k) => k.athlete_id === x.id).map((k) => Number(k.monthly_price ?? (k.offer_items as unknown as { price: number } | null)?.price ?? 0))),
+      otwarte: (otwarte ?? []).filter((o) => o.athlete_id === x.id).map((o) => ({ id: o.id as string, title: o.title as string, due_date: o.due_date as string, zostalo: zostalo(o) })),
+    };
+  });
 
   return (
     <>
-      <section className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <section className="grid grid-cols-3 gap-1.5 sm:gap-2">
         {[
-          ["Zaległości", kwotaPL(suma(zalegle)), `${zalegle.length} należn.`, "text-ostrzezenie"],
-          ["Do zapłaty (w terminie)", kwotaPL(suma(otwarte) - suma(zalegle)), `${(otwarte?.length ?? 0) - zalegle.length} należn.`, ""],
-          ["Wpłaty w tym miesiącu", kwotaPL(suma(wplaty)), `${wplaty?.length ?? 0} wpłat`, "text-ok"],
+          ["Zaległości", kwotaPL(suma(zalegle.map(zostalo))), `opłaty: ${zalegle.length}`, "text-ostrzezenie"],
+          ["Do zapłaty w terminie", kwotaPL(suma(wTerminie.map(zostalo))), `opłaty: ${wTerminie.length}`, ""],
+          ["Wpłaty w tym mies.", kwotaPL(suma((wplaty ?? []).map((x) => Number(x.amount)))), `wpłaty: ${wplaty?.length ?? 0}`, "text-ok"],
         ].map(([e, v, p, k]) => (
-          <div key={e} className="karta flex flex-col">
+          <div key={e} className="karta flex min-w-0 flex-col p-2.5 sm:p-6">
             <span className="etykieta">{e}</span>
-            <span className={`text-xl font-extrabold ${k}`}>{v}</span>
+            <span className={`mt-auto text-base font-extrabold whitespace-nowrap sm:text-xl ${k}`}>{v}</span>
             <span className="text-[12px] text-szary">{p}</span>
           </div>
         ))}
       </section>
 
+      <WplataReczna key={z ?? ""} zawodnicy={saldaZawodnikow} wybrany={saldaZawodnikow.some((x) => x.id === z) ? z! : ""} dzis={dzis} />
+
       <section className="karta flex flex-col gap-2">
+        <h2 className="naglowek">Opłaty</h2>
         <form action="/trener/platnosci" className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="t" value="naleznosci" />
           <select name="s" defaultValue={s} className="pole w-auto py-1.5">
@@ -208,8 +275,18 @@ async function Naleznosci({
                         {nazwa(c.athlete_id as string)}
                       </Link>
                     </td>
-                    <td className="p-2">{c.title as string}</td>
-                    <td className="p-2 font-mono font-bold">{kwotaPL(c.amount as number)}</td>
+                    <td className="p-2">
+                      {c.title as string}
+                      {c.training_day && motoryczni.has(c.created_by as string) && <span className="block text-[11px] text-szary">trener motoryczny: {motoryczni.get(c.created_by as string)}</span>}
+                    </td>
+                    <td className="p-2 font-mono font-bold">
+                      {kwotaPL(c.amount as number)}
+                      {c.status === "oczekuje" && Number(c.covered) > 0 && (
+                        <span className="block text-[11px] font-normal text-ok">
+                          wpłacono {kwotaPL(c.covered as number)}, zostało {kwotaPL(zostalo(c as never))}
+                        </span>
+                      )}
+                    </td>
                     <td className={`p-2 font-mono ${zalegla ? "font-bold text-ostrzezenie" : ""}`}>{(c.due_date as string).split("-").reverse().join(".")}</td>
                     <td className="p-2">
                       {c.status === "oplacona" ? (
@@ -235,7 +312,7 @@ async function Naleznosci({
                       )}
                     </td>
                     <td className="p-2">
-                      <AkcjeNaleznosci id={c.id as string} status={c.status as string} faktura={!!c.invoice_number} metoda={c.paid_method as string | null} />
+                      <AkcjeNaleznosci id={c.id as string} status={c.status as string} faktura={!!c.invoice_number} />
                     </td>
                   </tr>
                 );
@@ -245,32 +322,37 @@ async function Naleznosci({
         </div>
       </section>
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid items-start gap-3 lg:grid-cols-2">
         <section className="karta flex flex-col gap-2">
-          <h2 className="naglowek">Wpłata ręczna (przelew / gotówka)</h2>
-          <FormularzAkcji akcja={wplataReczna} przycisk="Zapisz wpłatę" className="flex flex-col gap-2">
-            <select name="charge_id" className="pole" required>
-              <option value="">Wybierz nieopłaconą należność…</option>
-              {(lista ?? [])
-                .filter((c) => c.status === "oczekuje")
-                .map((c) => (
-                  <option key={c.id as string} value={c.id as string}>
-                    {nazwa(c.athlete_id as string)} – {c.title as string} – {kwotaPL(c.amount as number)}
-                  </option>
-                ))}
-            </select>
-            <div className="flex gap-2">
-              <select name="metoda" className="pole w-auto">
-                <option value="przelew">przelew</option>
-                <option value="gotowka">gotówka</option>
-                <option value="inna">inna</option>
-              </select>
-              <input name="notatka" className="pole" placeholder="notatka, np. data przelewu" maxLength={300} />
-            </div>
-          </FormularzAkcji>
+          <h2 className="naglowek">Ostatnie wpłaty{z ? `: ${nazwa(z)}` : ""}</h2>
+          {(historia ?? []).length === 0 && <p className="m-0 text-sm text-szary">Brak wpłat.</p>}
+          <ul className="m-0 flex list-none flex-col p-0 text-sm">
+            {(historia ?? []).map((w) => {
+              const na = (w.payment_allocations ?? []) as unknown as { amount: number; charges: { title: string } | null }[];
+              const wolne = Number(w.amount) - suma(na.map((x) => Number(x.amount)));
+              return (
+                <li key={w.id as string} className="grid grid-cols-[1fr_auto] gap-x-3 border-t border-linia py-1.5 first:border-t-0">
+                  <span className="min-w-0">
+                    <b>{nazwa(w.athlete_id as string)}</b>{" "}
+                    <span className="text-[13px] text-szary">
+                      · {(w.day as string).split("-").reverse().join(".")} · {METODA[w.method as string]}
+                    </span>
+                    <span className="block text-[12px] text-szary">
+                      {[...na.map((x) => `${x.charges?.title ?? "opłata"} (${kwotaPL(x.amount)})`), ...(wolne > 0 ? [`nadpłata ${kwotaPL(wolne)}`] : [])].join(" · ")}
+                    </span>
+                    {w.note && <span className="block text-[12px] text-szary">„{w.note as string}”</span>}
+                  </span>
+                  <span className="text-right">
+                    <b className="block font-mono text-ok">{kwotaPL(w.amount as number)}</b>
+                    {w.method !== "stripe" && <CofnijWplate id={w.id as string} opis={`${kwotaPL(w.amount as number)}, ${nazwa(w.athlete_id as string)}`} />}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </section>
         <section className="karta flex flex-col gap-2">
-          <h2 className="naglowek">Nowa należność</h2>
+          <h2 className="naglowek">Nowa opłata</h2>
           <FormularzAkcji akcja={dodajNaleznosc} przycisk="Dodaj" className="grid gap-2 sm:grid-cols-2">
             <select name="athlete_id" className="pole sm:col-span-2" required defaultValue={z ?? ""}>
               <option value="">Zawodnik…</option>
@@ -304,11 +386,12 @@ async function PlanyZawodnikow({
   nazwa: (id: string) => string;
 }) {
   const supabase = await createClient();
-  const [{ data: subs }, { data: plany }, { data: uslugi }, { data: otwarte }] = await Promise.all([
+  const [{ data: subs }, { data: plany }, { data: uslugi }, { data: otwarte }, { data: salda }] = await Promise.all([
     supabase.from("athlete_subscriptions").select("*, offer_items(name, price)").order("start_month"),
     supabase.from("athlete_billing").select("athlete_id, auto_pay, stripe_pm_label, invoice"),
     supabase.from("charges").select("id, athlete_id, title, amount, due_date, status").neq("kind", "abonament").order("due_date", { ascending: false }).limit(500),
-    supabase.from("charges").select("athlete_id, amount, due_date").eq("status", "oczekuje"),
+    supabase.from("charges").select("athlete_id, amount, covered, due_date").eq("status", "oczekuje"),
+    supabase.rpc("salda"),
   ]);
   const dzis = dzisiaj();
   const biezacy = `${dzis.slice(0, 7)}-01`;
@@ -338,6 +421,7 @@ async function PlanyZawodnikow({
           const zal = (otwarte ?? []).filter((x) => x.athlete_id === zw.id && (x.due_date as string) < dzis);
           const jegoUslugi = (uslugi ?? []).filter((x) => x.athlete_id === zw.id).slice(0, 8);
           const faktura = (b?.invoice ?? {}) as Record<string, string>;
+          const nadplata = Number(((salda ?? []) as { athlete_id: string; nadplata: number }[]).find((x) => x.athlete_id === zw.id)?.nadplata ?? 0);
           return (
             <section key={zw.id} className="karta flex flex-col gap-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-linia pb-1.5">
@@ -346,8 +430,9 @@ async function PlanyZawodnikow({
                 </Link>
                 <span className="flex flex-wrap gap-1 text-[12px]">
                   {zal.length > 0 && (
-                    <span className="znaczek bg-ostrzezenie-tlo text-ostrzezenie">zaległość {kwotaPL(zal.reduce((a, x) => a + Number(x.amount), 0))}</span>
+                    <span className="znaczek bg-ostrzezenie-tlo text-ostrzezenie">zaległość {kwotaPL(zal.reduce((a, x) => a + Number(x.amount) - Number(x.covered), 0))}</span>
                   )}
+                  {nadplata > 0 && <span className="znaczek bg-ok-tlo text-ok">nadpłata {kwotaPL(nadplata)}</span>}
                   {b?.auto_pay && b.stripe_pm_label && <span className="znaczek bg-ok-tlo text-ok">automat: {b.stripe_pm_label as string}</span>}
                   {faktura.nip && <span className="znaczek bg-tlo text-szary">FV: {faktura.firma || "firma"} · NIP {faktura.nip}</span>}
                 </span>
@@ -561,6 +646,10 @@ async function UstawieniaIntegracji() {
           <label className="flex flex-col gap-0.5 sm:col-span-2">
             <span className="etykieta">Termin płatności za pakiet (dni od 1. dnia miesiąca)</span>
             <input name="dni" className="pole w-24" inputMode="numeric" defaultValue={u.dni_na_zaplate ?? 0} />
+          </label>
+          <label className="flex flex-col gap-0.5 sm:col-span-2">
+            <span className="etykieta">Termin płatności za trening 1/1 (dni od treningu)</span>
+            <input name="dni_1na1" className="pole w-24" inputMode="numeric" defaultValue={u.dni_na_zaplate_1na1 ?? 7} />
           </label>
         </FormularzAkcji>
       </section>

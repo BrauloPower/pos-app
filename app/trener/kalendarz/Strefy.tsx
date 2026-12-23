@@ -1,6 +1,6 @@
 import { czasGodz, liczbaPL } from "@/lib/format-sport";
 import { dataPL } from "@/lib/daty";
-import { REGULY } from "@/lib/plan/analiza";
+import { stanFormy } from "@/lib/plan/forma";
 import { KOLORY_STREF, NAZWY_STREF } from "@/lib/plan/kroki";
 import type { OkresTreningu, Porownanie } from "@/lib/plan/porownanie";
 import { DNI_6_TYG } from "@/lib/plan/porownanie";
@@ -44,9 +44,6 @@ export function StrefyTygodnia({ strefy, plan }: { strefy: SumaStref; plan: numb
     </div>
   );
 }
-
-const stanFormy = (tsb: number) =>
-  tsb < REGULY.tsbNisko ? { kolor: "#FF7A7A", nazwa: "duże zmęczenie" } : tsb > REGULY.tsbSwiezo ? { kolor: "#5CC8FF", nazwa: "świeży" } : { kolor: "#4ADE94", nazwa: "w normie" };
 
 /** TSB na niedzielę danego tygodnia: CTL minus ATL. */
 export function Tsb({ dzien, ctl, atl, prognoza, duzy = false }: { dzien: string; ctl: number | null; atl: number | null; prognoza: boolean; duzy?: boolean }) {

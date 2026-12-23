@@ -7,7 +7,8 @@ import { zaplac } from "@/app/zawodnik/pakiet/actions";
 export interface NaleznoscZawodnika {
   id: string;
   title: string;
-  amount: number;
+  amount: number; // ile zostało do zapłaty
+  calosc: number;
   due_date: string;
   zalegla: boolean;
 }
@@ -40,6 +41,7 @@ export function Naleznosci({ lista, online, automat }: { lista: NaleznoscZawodni
                 <span className={`text-[12px] ${n.zalegla ? "font-bold text-ostrzezenie" : "text-szary"}`}>
                   termin {n.due_date.split("-").reverse().join(".")}
                   {n.zalegla ? " · po terminie" : ""}
+                  {n.calosc > n.amount ? ` · wpłacono ${zl(n.calosc - n.amount)} z ${zl(n.calosc)}` : ""}
                 </span>
               </span>
               <b className="font-mono">{zl(n.amount)}</b>
