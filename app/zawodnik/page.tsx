@@ -12,6 +12,7 @@ import { wersjaZgody } from "@/lib/zgody";
 import { Pierscien } from "@/components/Pierscien";
 import { dataPL, dniTygodnia, dodajDni, dzisiaj, krotkiDzien, poniedzialek } from "@/lib/daty";
 import { czas, liczbaPL, NAZWA_SPORTU, procent, rodzajSportu, tempoLubPredkosc } from "@/lib/format-sport";
+import { NAZWA_ASYSTENTA } from "@/lib/moduly";
 
 /** Barwa okna i znak sportu. */
 const SPORT: Record<string, { kolor: string; znak: string }> = {
@@ -103,7 +104,7 @@ export default async function StartZawodnika() {
           <Link href="/zawodnik/asystent" className="flex items-center gap-2.5 text-atrament no-underline">
             <Ikona nazwa="agent" rozmiar={24} kolorowa />
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-[15px] font-bold">Asystent {company.short_name || company.name}</span>
+              <span className="text-[15px] font-bold">{NAZWA_ASYSTENTA}</span>
               <span className="text-[13px] text-szary">Zapytaj o swoje treningi i plan</span>
             </span>
             <span aria-hidden="true">→</span>

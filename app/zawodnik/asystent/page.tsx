@@ -5,13 +5,14 @@ import type { WiadomoscAI } from "@/lib/ai/typy";
 import { ustawieniaAI } from "@/lib/ai/ustawienia";
 import { getAppSettings, modulWidoczny } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
+import { NAZWA_ASYSTENTA } from "@/lib/moduly";
 
 export const metadata = { title: "Asystent" };
 
 export default async function StronaAsystenta({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const ja = await requireOnboarded("athlete");
   const [{ q }, ustawienia, supabase] = await Promise.all([searchParams, getAppSettings(), createClient()]);
-  const nazwa = `Asystent ${ustawienia.company.short_name || ustawienia.company.name}`;
+  const nazwa = NAZWA_ASYSTENTA;
   const dziala = ustawieniaAI(ustawienia.company.ai).polaczony && modulWidoczny(ustawienia, "asystent", "zawodnik");
   const [{ data: zgoda }, { data: ostatnia }] = await Promise.all([
     supabase.rpc("ma_zgode_ai", { p_user: ja.id }),

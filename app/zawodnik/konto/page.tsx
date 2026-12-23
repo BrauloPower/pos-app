@@ -2,6 +2,7 @@ import { requireOnboarded } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getAppSettings, modulWidoczny } from "@/lib/settings";
 import { FormularzAkcji } from "@/components/FormularzAkcji";
+import { SzczegolyZgody, TrescZgody } from "@/components/TrescZgody";
 import { zgodaWazna, ZGODY } from "@/lib/zgody";
 import type { AktualnaZgoda } from "@/lib/types";
 import { zapiszMojProfil } from "@/app/trener/ustawienia/actions";
@@ -117,7 +118,8 @@ export default async function KontoZawodnika() {
                   {udzielona ? "udzielona" : "brak"}
                 </span>
               </div>
-              <p className="m-0 text-xs text-szary">{ZGODY[typ].tresc}</p>
+              <TrescZgody typ={typ} />
+              <SzczegolyZgody typ={typ} />
               {typ === "health_data" && udzielona ? (
                 <p className="m-0 text-xs font-semibold text-ostrzezenie">
                   Bez tej zgody trener nie będzie widział Twoich danych treningowych i wellness.

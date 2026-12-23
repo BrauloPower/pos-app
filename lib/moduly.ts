@@ -27,3 +27,6 @@ export const NAZWY_ROL = {
   sc_coach: "Trener motoryczny",
   athlete: "Zawodnik",
 } as const;
+
+/** Nazwa, którą widzi zawodnik; ta sama co w treści zgody. */
+export const NAZWA_ASYSTENTA = "Asystent POS";

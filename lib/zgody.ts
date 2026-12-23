@@ -3,13 +3,13 @@ import type { TypZgody } from "@/lib/types";
 // Treść zgód – wersja zapisywana razem ze zgodą. Po zmianie treści podnieś wersję tej zgody.
 // Wersję zgody „ai” sprawdza też baza (funkcja ma_zgode_ai) – zmieniaj ją razem z migracją.
 // Ostateczne brzmienie warto skonsultować ze specjalistą od RODO.
-const WERSJE: Record<TypZgody, string> = { terms: "1", privacy: "1", health_data: "1", cycle_phase: "1", ai: "3" };
+const WERSJE: Record<TypZgody, string> = { terms: "1", privacy: "1", health_data: "1", cycle_phase: "1", ai: "4" };
 export const wersjaZgody = (typ: TypZgody): string => WERSJE[typ];
 
 /** Zgoda liczy się tylko na obecną treść. */
 export const zgodaWazna = (z: { type: TypZgody; granted: boolean; document_version: string }): boolean => z.granted && z.document_version === WERSJE[z.type];
 
-export const ZGODY: Record<TypZgody, { tytul: string; tresc: string; wymagana: (rola: string) => boolean }> = {
+export const ZGODY: Record<TypZgody, { tytul: string; korzysci?: string[]; tresc: string; szczegoly?: string; wymagana: (rola: string) => boolean }> = {
   terms: {
     tytul: "Regulamin",
     tresc: "Akceptuję regulamin korzystania z aplikacji.",
@@ -32,10 +32,18 @@ export const ZGODY: Record<TypZgody, { tytul: string; tresc: string; wymagana: (
       "Wyrażam zgodę na przetwarzanie informacji o fazie cyklu menstruacyjnego, aby trener mógł uwzględnić ją w planie. Zgoda jest dobrowolna i mogę ją wycofać w każdej chwili.",
     wymagana: () => false,
   },
+  // Treść musi zgadzać się z tym, co robi aplikacja: dane trafiają do Anthropic, także poza UE.
   ai: {
-    tytul: "Analiza z pomocą AI (opcjonalnie)",
+    tytul: "Dołącz asystenta POS",
+    korzysci: [
+      "Zadajesz proste pytania i od razu znajdujesz swoje treningi i rekordy.",
+      "Ty i trener macie lepszą analizę danych fitness.",
+      "Łatwiejsza kontrola postępów i czytelniejsze raporty.",
+    ],
     tresc:
-      "Wyrażam zgodę, aby moje dane treningowe i dane o zdrowiu (m.in. tętno, HRV, sen, wyniki badań, moje komentarze i notatki) były analizowane z pomocą modelu AI Claude firmy Anthropic: przez trenera oraz w asystencie, który odpowiada na moje pytania. Trener widzi moje rozmowy z asystentem. Dane są wysyłane bez imienia i nazwiska oraz bez fazy cyklu, ale mogą być przetwarzane i czasowo przechowywane poza Unią Europejską, m.in. w USA, gdzie ochrona danych może być słabsza niż w UE. AI tylko podpowiada, o planie decyduje trener. Zgoda jest dobrowolna, jej brak nie wpływa na współpracę i mogę ją wycofać w każdej chwili w zakładce Konto.",
+      "Zgadzam się, aby moje dane treningowe i o zdrowiu (np. tętno, sen, HRV, badania, komentarze) analizowała AI Claude firmy Anthropic, także na serwerach w USA. Dane służą tylko mojemu treningowi w aplikacji POS i są wysyłane bez imienia i nazwiska. Trener widzi moje pytania. Zgoda jest dobrowolna i mogę ją wycofać w każdej chwili.",
+    szczegoly:
+      "Danych nie sprzedajemy i nie używamy do reklam, a Anthropic nie uczy na nich swoich modeli. Może je czasowo przechowywać poza Unią Europejską, gdzie ochrona danych może być słabsza. Imię i nazwisko usuwamy automatycznie, ale ksywka wpisana w komentarzu może zostać wysłana. Fazy cyklu z aplikacji nie wysyłamy. AI tylko podpowiada, o planie decyduje trener. Brak zgody nie wpływa na współpracę. Zgodę wycofasz w zakładce Konto.",
     wymagana: () => false,
   },
 };

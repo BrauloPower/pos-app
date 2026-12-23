@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Komunikat } from "@/components/Komunikat";
+import { SzczegolyZgody, TrescZgody } from "@/components/TrescZgody";
 import { DYSCYPLINY } from "@/lib/moduly";
 import { ZGODY, zgodyDlaRoli } from "@/lib/zgody";
 import type { Rola } from "@/lib/types";
@@ -91,21 +92,24 @@ export function FormularzOnboardingu({
           const z = ZGODY[t];
           const wymagana = z.wymagana(rola);
           return (
-            <label key={t} className="flex items-start gap-3 rounded-2xl bg-tlo-pole p-3.5 text-sm">
-              <input type="checkbox" name={`zgoda_${t}`} required={wymagana} className="mt-1 size-5 shrink-0 accent-akcent" />
-              <span className="flex flex-col gap-1">
-                <span className="font-bold">
-                  {z.tytul}
-                  {wymagana ? <span className="text-ostrzezenie"> *</span> : null}
+            <div key={t} className="flex flex-col gap-2 rounded-2xl bg-tlo-pole p-3.5 text-sm">
+              <label className="flex items-start gap-3">
+                <input type="checkbox" name={`zgoda_${t}`} required={wymagana} className="mt-1 size-5 shrink-0 accent-akcent" />
+                <span className="flex flex-col gap-1">
+                  <span className="font-bold">
+                    {z.tytul}
+                    {wymagana ? <span className="text-ostrzezenie"> *</span> : null}
+                  </span>
+                  <TrescZgody typ={t} />
+                  {linki[t] ? (
+                    <a href={linki[t]} target="_blank" rel="noreferrer" className="font-semibold">
+                      Przeczytaj dokument
+                    </a>
+                  ) : null}
                 </span>
-                <span className="text-szary">{z.tresc}</span>
-                {linki[t] ? (
-                  <a href={linki[t]} target="_blank" rel="noreferrer" className="font-semibold">
-                    Przeczytaj dokument
-                  </a>
-                ) : null}
-              </span>
-            </label>
+              </label>
+              <SzczegolyZgody typ={t} />
+            </div>
           );
         })}
         <p className="m-0 text-xs text-szary">* zgoda wymagana do korzystania z aplikacji</p>
