@@ -9,6 +9,8 @@ import { progiZawodnika } from "@/lib/plan/progi-serwer";
 import { Zawody, type WpisZawodow } from "@/components/plan/Zawody";
 import { PrzyciskOceny } from "@/components/ocena/OcenaTreningu";
 import { ocenaZ } from "@/lib/ocena";
+import { ListaCwiczen } from "@/components/plan/ListaCwiczen";
+import { parsujCwiczenia } from "@/lib/plan/cwiczenia";
 import { Schodki } from "@/components/plan/Schodki";
 
 export const metadata = { title: "Plan" };
@@ -21,7 +23,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
   const nd = dodajDni(pon, 6);
   const supabase = await createClient();
   const [{ data: plan }, { data: zIntervals }, { data: akt }, { data: zawody }, progi] = await Promise.all([
-    supabase.from("plan_items").select("id, day, sport, name, description, steps, duration_secs, distance_m, tss_est").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd).order("sort"),
+    supabase.from("plan_items").select("id, day, sport, name, description, steps, exercises, motor, duration_secs, distance_m, tss_est").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd).order("sort"),
     supabase
       .from("planned_workouts")
       .select("id, day, name, sport, moving_time, training_load, description")
@@ -92,6 +94,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
                     <span className="text-[13px] text-szary">
                       {SPORTY.find((s) => s.kod === x.sport)?.nazwa ?? NAZWA_SPORTU[rodzajSportu(x.sport as string)]} · {czas(x.duration_secs as number | null)}
                       {x.tss_est ? ` · TSS ~${liczbaPL(x.tss_est as number)}` : ""}
+                      {x.motor ? " · trener motoryczny" : ""}
                       <span className="text-glowny group-open:hidden"> · szczegóły</span>
                     </span>
                   </span>
@@ -101,6 +104,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
                 <div className="mt-2 flex flex-col gap-1.5 rounded-2xl bg-tlo p-3 text-sm">
                   {struktura.length > 0 && <Schodki kroki={struktura} sport={x.sport as string} className="h-24 w-full rounded bg-tlo" />}
                   {x.description && <p className="m-0 whitespace-pre-line">{x.description as string}</p>}
+                  <ListaCwiczen lista={parsujCwiczenia(x.exercises)} />
                   {kroki.length > 0 && (
                     <ol className="m-0 flex flex-col gap-0.5 pl-5">
                       {kroki.map((k, i) => (
