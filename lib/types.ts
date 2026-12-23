@@ -1,5 +1,5 @@
 export type Rola = "head_coach" | "sc_coach" | "athlete";
-export type TypZgody = "terms" | "privacy" | "health_data" | "cycle_phase";
+export type TypZgody = "terms" | "privacy" | "health_data" | "cycle_phase" | "ai";
 
 export interface Profil {
   id: string;
@@ -41,6 +41,14 @@ export interface DaneFirmy {
   weekly_note_tags?: string[];
   file_categories?: string[];
   platnosci?: UstawieniaPlatnosci;
+  ai?: UstawieniaAI;
+}
+
+/** Agent AI: połączenie z Claude w Amazon Bedrock (klucz jest w Supabase Vault). */
+export interface UstawieniaAI {
+  polaczony?: boolean;
+  region?: string;
+  model?: string;
 }
 
 /** Ustawienia płatności (bez sekretów – te są w Supabase Vault). */
