@@ -18,8 +18,8 @@ export function HistoriaRozmow({ rozmowy }: { rozmowy: RozmowaNaLiscie[] }) {
   const [trwa, start] = useTransition();
   return (
     <section className="karta flex flex-col gap-2">
-      <h2 className="naglowek">Rozmowy z agentem</h2>
-      <p className="m-0 text-[13px] text-szary">Agent może przeszukiwać wszystkie rozmowy. Usunięta rozmowa znika też dla niego, ale zapisane z niej wpisy w pamięci zostają.</p>
+      <h2 className="naglowek">Rozmowy z asystentem</h2>
+      <p className="m-0 text-[13px] text-szary">Asystent może przeszukiwać wszystkie rozmowy. Usunięta rozmowa znika też dla niego, ale zapisane z niej wpisy w pamięci zostają.</p>
       {blad && <p role="alert" className="m-0 text-[13px] font-semibold text-ostrzezenie">{blad}</p>}
       {rozmowy.length === 0 && <p className="m-0 text-[13px] text-szary">Nie ma jeszcze rozmów.</p>}
       {rozmowy.map((r) => (
