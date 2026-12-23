@@ -281,8 +281,8 @@ team_mini = "".join(f'<a class="tm rv{f" d{i}" if i else ""}" href="/kadra"><spa
 
 home = f'''
 <section class="hero hero-dark hero-film"><div class="hero-bg"><video class="hero-v" muted loop playsinline preload="metadata" poster="/assets/img/hero-noga-poster.jpg" data-wide="/assets/hero-noga.mp4" data-tall="/assets/badanie-noga.mp4" data-tall-poster="/assets/img/badanie-noga-poster.jpg" aria-label="Zbliżenie na pracującą nogę zawodnika podczas badania wydolnościowego"></video></div>
-<div class="wrap"><span class="eyebrow rv">Power of Science Performance Lab</span>
-<h1 class="rv d1 h1s">Studio treningowo-diagnostyczne <span class="grad">dla sportowców w Bielsku-Białej</span></h1>
+<div class="wrap"><span class="eyebrow rv">Studio treningowo-diagnostyczne · Bielsko-Biała</span>
+<h1 class="rv d1 h1s">Trening zaczyna się <span class="grad">od zbadania organizmu i&nbsp;programowania</span></h1>
 <p class="lead rv d2">Performance Lab to miejsce, w którym diagnostyka spotyka trening. Badania wydolnościowe, bikefitting, opieka trenerska, trening motoryczny i regeneracja w jednym studiu. Prowadzą je trenerzy, którzy sami ścigali się na najwyższym poziomie.</p>
 <div class="hero-cta rv d3"><a class="btn btn-p" href="/kontakt">Umów wizytę {AR}</a><a class="btn btn-g" href="#uslugi">Zobacz usługi</a></div>
 <div class="hero-meta rv d3"><div><b>NIRS · MOXY · PNOE</b>trzy pomiary w jednym badaniu</div><div><b>~3 h</b>pełny bikefitting, bez pośpiechu</div><div><b>4,9 ★</b>41 opinii w Google</div></div></div>
