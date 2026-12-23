@@ -1,7 +1,11 @@
 name = "pos-www"
 compatibility_date = "2025-01-01"
+main = "worker.js"
 
 [assets]
 directory = "./public"
+binding = "ASSETS"
 html_handling = "drop-trailing-slash"
 not_found_handling = "404-page"
+# Filmy idą przez worker.js, żeby działały żądania Range (Safari na iPhonie). Wymaga Wranglera 4.20+.
+run_worker_first = [ "/assets/*.mp4" ]
