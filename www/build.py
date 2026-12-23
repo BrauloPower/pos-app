@@ -280,7 +280,7 @@ team_mini = "".join(f'<a class="tm rv{f" d{i}" if i else ""}" href="/kadra"><spa
                     for i, (a, n, r) in enumerate(TEAM_SHORT))
 
 home = f'''
-<section class="hero hero-dark"><div class="hero-bg"><video class="hero-v" muted loop playsinline preload="metadata" poster="/assets/img/hero-noga-poster.jpg" data-wide="/assets/hero-noga.mp4" data-tall="/assets/badanie-noga.mp4" data-tall-poster="/assets/img/badanie-noga-poster.jpg" aria-label="Zbliżenie na pracującą nogę zawodnika podczas badania wydolnościowego"></video></div>
+<section class="hero hero-dark hero-film"><div class="hero-bg"><video class="hero-v" muted loop playsinline preload="metadata" poster="/assets/img/hero-noga-poster.jpg" data-wide="/assets/hero-noga.mp4" data-tall="/assets/badanie-noga.mp4" data-tall-poster="/assets/img/badanie-noga-poster.jpg" aria-label="Zbliżenie na pracującą nogę zawodnika podczas badania wydolnościowego"></video></div>
 <div class="wrap"><span class="eyebrow rv">Power of Science Performance Lab</span>
 <h1 class="rv d1 h1s">Studio treningowo-diagnostyczne <span class="grad">dla sportowców w Bielsku-Białej</span></h1>
 <p class="lead rv d2">Performance Lab to miejsce, w którym diagnostyka spotyka trening. Badania wydolnościowe, bikefitting, opieka trenerska, trening motoryczny i regeneracja w jednym studiu. Prowadzą je trenerzy, którzy sami ścigali się na najwyższym poziomie.</p>
