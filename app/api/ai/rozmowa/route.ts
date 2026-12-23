@@ -7,6 +7,7 @@ import type { Tryb } from "@/lib/ai/typy";
 import { ustawieniaAI } from "@/lib/ai/ustawienia";
 import { getAppSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
+import { NAZWA_ASYSTENTA } from "@/lib/moduly";
 
 export const maxDuration = 300;
 
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
 
   const ust = ustawieniaAI((await getAppSettings()).company.ai);
   const klucz = ust.polaczony ? await kluczAI(ust.dostawca) : null;
-  if (!klucz) return blad("Agent nie jest jeszcze połączony. Zrób to w zakładce Agent AI.", 409);
+  if (!klucz) return blad(`Asystent nie jest jeszcze połączony. Zrób to w zakładce ${NAZWA_ASYSTENTA}.`, 409);
 
   const supabase = await createClient();
   if (zawodnik) {
