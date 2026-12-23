@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { FormularzAkcji } from "@/components/FormularzAkcji";
-import { DOSTAWCY, MODELE, REGIONY, type Dostawca, type PolaczenieAI } from "@/lib/ai/ustawienia";
+import { DOSTAWCY, MODELE, modelDomyslnyZawodnika, REGIONY, type Dostawca, type PolaczenieAI } from "@/lib/ai/ustawienia";
 import { polaczAgenta } from "./actions";
 
 /** Wybór dostawcy, klucz i model. Klucza nigdy nie pokazujemy z powrotem. */
@@ -36,13 +36,26 @@ export function FormularzPolaczenia({ ust }: { ust: PolaczenieAI }) {
           </label>
         )}
         <label className="flex flex-col gap-0.5">
-          <span className="etykieta">Model</span>
+          <span className="etykieta">Model dla Ciebie</span>
           <select key={dostawca} name="model" className="pole" defaultValue={zapisany ? ust.model : undefined}>
             {MODELE.filter((m) => m.dostawca === dostawca).map((m) => (
               <option key={m.id} value={m.id}>{m.nazwa}</option>
             ))}
           </select>
         </label>
+        <label className="flex flex-col gap-0.5">
+          <span className="etykieta">Model dla asystenta zawodników</span>
+          <select key={dostawca} name="model_zawodnika" className="pole" defaultValue={zapisany ? ust.modelZawodnika : modelDomyslnyZawodnika(dostawca)}>
+            {MODELE.filter((m) => m.dostawca === dostawca).map((m) => (
+              <option key={m.id} value={m.id}>{m.nazwa}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-0.5">
+          <span className="etykieta">Limit pytań jednego zawodnika na dzień</span>
+          <input name="limit_zawodnika" type="number" min={1} max={200} required className="pole" defaultValue={ust.limitZawodnika} />
+        </label>
+        <p className="m-0 text-[12px] text-szary">Asystenta zawodników wyłączysz w Ustawieniach, w widoczności okienek.</p>
       </FormularzAkcji>
       <details className="text-[13px]" open={!zapisany}>
         <summary className="cursor-pointer font-bold text-glowny">Jak zdobyć klucz</summary>

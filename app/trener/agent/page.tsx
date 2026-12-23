@@ -12,10 +12,11 @@ import { FormularzPolaczenia } from "./FormularzPolaczenia";
 import { HistoriaRozmow, type RozmowaNaLiscie } from "./HistoriaRozmow";
 import { NowyWpis } from "./NowyWpis";
 import { Odlacz } from "./Odlacz";
+import { PytaniaZawodnikow, type PytanieNaLiscie } from "./PytaniaZawodnikow";
 
 export const metadata = { title: "Agent AI" };
 
-const WIDOKI = { pamiec: "Pamięć i zasady", wiedza: "Baza wiedzy", rozmowy: "Rozmowy", polaczenie: "Połączenie" } as const;
+const WIDOKI = { pamiec: "Pamięć i zasady", wiedza: "Baza wiedzy", pytania: "O co pytają zawodnicy", rozmowy: "Twoje rozmowy", polaczenie: "Połączenie" } as const;
 type Widok = keyof typeof WIDOKI;
 
 export default async function StronaAgenta({ searchParams }: { searchParams: Promise<{ widok?: string; z?: string }> }) {
@@ -48,6 +49,7 @@ export default async function StronaAgenta({ searchParams }: { searchParams: Pro
       )}
       {w === "pamiec" && <Pamiec zawodnicy={zawodnicy} nazwy={nazwy} wybrany={z && nazwy[z] ? z : null} />}
       {w === "wiedza" && <Wiedza />}
+      {w === "pytania" && <Pytania zawodnicy={zawodnicy} wybrany={z && nazwy[z] ? z : null} />}
       {w === "rozmowy" && <Rozmowy nazwy={nazwy} />}
       {w === "polaczenie" && <Polaczenie ust={ust} zawodnicy={zawodnicy} />}
     </>
@@ -56,7 +58,7 @@ export default async function StronaAgenta({ searchParams }: { searchParams: Pro
 
 async function Pamiec({ zawodnicy, nazwy, wybrany }: { zawodnicy: { id: string; nazwa: string }[]; nazwy: Record<string, string>; wybrany: string | null }) {
   const supabase = await createClient();
-  const { data } = await supabase.from("ai_memory").select("id, athlete_id, category, content, status, origin, basis").neq("status", "odrzucona").order("created_at", { ascending: false }).limit(1000);
+  const { data } = await supabase.from("ai_memory").select("id, athlete_id, category, content, status, origin, basis, dla_zawodnika").neq("status", "odrzucona").order("created_at", { ascending: false }).limit(1000);
   const wpisy = (data ?? []) as WpisPamieci[];
   const propozycje = wpisy.filter((p) => p.status === "propozycja");
   const zasady = wpisy.filter((p) => p.status === "aktywna" && !p.athlete_id);
@@ -78,7 +80,7 @@ async function Pamiec({ zawodnicy, nazwy, wybrany }: { zawodnicy: { id: string; 
       )}
       <section className="karta flex flex-col gap-2">
         <h2 className="naglowek">Twoje zasady</h2>
-        <p className="m-0 text-[13px] text-szary">Twoja metodyka i sposób pracy. Agent stosuje je u wszystkich zawodników i stawia przed badaniami.</p>
+        <p className="m-0 text-[13px] text-szary">Twoja metodyka i sposób pracy. Agent stosuje je u wszystkich zawodników i stawia przed badaniami. Zawodnicy ich nie widzą, chyba że przy wpisie klikniesz „udostępnij asystentowi zawodników”.</p>
         <NowyWpis zawodnikId={null} przyklad="np. W tygodniu startowym zostawiam dwa krótkie bodźce powyżej progu i ścinam objętość o połowę." />
         {zasady.map((p) => (
           <WpisPamieciKarta key={p.id + p.content} wpis={p} />
@@ -131,14 +133,52 @@ async function Rozmowy({ nazwy }: { nazwy: Record<string, string> }) {
   return <HistoriaRozmow rozmowy={[...mapa.values()].sort((a, b) => (a.ostatnia < b.ostatnia ? 1 : -1))} />;
 }
 
+/** Ostatnie pytania zawodników do ich asystenta, z odpowiedzią po rozwinięciu. */
+async function Pytania({ zawodnicy, wybrany }: { zawodnicy: { id: string; nazwa: string }[]; wybrany: string | null }) {
+  const supabase = await createClient();
+  let q = supabase.from("asystent_wiadomosci").select("id, session_id, athlete_id, role, content, created_at");
+  if (wybrany) q = q.eq("athlete_id", wybrany);
+  const [{ data }, { data: osoby }] = await Promise.all([
+    q.order("id", { ascending: false }).limit(300),
+    supabase.from("profiles").select("id, first_name, last_name, email").eq("role", "athlete"), // także nieaktywni
+  ]);
+  const kto = new Map((osoby ?? []).map((o) => [o.id as string, imieNazwisko(o as never)]));
+  const wiersze = (data ?? []) as { id: number; session_id: string; athlete_id: string; role: string; content: string; created_at: string }[];
+  const pytania: PytanieNaLiscie[] = [];
+  const odpowiedzi = new Map<string, string>(); // najbliższa późniejsza odpowiedź w tej rozmowie
+  for (const m of wiersze) {
+    if (m.role === "assistant") odpowiedzi.set(m.session_id, m.content);
+    else {
+      pytania.push({ id: m.id, sesja: m.session_id, zawodnikId: m.athlete_id, kto: kto.get(m.athlete_id) ?? "Zawodnik", kiedy: m.created_at, pytanie: m.content, odpowiedz: odpowiedzi.get(m.session_id) ?? "" });
+      odpowiedzi.delete(m.session_id);
+    }
+  }
+  const znaczek = (aktywny: boolean) => `min-h-7 rounded-full border px-2.5 py-1 text-[12px] font-semibold no-underline ${aktywny ? "border-white bg-white text-ciemny" : "border-ramka bg-tlo text-atrament"}`;
+  return (
+    <section className="karta flex flex-col gap-2">
+      <h2 className="naglowek">O co pytają zawodnicy</h2>
+      <p className="m-0 text-[13px] text-szary">Najnowsze pytania do asystenta. Kliknij, żeby zobaczyć odpowiedź. Zawodnicy wiedzą, że widzisz te rozmowy.</p>
+      <nav aria-label="Zawodnicy" className="flex flex-wrap gap-1.5">
+        <Link href="/trener/agent?widok=pytania" className={znaczek(!wybrany)}>Wszyscy</Link>
+        {zawodnicy.map((o) => (
+          <Link key={o.id} href={`/trener/agent?widok=pytania&z=${o.id}`} className={znaczek(o.id === wybrany)}>{o.nazwa}</Link>
+        ))}
+      </nav>
+      <PytaniaZawodnikow pytania={pytania} />
+    </section>
+  );
+}
+
 async function Polaczenie({ ust, zawodnicy }: { ust: PolaczenieAI; zawodnicy: { id: string; nazwa: string }[] }) {
   const supabase = await createClient();
   const miesiac = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" }).slice(0, 7);
-  const [{ data: zuzycie }, { data: zgody }] = await Promise.all([
+  const [{ data: moje }, { data: zawodnikow }, { data: zgody }] = await Promise.all([
     supabase.from("ai_messages").select("usage").eq("role", "assistant").gte("created_at", `${miesiac}-01`).limit(5000),
+    supabase.from("asystent_wiadomosci").select("usage").eq("role", "assistant").gte("created_at", `${miesiac}-01`).limit(5000),
     supabase.from("current_consents").select("user_id, type, granted, document_version").in("type", ["ai", "health_data"]),
   ]);
-  const koszt = (zuzycie ?? []).reduce((s, x) => s + kosztUsd(x.usage as Zuzycie), 0);
+  const suma = (l: { usage: unknown }[] | null) => (l ?? []).reduce((s, x) => s + kosztUsd(x.usage as Zuzycie), 0);
+  const usd = (x: number) => x.toFixed(2).replace(".", ",");
   const ma = (id: string, typ: string) => (zgody ?? []).some((g) => g.user_id === id && g.type === typ && zgodaWazna(g as AktualnaZgoda));
   const bez = zawodnicy.filter((o) => !(ma(o.id, "ai") && ma(o.id, "health_data")));
 
@@ -155,7 +195,7 @@ async function Polaczenie({ ust, zawodnicy }: { ust: PolaczenieAI; zawodnicy: { 
       <section className="karta flex flex-col gap-2 text-sm">
         <h2 className="naglowek">Koszt i dane</h2>
         <p className="m-0">
-          Ten miesiąc: ok. <b>{koszt.toFixed(2).replace(".", ",")} USD</b> (liczba odpowiedzi: {(zuzycie ?? []).length}). To szacunek, rachunek wystawia {ust.dostawca === "bedrock" ? "AWS" : "Anthropic"}.
+          Ten miesiąc: ok. <b>{usd(suma(moje) + suma(zawodnikow))} USD</b>, w tym Twój agent {usd(suma(moje))} USD (odpowiedzi: {(moje ?? []).length}) i asystent zawodników {usd(suma(zawodnikow))} USD (odpowiedzi: {(zawodnikow ?? []).length}). To szacunek, rachunek wystawia {ust.dostawca === "bedrock" ? "AWS" : "Anthropic"}.
         </p>
         <p className="m-0 text-szary">{ust.dostawca === "bedrock" ? "Zapytania są przetwarzane w regionach Unii Europejskiej." : "Zapytania mogą być przetwarzane i czasowo przechowywane poza UE, m.in. w USA. Zawodnicy są o tym informowani w treści zgody."} Agent dostaje dane bez imion i nazwisk. Zdrobnienia i ksywki wpisane w komentarzach mogą się jednak przedostać.</p>
         <h3 className="m-0 mt-2 text-sm font-bold">Zgody zawodników: {zawodnicy.length - bez.length} z {zawodnicy.length}</h3>

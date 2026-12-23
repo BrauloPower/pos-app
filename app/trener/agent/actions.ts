@@ -8,7 +8,7 @@ import type { DaneFirmy, UstawieniaAI } from "@/lib/types";
 import { klientAI, kluczAI, opisBledu, SEKRET } from "@/lib/ai/klient";
 import { podzielNaFragmenty } from "@/lib/ai/fragmenty";
 import { KATEGORIE_PAMIECI, type Tryb, type WiadomoscAI, type WpisPamieci } from "@/lib/ai/typy";
-import { DOSTAWCY, modelDomyslny, poprawnyDostawca, poprawnyModel, poprawnyRegion, REGION_DOMYSLNY, ustawieniaAI } from "@/lib/ai/ustawienia";
+import { DOSTAWCY, modelDomyslny, modelDomyslnyZawodnika, poprawnyDostawca, poprawnyLimit, poprawnyModel, poprawnyRegion, REGION_DOMYSLNY, ustawieniaAI } from "@/lib/ai/ustawienia";
 import { getAppSettings } from "@/lib/settings";
 import type { ProgiSportow } from "@/lib/plan/progi";
 import { progiZawodnika } from "@/lib/plan/progi-serwer";
@@ -52,16 +52,16 @@ export async function wczytajRozmowe(zawodnik: string | null, tryb: Tryb): Promi
   // Wpisy pamięci mogły się zmienić od czasu rozmowy
   const ids = [...new Set(wiadomosci.flatMap((w) => (w.extra?.pamiec ?? []).map((p) => p.id)))];
   if (ids.length) {
-    const { data: teraz } = await supabase.from("ai_memory").select("id, athlete_id, category, content, status, origin, basis").in("id", ids);
+    const { data: teraz } = await supabase.from("ai_memory").select("id, athlete_id, category, content, status, origin, basis, dla_zawodnika").in("id", ids);
     const mapa = new Map(((teraz ?? []) as WpisPamieci[]).map((p) => [p.id, p]));
     for (const w of wiadomosci) if (w.extra?.pamiec) w.extra = { ...w.extra, pamiec: w.extra.pamiec.flatMap((p) => mapa.get(p.id) ?? []) };
   }
   return { polaczony: ustawieniaAI(ust.company.ai).polaczony, zgoda: zgoda.data === true, sesja, wiadomosci, progi };
 }
 
-export async function usunRozmowe(sesja: string): Promise<Stan> {
+export async function usunRozmowe(sesja: string, asystent = false): Promise<Stan> {
   await requireRole("head_coach");
-  const { error } = await (await createClient()).from("ai_messages").delete().eq("session_id", sesja);
+  const { error } = await (await createClient()).from(asystent ? "asystent_wiadomosci" : "ai_messages").delete().eq("session_id", sesja);
   odswiez();
   return error ? { blad: "Nie udało się usunąć." } : { ok: "Usunięto rozmowę." };
 }
@@ -87,6 +87,14 @@ export async function ocenWpis(id: string, zatwierdz: boolean): Promise<Stan> {
   const { error } = await (await createClient()).from("ai_memory").update({ status: zatwierdz ? "aktywna" : "odrzucona" }).eq("id", id);
   odswiez();
   return error ? { blad: "Nie udało się zapisać." } : { ok: zatwierdz ? "Zapamiętane." : "Odrzucone." };
+}
+
+/** Czy asystent może mówić o tym wpisie zawodnikom. */
+export async function udostepnijWpis(id: string, tak: boolean): Promise<Stan> {
+  await requireRole("head_coach");
+  const { error } = await (await createClient()).from("ai_memory").update({ dla_zawodnika: tak === true }).eq("id", id);
+  odswiez();
+  return error ? { blad: "Nie udało się zapisać." } : { ok: tak ? "Udostępniono." : "Tylko dla Ciebie." };
 }
 
 export async function usunWpis(id: string): Promise<Stan> {
@@ -158,6 +166,8 @@ export async function polaczAgenta(_: Stan, fd: FormData): Promise<Stan> {
   const region = poprawnyRegion(fd.get("region")) ? String(fd.get("region")) : REGION_DOMYSLNY;
   const wybrany = fd.get("model");
   const model = poprawnyModel(wybrany, dostawca) ? wybrany : modelDomyslny(dostawca);
+  const wybranyZ = fd.get("model_zawodnika");
+  const modelZawodnika = poprawnyModel(wybranyZ, dostawca) ? wybranyZ : modelDomyslnyZawodnika(dostawca);
   const nowy = String(fd.get("klucz") ?? "").trim();
   const klucz = nowy || (await kluczAI(dostawca));
   if (!klucz) return { blad: "Wklej klucz API." };
@@ -166,7 +176,8 @@ export async function polaczAgenta(_: Stan, fd: FormData): Promise<Stan> {
   if (/^sk-ant-(oat|ort)/.test(klucz)) return { blad: "To token logowania z abonamentu Claude. Potrzebny jest klucz API z Claude Console › API keys." };
   if (/^sk-ant-admin/.test(klucz)) return { blad: "To klucz administratora. Potrzebny jest zwykły klucz API z Claude Console › API keys." };
   try {
-    await klientAI(dostawca, klucz, region).messages.create({ model, max_tokens: 1000, output_config: { effort: "low" }, messages: [{ role: "user", content: "Odpowiedz jednym słowem: OK" }] });
+    const klient = klientAI(dostawca, klucz, region);
+    await Promise.all([...new Set([model, modelZawodnika])].map((m) => klient.messages.create({ model: m, max_tokens: 1000, output_config: { effort: "low" }, messages: [{ role: "user", content: "Odpowiedz jednym słowem: OK" }] })));
   } catch (e) {
     return { blad: opisBledu(e, dostawca) };
   }
@@ -174,7 +185,7 @@ export async function polaczAgenta(_: Stan, fd: FormData): Promise<Stan> {
     const { error } = await createAdminClient().rpc("ustaw_sekret_aplikacji", { p_nazwa: SEKRET[dostawca], p_wartosc: nowy });
     if (error) return { blad: "Połączenie działa, ale nie udało się zapisać klucza." };
   }
-  await zapiszUstawieniaAI({ polaczony: true, dostawca, region, model });
+  await zapiszUstawieniaAI({ polaczony: true, dostawca, region, model, model_zawodnika: modelZawodnika, limit_zawodnika: poprawnyLimit(fd.get("limit_zawodnika")) });
   revalidatePath("/", "layout");
   return { ok: "Połączono. Agent jest gotowy." };
 }
