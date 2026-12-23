@@ -10,4 +10,4 @@ Wygląd: `public/assets/style.css` i `public/assets/main.js`. Treści i ceny: w 
 - `public/_redirects` – przekierowania 301 ze starych adresów Wix.
 - `public/_headers` – `noindex` na czas podglądu (usunąć przy przenosinach domeny).
 
-- Film `public/assets/badanie-noga.mp4` i plakat `public/assets/img/badanie-noga-poster.jpg` nie są w repozytorium (jest publiczne). Leżą w folderze wdrożeniowym na Macu i muszą tam być przed `wrangler deploy`.
+- Filmy główne `public/assets/hero-noga.mp4` (poziomy) i `public/assets/badanie-noga.mp4` (pionowy, telefony) oraz plakaty `public/assets/img/hero-noga-poster.jpg` i `badanie-noga-poster.jpg` nie są w repozytorium (jest publiczne). Leżą w folderze wdrożeniowym na Macu i muszą tam być przed `wrangler deploy`.

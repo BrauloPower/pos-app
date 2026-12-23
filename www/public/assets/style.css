@@ -464,3 +464,5 @@ a.pc:hover{border-color:rgba(56,182,255,.5);transform:translateY(-3px)}
 .hero h1.h1s{font-size:clamp(40px,5.8vw,86px);max-width:1100px}
 .hero-dark .hero-bg img{object-position:30% 35%;filter:brightness(.55) saturate(.9)}
 .hero-dark .hero-bg:after{background:linear-gradient(180deg,rgba(8,26,58,.7) 0%,rgba(8,26,58,.45) 40%,rgba(8,26,58,.85) 80%,var(--bg) 100%),linear-gradient(90deg,rgba(8,26,58,.85),rgba(8,26,58,.35) 75%)}
+
+.hero-bg video{width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.62) saturate(.92)}

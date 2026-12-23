@@ -280,7 +280,7 @@ team_mini = "".join(f'<a class="tm rv{f" d{i}" if i else ""}" href="/kadra"><spa
                     for i, (a, n, r) in enumerate(TEAM_SHORT))
 
 home = f'''
-<section class="hero hero-dark"><div class="hero-bg">{img("badanie-maska", "Zawodnik podczas badania wydolnościowego z maską do ergospirometrii", eager=True)}</div>
+<section class="hero hero-dark"><div class="hero-bg"><video class="hero-v" muted loop playsinline preload="metadata" poster="/assets/img/hero-noga-poster.jpg" data-wide="/assets/hero-noga.mp4" data-tall="/assets/badanie-noga.mp4" data-tall-poster="/assets/img/badanie-noga-poster.jpg" aria-label="Zbliżenie na pracującą nogę zawodnika podczas badania wydolnościowego"></video></div>
 <div class="wrap"><span class="eyebrow rv">Power of Science Performance Lab</span>
 <h1 class="rv d1 h1s">Studio treningowo-diagnostyczne <span class="grad">dla sportowców w Bielsku-Białej</span></h1>
 <p class="lead rv d2">Performance Lab to miejsce, w którym diagnostyka spotyka trening. Badania wydolnościowe, bikefitting, opieka trenerska, trening motoryczny i regeneracja w jednym studiu. Prowadzą je trenerzy, którzy sami ścigali się na najwyższym poziomie.</p>
@@ -291,14 +291,6 @@ home = f'''
 <div class="mq"><div class="mq-t">{"".join(f"<span>{w}</span>" for w in ["Kolarstwo szosowe", "Triathlon", "Bieganie", "MTB", "Pływanie", "Badania NIRS", "Bikefitting", "Trening motoryczny", "Tlenoterapia"] * 2)}</div></div>
 
 {STATS}
-
-<section class="sec sec-t"><div class="wrap"><div class="split">
-<div class="media rv"><video class="autov" muted loop playsinline preload="metadata" poster="/assets/img/badanie-noga-poster.jpg" aria-label="Zbliżenie na pracującą nogę zawodnika podczas badania wydolnościowego na trenażerze"><source src="/assets/badanie-noga.mp4" type="video/mp4"></video>
-<div class="tag"><b>NIRS · MOXY</b>natlenienie mięśnia w czasie rzeczywistym</div></div>
-<div><span class="eyebrow rv">Badanie na żywo</span><h2 class="rv d1">Widzimy, jak pracuje mięsień</h2>
-<p class="rv d2">Czujnik NIRS na udzie mierzy natlenienie mięśnia przez cały wysiłek, a ergospirometria PNOE analizuje wymianę gazową. Parametry rejestrujemy w sposób ciągły, co daje pełniejszy obraz niż pojedyncze pomiary mleczanu.</p>
-<p class="rv d2">Z badania wychodzisz z progami, limiterami i konkretnym kierunkiem treningu.</p>
-<a class="btn btn-p rv d3" href="/badania-wydolnosciowe" style="margin-top:30px">Zobacz badania wydolnościowe {AR}</a></div></div></div></section>
 
 <section class="sec sec-t" id="uslugi"><div class="wrap">
 {head("Oferta", "Diagnostyka, trening,<br>regeneracja", "Trzy gałęzie jednego procesu. Najpierw mierzymy, potem prowadzimy trening i dbamy o regenerację.")}

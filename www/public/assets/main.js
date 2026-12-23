@@ -53,12 +53,17 @@
     }));
   }
 
-  // film w tle sekcji: gra tylko wtedy, gdy jest na ekranie
-  const noMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.querySelectorAll('video.autov').forEach(v => {
-    if (noMotion) { v.controls = true; return; }
-    new IntersectionObserver(es => es.forEach(e => { e.isIntersecting ? v.play().catch(() => { v.controls = true; }) : v.pause(); }), { threshold: .35 }).observe(v);
-  });
+  // film główny: poziomy kadr na szerokich ekranach, pionowy na telefonach; bez ruchu zostaje sam plakat
+  const hv = document.querySelector('video.hero-v');
+  if (hv) {
+    const tall = matchMedia('(max-width: 820px), (orientation: portrait)').matches;
+    if (tall) hv.poster = hv.dataset.tallPoster;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      hv.src = tall ? hv.dataset.tall : hv.dataset.wide;
+      hv.play().catch(() => {});
+      new IntersectionObserver(es => es.forEach(e => { e.isIntersecting ? hv.play().catch(() => {}) : hv.pause(); })).observe(hv);
+    }
+  }
 
   // galeria
   const lb = document.querySelector('.lb');
