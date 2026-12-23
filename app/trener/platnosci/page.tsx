@@ -99,7 +99,7 @@ function FormularzPozycji({
   rodzaje: { id: unknown; name: unknown }[];
 }) {
   return (
-    <FormularzAkcji akcja={zapiszPozycje} przycisk={o ? "Zapisz" : "Dodaj"} className="grid gap-2 sm:grid-cols-2">
+    <FormularzAkcji zachowaj={!!o} akcja={zapiszPozycje} przycisk={o ? "Zapisz" : "Dodaj"} className="grid gap-2 sm:grid-cols-2">
       {o && <input type="hidden" name="id" value={o.id} />}
       <label className="flex flex-col gap-0.5">
         <span className="etykieta">Rodzaj</span>
@@ -458,7 +458,7 @@ async function PlanyZawodnikow({
                       <span className="ml-auto text-[12px] font-bold text-glowny">edytuj</span>
                     </summary>
                     {p.note && <p className="m-0 mt-1 text-[12px] text-szary">{p.note as string}</p>}
-                    <FormularzAkcji akcja={zapiszPakietZawodnika} przycisk="Zapisz" className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <FormularzAkcji zachowaj akcja={zapiszPakietZawodnika} przycisk="Zapisz" className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                       <input type="hidden" name="id" value={p.id as string} />
                       <input type="hidden" name="athlete_id" value={zw.id} />
                       <select name="item_id" className="pole col-span-2" defaultValue={p.item_id as string}>
@@ -621,7 +621,7 @@ async function UstawieniaIntegracji() {
           Status klucza: {fakturowoOk ? <b className="text-ok">zapisany</b> : <b className="text-szary">brak</b>}. Klucz API (api_id) i adres API
           znajdziesz w Fakturowo: Konto → API. Faktura powstaje przyciskiem „FV” przy należności; do KSeF wysyłasz ją w Fakturowo.
         </p>
-        <FormularzAkcji akcja={zapiszFakturowo} przycisk="Zapisz" className="grid gap-2 sm:grid-cols-2">
+        <FormularzAkcji zachowaj akcja={zapiszFakturowo} przycisk="Zapisz" className="grid gap-2 sm:grid-cols-2">
           <input name="api_id" type="password" autoComplete="off" className="pole font-mono sm:col-span-2" placeholder={fakturowoOk ? "klucz zapisany – wpisz, aby zmienić" : "api_id"} />
           <input name="url" className="pole sm:col-span-2" placeholder="https://www.fakturowo.pl/api" defaultValue={u.fakturowo_url ?? ""} />
           <label className="flex flex-col gap-0.5">
