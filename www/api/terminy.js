@@ -35,6 +35,13 @@ export function podziel(wydarzenia, haslo) {
   return { starty: [...new Set(starty)].sort((a, b) => a - b), zajete };
 }
 
+/** Godziny zajęte w prywatnych kalendarzach prowadzących. Wpisy całodniowe to zwykle notatki i wyjazdy, więc nie blokują. */
+export function zajeteGodziny(wydarzenia) {
+  return wydarzenia
+    .filter((w) => w.status !== "cancelled" && w.transparency !== "transparent" && w.start?.dateTime && w.end?.dateTime)
+    .map((w) => ({ od: czas(w.start), do: czas(w.end) }));
+}
+
 export function wolneTerminy({ starty, zajete, minuty, odKiedy }) {
   return starty.filter((t) => t >= odKiedy && !zajete.some((z) => z.od < t + minuty * MIN && z.do > t));
 }

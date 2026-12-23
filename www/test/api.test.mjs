@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
-import { polnoc, podziel, wolneTerminy } from "../api/terminy.js";
+import { polnoc, podziel, wolneTerminy, zajeteGodziny } from "../api/terminy.js";
 
 const WWW = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const WRANGLER = (process.env.WRANGLER || "npx wrangler").split(" ");
@@ -28,11 +28,14 @@ assert.equal(new Date(polnoc("2027-07-15")).toISOString(), "2027-07-14T22:00:00.
   ];
   const t = wolneTerminy({ ...podziel(z, "bikefitting"), minuty: 90, odKiedy: 0 }).map((x) => new Date(x).toISOString().slice(0, 16));
   assert.deepEqual(t, ["2027-01-15T10:00"]);
+  // prywatny kalendarz: liczą się tylko wydarzenia z godziną, oznaczone jako zajęte
+  assert.deepEqual(zajeteGodziny([z[3], z[5], { ...z[3], transparency: "transparent" }, { ...z[3], status: "cancelled" }]).length, 1);
 }
 
 // --- atrapa Google i Stripe
 const jutro = Math.ceil(Date.now() / 86400000) * 86400000 + 2 * 86400000 + 8 * 3600000; // 08:00 UTC za ok. 3 dni
 const kal = Array.from({ length: 7 }, (_, i) => ({ id: `o${i}`, summary: "Wolne", start: { dateTime: new Date(jutro + i * 3600000).toISOString() }, end: { dateTime: new Date(jutro + (i + 1) * 3600000).toISOString() } }));
+const prywatny = [];
 const sesje = {}, maile = [];
 let gmailPada = false;
 createServer(async (req, res) => {
@@ -41,7 +44,7 @@ createServer(async (req, res) => {
   if (u.pathname === "/token") return odp({ access_token: "t", expires_in: 3600 });
   if (u.pathname.includes("/messages/send")) { if (gmailPada) return odp({}, 500); maile.push(Buffer.from(JSON.parse(c).raw, "base64url").toString()); return odp({}); }
   if (u.pathname.includes("/events")) {
-    if (req.method === "GET") return odp({ items: kal });
+    if (req.method === "GET") return odp({ items: u.pathname.includes("/calendars/prywatny/") ? prywatny : kal });
     const w = JSON.parse(c); if (kal.some((k) => k.id === w.id)) return odp({}, 409); kal.push(w); return odp(w);
   }
   const m = /^\/v1\/checkout\/sessions(?:\/([^/]+))?(\/expire)?$/.exec(u.pathname);
@@ -57,7 +60,7 @@ const dir = mkdtempSync(join(tmpdir(), "pos-")), stan = join(dir, "stan"), plik 
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
 writeFileSync(plik, Object.entries({
   ADRES: URL_, STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: SEKRET, GOOGLE_SA_EMAIL: "sa@test", GOOGLE_USER: "studio@example.com",
-  GOOGLE_SA_KEY: privateKey.replace(/\n/g, "\\n"), KALENDARZE: '{"studio":"s"}',
+  GOOGLE_SA_KEY: privateKey.replace(/\n/g, "\\n"), KALENDARZE: '{"studio":"s"}', KALENDARZE_ZAJETE: '["prywatny"]',
   STRIPE_API_URL: `http://127.0.0.1:${ATRAPA}`, GOOGLE_API_URL: `http://127.0.0.1:${ATRAPA}`, GOOGLE_OAUTH_URL: `http://127.0.0.1:${ATRAPA}`,
 }).map(([k, v]) => `${k}='${v}'`).join("\n"));
 const cfg = ["-c", join(WWW, "wrangler.live.toml")];
@@ -79,6 +82,14 @@ const os = { imie: "Jan <b>Próbny</b>", email: "jan@example.com", tel: "600 100
 
 let { terminy: T } = await get("/terminy?usluga=fit-szosa");
 assert.equal(T.length, 7); assert.equal(T[0], jutro);
+// wizyta w prywatnym kalendarzu zasłania termin, wpis całodniowy nie
+const dzien = new Date(jutro).toISOString().slice(0, 10);
+prywatny.push({ summary: "Wyjazd", start: { date: dzien }, end: { date: new Date(jutro + 86400000).toISOString().slice(0, 10) } });
+assert.equal((await get("/terminy?usluga=fit-szosa")).terminy.length, 7);
+prywatny.push({ summary: "Fitting", start: { dateTime: new Date(jutro).toISOString() }, end: { dateTime: new Date(jutro + 3600000).toISOString() } });
+assert.equal((await get("/terminy?usluga=fit-szosa")).terminy[0], jutro + 3600000);
+assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-szosa", rower1: "Gravelowy", start: jutro })).s, 409);
+prywatny.length = 0;
 // dwie osoby naraz na ten sam termin: jedna wygrywa
 const para = await Promise.all([1, 2].map(() => post("/rezerwacja", { ...os, usluga: "fit-szosa", rower1: "Gravelowy", start: jutro })));
 assert.deepEqual(para.map((x) => x.s).sort(), [200, 409]);

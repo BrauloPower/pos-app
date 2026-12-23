@@ -1,6 +1,6 @@
 // API rezerwacji: /api/terminy, /api/rezerwacja, /api/voucher, /api/voucher/sprawdz, /api/status, /api/anuluj, /api/kontakt, /api/stripe
 import DANE from "../uslugi.json";
-import { podziel, wolneTerminy } from "./terminy.js";
+import { podziel, wolneTerminy, zajeteGodziny } from "./terminy.js";
 import { wydarzenia, dodajWydarzenie, wyslijMail } from "./google.js";
 import { utworzSesje, pobierzSesje, zamknijSesje, podpisPoprawny } from "./stripe.js";
 
@@ -22,6 +22,8 @@ const naMiejscu = (r) => r.cena - r.z_vouchera - r.online;
 const naZadatek = (cena) => cena > U.zadatek_powyzej_zl * 100;
 const zasada = (r) => `Najpóźniej ${U.zmiana_h} godzin przed wizytą możesz przenieść ją na inny termin albo zmienić usługę i termin.${naZadatek(r.cena) ? " Przy późniejszym odwołaniu zadatek nie podlega zwrotowi." : ""}`;
 const zabierz = (u) => GRUPY.find((g) => g.nazwa === u?.grupa)?.zabierz;
+// Dodatkowe kalendarze prowadzących, z których bierzemy tylko zajęte godziny.
+const zajeteKalendarze = (env) => (typeof env.KALENDARZE_ZAJETE === "string" ? JSON.parse(env.KALENDARZE_ZAJETE) : env.KALENDARZE_ZAJETE || []);
 const kalendarzId = (env, k) => (typeof env.KALENDARZE === "string" ? JSON.parse(env.KALENDARZE) : env.KALENDARZE)[k];
 
 function tekst(d, pole, max, wymagane = true) {
@@ -51,12 +53,13 @@ async function terminy(env, u) {
   const teraz = Date.now(), koniec = teraz + U.horyzont_dni * DZIEN;
   const kal = kalendarzId(env, u.kalendarz);
   if (!kal) throw new Error(`Brak kalendarza „${u.kalendarz}”`);
-  const [zdarzenia, { results }] = await Promise.all([
+  const [zdarzenia, prywatne, { results }] = await Promise.all([
     wydarzenia(env, kal, teraz, koniec),
+    Promise.all(zajeteKalendarze(env).map((id) => wydarzenia(env, id, teraz, koniec))),
     env.DB.prepare(`SELECT od, do FROM rezerwacje WHERE kalendarz = ?1 AND do > ?2 AND ${ZAJMUJE}`).bind(u.kalendarz, teraz).all(),
   ]);
   const { starty, zajete } = podziel(zdarzenia, u.haslo);
-  return wolneTerminy({ starty, zajete: [...zajete, ...results], minuty: u.min, odKiedy: teraz + U.wyprzedzenie_h * 60 * MIN });
+  return wolneTerminy({ starty, zajete: [...zajete, ...zajeteGodziny(prywatne.flat()), ...results], minuty: u.min, odKiedy: teraz + U.wyprzedzenie_h * 60 * MIN });
 }
 
 // ---------------------------------------------------------------- rezerwacja

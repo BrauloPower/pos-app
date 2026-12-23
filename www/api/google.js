@@ -37,7 +37,7 @@ export async function wydarzenia(env, kalendarz, od, doo) {
   do {
     const q = new URLSearchParams({
       timeMin: new Date(od).toISOString(), timeMax: new Date(doo).toISOString(), singleEvents: "true", maxResults: "2500",
-      fields: "nextPageToken,items(status,summary,start,end)", ...(strona && { pageToken: strona }),
+      fields: "nextPageToken,items(status,summary,transparency,start,end)", ...(strona && { pageToken: strona }),
     });
     const r = await google(env, `/calendar/v3/calendars/${encodeURIComponent(kalendarz)}/events?${q}`);
     if (!r.ok) throw new Error(`Kalendarz: ${r.status}`);
