@@ -16,7 +16,7 @@ crons = [ "*/5 * * * *" ]
 [[d1_databases]]
 binding = "DB"
 database_name = "pos-rezerwacje"
-database_id = "UZUPELNIJ_PO_UTWORZENIU_BAZY"
+database_id = "dc01159c-aba7-4d19-b468-3786e399650b"
 
 [[ratelimits]]
 name = "LIMIT"

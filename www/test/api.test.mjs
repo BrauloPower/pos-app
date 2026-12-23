@@ -151,7 +151,11 @@ assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-2", rower1: "Endur
 assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-szosa", rower1: "Triathlonowy lub TT", start: jutro })).s, 400);
 assert.equal((await post("/rezerwacja", { ...os, usluga: "fit-wkladki", start: jutro + 60000 })).s, 409);
 assert.equal((await post("/rezerwacja", { ...os, email: "a@b.pl,c@d.pl", usluga: "fit-wkladki", start: jutro })).s, 400);
-assert.equal((await post("/kontakt", { imie: "Ala", email: "ala@example.com", msg: "Hej" })).s, 200);
+assert.equal((await post("/kontakt", { imie: "Ala", email: "ala@example.com", msg: `Cel: maraton\nHistoria: ${"x".repeat(9000)}\nkoniec` })).s, 200);
+{
+  const html = Buffer.from(maile.at(-1).split("\r\n\r\n")[1], "base64").toString();
+  assert.match(html, /white-space:pre-line"><b>Cel: maraton\nHistoria: x{9000}\nkoniec</);
+}
 assert.equal((await fetch(`${URL_}/rezerwacja`)).status, 200);
 console.log("OK: wszystkie sprawdzenia przeszły");
 koniec(0);

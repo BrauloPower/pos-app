@@ -151,7 +151,7 @@ async function potwierdzRezerwacje(env, id) {
 
 const list = (tytul, tresc) => `<div style="font:16px/1.6 Arial,sans-serif;color:#10213f;max-width:560px"><h2 style="color:#081a3a">${tytul}</h2>${tresc}<p style="color:#5b6b85;font-size:14px;margin-top:28px">Power of Science Performance Lab<br>ul. Kustronia 12, 43-300 Bielsko-Biała<br>+48 608 223 379 · +48 536 225 567</p></div>`;
 const doStudia = (env, temat, tresc, odpowiedz) => wyslijMail(env, { do: env.MAIL_STUDIO || env.GOOGLE_USER, temat, html: list(h(temat), tresc), odpowiedz });
-const tabela = (w) => `<table cellpadding="6">${w.filter(([, v]) => v).map(([k, v]) => `<tr><td style="color:#5b6b85">${k}</td><td><b>${h(v)}</b></td></tr>`).join("")}</table>`;
+const tabela = (w) => `<table cellpadding="6">${w.filter(([, v]) => v).map(([k, v]) => `<tr><td style="color:#5b6b85">${k}</td><td style="white-space:pre-line"><b>${h(v)}</b></td></tr>`).join("")}</table>`;
 
 /** Blokada na minutę, żeby webhook i zadanie cykliczne nie wysłały tego samego dwa razy. */
 const zajmij = (env, tab, id) => env.DB.prepare(`UPDATE ${tab} SET blokada = ?1 WHERE id = ?2 AND blokada < ?3 AND wyslano = 0 RETURNING *`).bind(Date.now() + MIN, id, Date.now()).first();
@@ -286,14 +286,15 @@ export async function sprzatanie(env) {
 async function kontakt(env, d) {
   if (d.www) return { ok: true }; // pułapka na boty
   const imie = tekst(d, "imie", 100), mail = email(d);
-  await doStudia(env, `Zapytanie ze strony: ${tekst(d, "usluga", 80, false) || "Inne"}`, tabela([["Imię i nazwisko", imie], ["E-mail", mail], ["Telefon", tekst(d, "tel", 30, false)], ["Wiadomość", tekst(d, "msg", 4000, false)]]), mail);
+  await doStudia(env, `Zapytanie ze strony: ${tekst(d, "usluga", 80, false) || "Inne"}`, tabela([["Imię i nazwisko", imie], ["E-mail", mail], ["Telefon", tekst(d, "tel", 30, false)], ["Wiadomość", tekst(d, "msg", 12000, false)]]), mail);
   return { ok: true };
 }
 
 export async function api(req, env) {
   const url = new URL(req.url), sciezka = url.pathname.slice(4), adres = env.ADRES || url.origin;
   try {
-    if (WYMAGANE.some((k) => !env[k])) throw new Blad(503, "Rezerwacje online ruszą wkrótce. Zadzwoń lub napisz do nas.");
+    const potrzebne = sciezka === "/kontakt" ? WYMAGANE.filter((k) => k.startsWith("GOOGLE_")) : WYMAGANE; // formularz wysyła tylko maila
+    if (potrzebne.some((k) => !env[k])) throw new Blad(503, "Rezerwacje online ruszą wkrótce. Zadzwoń lub napisz do nas.");
     if (req.method === "GET") {
       if (sciezka === "/terminy") {
         const u = usluga(url.searchParams.get("usluga"));
