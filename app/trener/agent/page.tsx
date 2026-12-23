@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { requireOnboarded, imieNazwisko } from "@/lib/auth";
-import { FormularzAkcji } from "@/components/FormularzAkcji";
 import { WpisPamieciKarta } from "@/components/ai/WpisPamieciKarta";
 import { getAppSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import type { WiadomoscAI, WpisPamieci } from "@/lib/ai/typy";
-import { kosztUsd, MODELE, REGIONY, ustawieniaAI, type Zuzycie } from "@/lib/ai/ustawienia";
-import { polaczBedrock } from "./actions";
+import type { AktualnaZgoda } from "@/lib/types";
+import { zgodaWazna } from "@/lib/zgody";
+import { kosztUsd, ustawieniaAI, type PolaczenieAI, type Zuzycie } from "@/lib/ai/ustawienia";
 import { BazaWiedzy, type Dokument } from "./BazaWiedzy";
+import { FormularzPolaczenia } from "./FormularzPolaczenia";
 import { HistoriaRozmow, type RozmowaNaLiscie } from "./HistoriaRozmow";
 import { NowyWpis } from "./NowyWpis";
 import { Odlacz } from "./Odlacz";
@@ -130,65 +131,33 @@ async function Rozmowy({ nazwy }: { nazwy: Record<string, string> }) {
   return <HistoriaRozmow rozmowy={[...mapa.values()].sort((a, b) => (a.ostatnia < b.ostatnia ? 1 : -1))} />;
 }
 
-async function Polaczenie({ ust, zawodnicy }: { ust: ReturnType<typeof ustawieniaAI>; zawodnicy: { id: string; nazwa: string }[] }) {
+async function Polaczenie({ ust, zawodnicy }: { ust: PolaczenieAI; zawodnicy: { id: string; nazwa: string }[] }) {
   const supabase = await createClient();
   const miesiac = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" }).slice(0, 7);
   const [{ data: zuzycie }, { data: zgody }] = await Promise.all([
     supabase.from("ai_messages").select("usage").eq("role", "assistant").gte("created_at", `${miesiac}-01`).limit(5000),
-    supabase.from("current_consents").select("user_id, type, granted").in("type", ["ai", "health_data"]),
+    supabase.from("current_consents").select("user_id, type, granted, document_version").in("type", ["ai", "health_data"]),
   ]);
   const koszt = (zuzycie ?? []).reduce((s, x) => s + kosztUsd(x.usage as Zuzycie), 0);
-  const ma = (id: string, typ: string) => (zgody ?? []).some((g) => g.user_id === id && g.type === typ && g.granted);
+  const ma = (id: string, typ: string) => (zgody ?? []).some((g) => g.user_id === id && g.type === typ && zgodaWazna(g as AktualnaZgoda));
   const bez = zawodnicy.filter((o) => !(ma(o.id, "ai") && ma(o.id, "health_data")));
 
   return (
     <div className="grid items-start gap-3 lg:grid-cols-2">
       <section className="karta flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="naglowek">Claude w Amazon Bedrock</h2>
+          <h2 className="naglowek">Połączenie z Claude</h2>
           <span className={`znaczek ${ust.polaczony ? "bg-ok-tlo text-ok" : "bg-tlo text-szary"}`}>{ust.polaczony ? "połączono" : "niepołączone"}</span>
         </div>
-        <FormularzAkcji akcja={polaczBedrock} przycisk={ust.polaczony ? "Sprawdź i zapisz" : "Połącz"} className="flex flex-col gap-2">
-          <label className="flex flex-col gap-0.5">
-            <span className="etykieta">Klucz API Amazon Bedrock</span>
-            <input name="klucz" type="password" autoComplete="off" className="pole" placeholder={ust.polaczony ? "zapisany – wpisz tylko, żeby zmienić" : "wklej klucz"} required={!ust.polaczony} />
-          </label>
-          <label className="flex flex-col gap-0.5">
-            <span className="etykieta">Region (musi być ten sam, w którym powstał klucz)</span>
-            <select name="region" className="pole" defaultValue={ust.region}>
-              {REGIONY.map((r) => (
-                <option key={r.kod} value={r.kod}>{`${r.nazwa} (${r.kod})`}</option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-0.5">
-            <span className="etykieta">Model</span>
-            <select name="model" className="pole" defaultValue={ust.model}>
-              {MODELE.map((m) => (
-                <option key={m.id} value={m.id}>{m.nazwa}</option>
-              ))}
-            </select>
-          </label>
-        </FormularzAkcji>
+        <FormularzPolaczenia ust={ust} />
         {ust.polaczony && <Odlacz />}
-        <details className="text-[13px]" open={!ust.polaczony}>
-          <summary className="cursor-pointer font-bold text-glowny">Jak zdobyć klucz</summary>
-          <ol className="mt-2 mb-0 flex flex-col gap-1.5 pl-5">
-            <li>Załóż konto na aws.amazon.com i dodaj kartę.</li>
-            <li>W prawym górnym rogu konsoli wybierz region w UE, np. Europe (Frankfurt).</li>
-            <li>Otwórz Amazon Bedrock i sprawdź w katalogu modeli, czy masz dostęp do modeli Claude. Przy pierwszym użyciu AWS może poprosić o krótki opis zastosowania.</li>
-            <li>W Bedrock otwórz „API keys” i utwórz klucz długoterminowy z datą ważności.</li>
-            <li>Wklej klucz powyżej. Nie wysyłaj go nikomu, także na czacie.</li>
-            <li>W AWS Budgets ustaw limit z powiadomieniem, np. 20 USD na miesiąc.</li>
-          </ol>
-        </details>
       </section>
       <section className="karta flex flex-col gap-2 text-sm">
         <h2 className="naglowek">Koszt i dane</h2>
         <p className="m-0">
-          Ten miesiąc: ok. <b>{koszt.toFixed(2).replace(".", ",")} USD</b> (liczba odpowiedzi: {(zuzycie ?? []).length}). To szacunek, rachunek wystawia AWS.
+          Ten miesiąc: ok. <b>{koszt.toFixed(2).replace(".", ",")} USD</b> (liczba odpowiedzi: {(zuzycie ?? []).length}). To szacunek, rachunek wystawia {ust.dostawca === "bedrock" ? "AWS" : "Anthropic"}.
         </p>
-        <p className="m-0 text-szary">Zapytania są przetwarzane w regionach Unii Europejskiej. Agent dostaje dane bez imion i nazwisk. Zdrobnienia i ksywki wpisane w komentarzach mogą się jednak przedostać.</p>
+        <p className="m-0 text-szary">{ust.dostawca === "bedrock" ? "Zapytania są przetwarzane w regionach Unii Europejskiej." : "Zapytania mogą być przetwarzane i czasowo przechowywane poza UE, m.in. w USA. Zawodnicy są o tym informowani w treści zgody."} Agent dostaje dane bez imion i nazwisk. Zdrobnienia i ksywki wpisane w komentarzach mogą się jednak przedostać.</p>
         <h3 className="m-0 mt-2 text-sm font-bold">Zgody zawodników: {zawodnicy.length - bez.length} z {zawodnicy.length}</h3>
         {bez.length > 0 && (
           <p className="m-0 text-szary">
