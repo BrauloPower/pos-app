@@ -17,6 +17,8 @@ import { ciastkoKalendarza } from "@/lib/plan/ostatni-kalendarz";
 import type { Analiza } from "@/lib/plan/analiza";
 import type { Porownanie } from "@/lib/plan/porownanie";
 import { ocenaWykonania, type StanWykonania } from "@/lib/plan/strefy-czas";
+import type { WpisZawodow } from "@/components/plan/Zawody";
+import { OknoDodawania, type Dodawanie } from "./OknoDodawania";
 import { OknoFtp, type Mftp } from "./OknoFtp";
 import { PanelAnalizy, PrzyciskAnalizy } from "./PanelAnalizy";
 import { PanelPorownania, StrefyTygodnia, Tsb } from "./Strefy";
@@ -73,6 +75,7 @@ export function KalendarzTrenera({
   mftp,
   analiza,
   porownanie,
+  zawody,
 }: {
   zawodnicy: ZawodnikNaLiscie[];
   zawodnik: { id: string; nazwa: string; polaczony: boolean };
@@ -85,12 +88,14 @@ export function KalendarzTrenera({
   mftp: Promise<Mftp>;
   analiza: Analiza;
   porownanie: Porownanie;
+  zawody: WpisZawodow[];
 }) {
   const router = useRouter();
   const [tygodnie, setTygodnie] = useState(poczatek);
   const [schowek, setSchowek] = useState<Schowek | null>(null);
   const [edytor, setEdytor] = useState<TreningWEdytorze | null>(null);
   const [panel, setPanel] = useState<"biblioteka" | "analiza" | "porownanie" | null>(null);
+  const [dodaj, setDodaj] = useState<Dodawanie | null>(null);
   const [notatka, setNotatka] = useState<string | null>(null);
   const [stan, setStan] = useState<Wynik>({});
   const [trwa, start] = useTransition();
@@ -268,7 +273,7 @@ export function KalendarzTrenera({
   return (
     <section className="flex flex-col gap-2" aria-label="Kalendarz treningów">
       {/* Pasek narzędzi */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-lg bg-okno p-2 shadow-karta">
+      <div className="relative flex flex-wrap items-center gap-1.5 rounded-lg bg-okno p-2 pr-12 shadow-karta">
         <WyborZawodnika zawodnicy={zawodnicy} wybrany={zmienia ? nowyZawodnik : zawodnik.id}
           wybierz={(id) => {
             setNowyZawodnik(id);
@@ -316,7 +321,7 @@ export function KalendarzTrenera({
         )}
         {!zawodnik.polaczony && <span className="text-[12px] text-ostrzezenie">niepołączony z intervals.icu – plan tylko w aplikacji</span>}
         {(trwa || zmienia) && <span role="status" className="text-[12px] text-szary">{zmienia ? "wczytuję plan…" : "zapisuję…"}</span>}
-        <div className="ml-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md border border-ramka px-2.5 py-1 md:w-auto md:justify-start md:gap-x-4 md:px-3">
+        <div className="ml-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md border border-ramka px-2.5 py-1 md:w-auto md:justify-start md:gap-x-3 md:px-2.5">
           {biezacy && <Tsb duzy dzien={dodajDni(poniedzialek(dzis), 6)} ctl={biezacy.ctl} atl={biezacy.atl} prognoza={biezacy.prognoza} />}
           {zawodnik.polaczony && (
             <Suspense fallback={<span className="text-[12px] text-szary">FTP – wczytuję…</span>}>
@@ -324,6 +329,15 @@ export function KalendarzTrenera({
             </Suspense>
           )}
         </div>
+        <button
+          type="button"
+          className="przycisk absolute top-2 right-2 size-9 min-h-9 p-0 text-xl leading-none"
+          aria-label="Dodaj zawody, komentarz lub wiadomość"
+          title="Dodaj zawody, komentarz lub wiadomość"
+          onClick={() => setDodaj({ co: "zawody", dzien: widocznyTydzien > dzis ? widocznyTydzien : dzis })}
+        >
+          +
+        </button>
       </div>
       {stan.ok && <Komunikat rodzaj="ok">{stan.ok}</Komunikat>}
       {stan.blad && <Komunikat rodzaj="blad">{stan.blad}</Komunikat>}
@@ -353,6 +367,7 @@ export function KalendarzTrenera({
                 pokazNotatke={notatka === t.pon}
                 przelaczNotatke={() => setNotatka(notatka === t.pon ? null : t.pon)}
                 otworz={(x) => setEdytor(x)}
+                dodaj={setDodaj}
                 doSchowka={doSchowka}
                 wklejTu={wklejTu}
                 usun={(e) => {
@@ -429,6 +444,8 @@ export function KalendarzTrenera({
         )}
       </div>
 
+      {dodaj && <OknoDodawania d={dodaj} zawodnik={zawodnik} zawody={zawody} zmien={setDodaj} zamknij={() => setDodaj(null)} poZmianie={() => void odswiez()} />}
+
       {edytor && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/60" onClick={() => setEdytor(null)}>
           <div className="h-full w-full max-w-3xl overflow-y-auto bg-panel p-3 shadow-2xl sm:p-4" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
@@ -469,6 +486,7 @@ function Tydzien({
   pokazNotatke,
   przelaczNotatke,
   otworz,
+  dodaj,
   doSchowka,
   wklejTu,
   usun,
@@ -483,6 +501,7 @@ function Tydzien({
   pokazNotatke: boolean;
   przelaczNotatke: () => void;
   otworz: (x: TreningWEdytorze) => void;
+  dodaj: (d: Dodawanie) => void;
   doSchowka: (tryb: "kopiuj" | "wytnij", lista: ElementPlanu[], opis: string) => void;
   wklejTu: (dzien: string) => void;
   usun: (e: ElementPlanu) => void;
@@ -564,6 +583,9 @@ function Tydzien({
                   <button type="button" className="text-glowny" title="Nowy trening" onClick={() => otworz({ name: "", sport: "Ride", description: "", steps: [], day: d })}>
                     + nowy
                   </button>
+                  <button type="button" className="text-szary" title="Zawody, komentarz lub wiadomość" aria-label="Dodaj zawody, komentarz lub wiadomość" onClick={() => dodaj({ co: "komentarz", dzien: d })}>
+                    + inne
+                  </button>
                   {schowek && (
                     <button type="button" className="text-akcent-ciemny" onClick={() => wklejTu(d)}>
                       wklej
@@ -583,9 +605,15 @@ function Tydzien({
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1 *:shrink-0">
                 {zaw.map((r) => (
-                  <span key={r.id} className="truncate rounded bg-ostrzezenie-tlo px-1 py-0.5 text-[11px] font-bold text-ostrzezenie" title={r.name}>
+                  <button key={r.id} type="button" className="truncate rounded bg-ostrzezenie-tlo px-1 py-0.5 text-left text-[11px] font-bold text-ostrzezenie" title={`${r.name} – otwórz zawody`} onClick={() => dodaj({ co: "zawody", dzien: d })}>
                     START {r.priority ?? "?"} · {r.name}
-                  </span>
+                  </button>
+                ))}
+                {t.komentarze.filter((k) => k.day === d).map((k) => (
+                  <button key={k.id} type="button" className="line-clamp-3 rounded border-l-2 border-akcent bg-tlo px-1.5 py-0.5 text-left text-[11px] whitespace-pre-line text-atrament" title={`${k.content}\n(${k.visible ? "widzi go zawodnik" : "tylko dla Ciebie"}) – kliknij, żeby zmienić`} onClick={() => dodaj({ co: "komentarz", dzien: d, komentarz: k })}>
+                    {!k.visible && <b className="text-szary">tylko Ty · </b>}
+                    {k.content}
+                  </button>
                 ))}
                 {el.map((e) => (
                   <Karta
@@ -651,7 +679,7 @@ function Zrobione({ w, plan, zawodnikId }: { w: Wykonanie; plan: { czas: number 
   return (
     <div className="flex flex-col gap-0.5 text-[12px] leading-tight">
       <Link
-        href={`/trener/raport/${zawodnikId}?a=${w.id}`}
+        href={`/trener/raport/${zawodnikId}?plan=1&a=${w.id}`}
         className="flex flex-wrap items-baseline gap-x-1.5 font-mono text-szary no-underline"
         title={`Otwórz raport. Wykonane / plan: ${OPIS_STANU[ocena.stan]}${w.interwaly !== null ? `; interwały w zakresie: ${procent(w.interwaly)}` : ""}`}
       >

@@ -1,6 +1,7 @@
 "use server";
 
 import { after } from "next/server";
+import { otworzRozmowe, wyslijWiadomosc } from "@/app/czat/actions";
 import { powiadom } from "@/lib/push";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
@@ -349,4 +350,33 @@ export async function usunZawody(id: string): Promise<Wynik> {
   revalidatePath("/trener/kalendarz");
   revalidatePath("/zawodnik/plan");
   return error ? { blad: "Nie udało się usunąć." } : { ok: "Usunięto zawody." };
+}
+
+/* ------------------------- Komentarze i wiadomości ------------------------ */
+
+export async function zapiszKomentarz(d: { id?: string; athlete_id: string; day: string; content: string; visible: boolean }): Promise<Wynik> {
+  await requireRole("head_coach");
+  const content = String(d.content ?? "").trim().slice(0, 2000);
+  if (!content || !DZIEN.test(d.day)) return { blad: "Podaj dzień i treść komentarza." };
+  const supabase = await createClient();
+  const wiersz = { day: d.day, content, visible: d.visible === true, updated_at: new Date().toISOString() };
+  const { error } = d.id ? await supabase.from("plan_comments").update(wiersz).eq("id", d.id) : await supabase.from("plan_comments").insert({ ...wiersz, athlete_id: d.athlete_id });
+  odswiez();
+  return error ? { blad: "Nie udało się zapisać komentarza." } : { ok: "Zapisano komentarz." };
+}
+
+export async function usunKomentarz(id: string): Promise<Wynik> {
+  await requireRole("head_coach");
+  const { error } = await (await createClient()).from("plan_comments").delete().eq("id", id);
+  odswiez();
+  return error ? { blad: "Nie udało się usunąć komentarza." } : { ok: "Usunięto komentarz." };
+}
+
+/** Wiadomość z kalendarza trafia do zwykłej rozmowy 1:1 na czacie. */
+export async function wyslijZawodnikowi(athleteId: string, tresc: string): Promise<{ rozmowa?: string; blad?: string }> {
+  await requireRole("head_coach");
+  const r = await otworzRozmowe(athleteId);
+  if (!r.id) return { blad: r.blad ?? "Nie udało się otworzyć czatu." };
+  const w = await wyslijWiadomosc({ conversationId: r.id, thread: null, body: String(tresc ?? "") });
+  return w.blad ? { blad: w.blad } : { rozmowa: r.id };
 }
