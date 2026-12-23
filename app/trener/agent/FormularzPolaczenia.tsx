@@ -12,7 +12,7 @@ export function FormularzPolaczenia({ ust }: { ust: PolaczenieAI }) {
   const bedrock = dostawca === "bedrock";
   return (
     <>
-      <FormularzAkcji akcja={polaczAgenta} przycisk={zapisany ? "Sprawdź i zapisz" : "Połącz"} className="flex flex-col gap-2">
+      <FormularzAkcji zachowaj akcja={polaczAgenta} przycisk={zapisany ? "Sprawdź i zapisz" : "Połącz"} className="flex flex-col gap-2">
         <label className="flex flex-col gap-0.5">
           <span className="etykieta">Dostawca</span>
           <select name="dostawca" className="pole" value={dostawca} onChange={(e) => ustaw(e.target.value as Dostawca)}>
