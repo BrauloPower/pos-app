@@ -8,6 +8,6 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     // wszystko poza plikami statycznymi, ikonami, manifestem i service workerem
-    "/((?!_next/static|_next/image|favicon.ico|icons/|logo.png|sw.js|manifest.webmanifest|offline.html).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icons/|logo.png|sw.js|manifest.webmanifest|offline.html|wzor-treningu-silowego.xlsx).*)",
   ],
 };
