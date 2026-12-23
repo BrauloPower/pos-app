@@ -38,7 +38,7 @@ def img(name, alt, cls="", eager=False):
 
 NAV = [
     ("Diagnostyka", [("/badania-wydolnosciowe", "Badania wydolnościowe", "NIRS, MOXY i ergospirometria PNOE"),
-                     ("/bikefitting", "Bikefitting", "Fizjoterapeuta sportowy, Gebiomized, ok. 3 h")]),
+                     ("/bikefitting", "Bikefitting", "Maty Gebiomized, analiza wideo, ok. 3 h")]),
     ("Trening", [("/opiekatrenerska", "Opieka trenerska", "Michał Brauliński, TrainingPeaks i WKO5"),
                  ("/treningmotoryczny", "Przygotowanie motoryczne", "Siła, moc i odporność na kontuzje"),
                  (TOUR, "Wyjazdy kolarskie: Peleton Tour ↗", "Majorka, Calpe, Pireneje, Alpy, Tajwan")]),
@@ -192,7 +192,7 @@ SOON = "Wkrótce w Power of Science"
 # Trzy gałęzie oferty. Usługa z ceną None nie jest jeszcze dostępna i dostaje napis „Wkrótce w Power of Science”.
 BRANCHES = [
     ("diagnostyka", "Diagnostyka", "Mierzymy pozycję, wydolność i ruch, żeby trening miał konkretny punkt wyjścia.", [
-        ("/bikefitting", "fit-lab", "Bikefitting", "Pozycja bez bólu, z mocą i aerodynamiką. Pełny fitting trwa około 3 godzin i prowadzi go fizjoterapeuta sportowy.", "od 750 zł"),
+        ("/bikefitting", "fit-lab", "Bikefitting", "Pozycja bez bólu, z mocą i aerodynamiką. Pełny fitting trwa około 3 godzin, z pomiarem nacisku na matach Gebiomized.", "od 750 zł"),
         ("/badania-wydolnosciowe", "badanie-maska", "Badania wydolnościowe", "NIRS, MOXY i ergospirometria PNOE. Progi, limitery i kierunek treningu.", "450 zł"),
         (None, "gym", "Badania siły", "", None),
         (None, "fit-kamera", "Analiza ruchu", "", None),
@@ -383,7 +383,7 @@ bf_strip = "".join(f'<figure>{img(n, alt)}</figure>' for n, alt in [
     ("fit-pomiar", "Pomiar roweru"), ("fit-siodlo", "Kontrola siodła"), ("regulacja", "Regulacja siodła"), ("fit-wkladki", "Dobór wkładek FootBalance")])
 
 bf = phero("Bikefitting", 'Rower ustawiony<br><span class="grad">pod Ciebie</span>',
-           "Kompleksowy bikefitting prowadzi fizjoterapeuta sportowy na profesjonalnym sprzęcie. Ustawiamy pozycję po wywiadzie i badaniu zdolności motorycznych, żeby jazda była wygodna, wydajna i aerodynamiczna.",
+           "Kompleksowy bikefitting na profesjonalnym sprzęcie prowadzi doświadczony bikefitter. Ustawiamy pozycję po wywiadzie i badaniu zdolności motorycznych, żeby jazda była wygodna, wydajna i aerodynamiczna.",
            "fit-lab", cta=("Zarezerwuj termin", "#rezerwacja"), cta2=("Cennik", "#ceny"),
            meta=[("ok. 3 h", "pełna sesja"), ("Gebiomized", "mata nacisku na siodle"), ("FootBalance", "wkładki robione na miejscu"), ("od 750 zł", "szosa · MTB · e-bike")]) + f'''
 <div class="strip" tabindex="0" aria-label="Zdjęcia z bikefittingu">{bf_strip}</div>
@@ -393,7 +393,7 @@ bf = phero("Bikefitting", 'Rower ustawiony<br><span class="grad">pod Ciebie</spa
 <section class="sec sec-t"><div class="wrap">{head("Mierzymy, zamiast zgadywać", "Nacisk widać<br>na mapie", "Maty Gebiomized pokazują, jak naprawdę siedzisz. Na tej podstawie dobieramy siodło i ustawiamy pozycję tak, żeby odciążyć newralgiczne miejsca.")}
 <div class="duo"><figure class="rv"><div class="wh">{img("siodlo", "Mapa rozkładu nacisku na siodle z maty Gebiomized")}</div><figcaption>Mapa nacisku na siodle z maty Gebiomized</figcaption></figure>
 <figure class="rv d1"><div>{img("fit-wkladki", "Dobór wkładek FootBalance w studiu")}</div><figcaption>Stopa to fundament pozycji, dlatego oceniamy ją osobno. Gdy jest potrzeba, wykonujemy na miejscu spersonalizowane wkładki FootBalance.</figcaption></figure></div></div></section>
-''' + steps([("Wywiad i ocena", "Zaczynamy od wywiadu fizjoterapeutycznego i oceny zdolności motorycznych. Dopiero potem dotykamy roweru."),
+''' + steps([("Wywiad i ocena", "Zaczynamy od wywiadu i oceny zdolności motorycznych. Dopiero potem dotykamy roweru."),
              ("Pomiary ciała", "Biomechanika i pomiary antropometryczne pokazują, jakie pozycje są dla Ciebie realne."),
              ("Buty i bloki", "Ustawiamy bloki, dobieramy obuwie i w razie potrzeby podkładki pod bloki."),
              ("Analiza wideo", "Nagrywamy pozycję w Dartfish i na ekranie porównujemy ją z założeniami."),
@@ -425,7 +425,7 @@ bf = phero("Bikefitting", 'Rower ustawiony<br><span class="grad">pod Ciebie</spa
 <p>Dla kolarzy i triathlonistów startujących w zawodach oraz dla osób jeżdżących rekreacyjnie. Cel jest ten sam: jazda bez dolegliwości, z komfortem, mocą i dobrą aerodynamiką.</p></div></div></section>
 ''' + faq(BF_FAQ) + REVIEWS
 page("/bikefitting", "Bikefitting Bielsko-Biała | od 750 zł | Power of Science",
-     "Bikefitting w Bielsku-Białej z fizjoterapeutą sportowym: maty Gebiomized, analiza wideo Dartfish, wkładki FootBalance, raport PDF. Od 750 zł, ok. 3 h.", bf, BF_FAQ)
+     "Bikefitting w Bielsku-Białej: maty Gebiomized, analiza wideo Dartfish, wkładki FootBalance, raport PDF. Od 750 zł, ok. 3 h.", bf, BF_FAQ)
 
 # ================================================================ BADANIA
 BW_FAQ = [
