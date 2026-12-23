@@ -32,7 +32,7 @@
       else if (s.rodzaj === 'voucher') {
         box.innerHTML = `<h2>Voucher gotowy</h2><p class="lead">Wysłaliśmy go też na ${h(s.email)}.</p>
 <div class="vc"><div class="vc-g"><div class="logo"><img src="/assets/img/logo.png" alt="" width="42" height="42"><span>Power of Science<small>Performance Lab</small></span></div><span>Voucher</span></div>
-<div><h3>${h(s.nazwa)}</h3>${s.dla ? `<p class="d">Dla: ${h(s.dla)}</p>` : ''}${s.zyczenia ? `<p class="d">${h(s.zyczenia)}</p>` : ''}</div>
+<div><h3>${h(s.nazwa)}</h3><p class="d">${s.dla ? `Voucher imienny dla: ${h(s.dla)}` : 'Voucher bezimienny'}</p>${s.zyczenia ? `<p class="d">${h(s.zyczenia)}</p>` : ''}</div>
 <div class="vc-k"><div>Kod do rezerwacji<b>${h(s.kod)}</b></div><div>Ważny do ${fmt(s.wazny_do, { day: 'numeric', month: 'long', year: 'numeric' })}<br>ul. Kustronia 12, Bielsko-Biała</div></div></div>
 <div class="hero-cta"><button class="btn btn-p" type="button">Drukuj lub zapisz PDF</button><a class="btn btn-g" href="/rezerwacja">Zarezerwuj termin</a></div>`;
         $('button', box).onclick = () => print();
@@ -64,7 +64,7 @@
       if (zle) pierwszy ??= i;
     });
     pierwszy?.focus();
-    return pierwszy ? { rower1: 'Wybierz rodzaj roweru.', rower2: 'Wybierz rodzaj drugiego roweru.', imie: 'Wpisz imię i nazwisko.', email: 'Sprawdź adres e-mail.', tel: 'Sprawdź numer telefonu.', zgoda: 'Zaakceptuj regulamin.', warunek: 'Przed pierwszą sesją zadzwoń do nas. Jeśli to już za Tobą, zaznacz to pole.' }[pierwszy.name] : '';
+    return pierwszy ? { rower1: 'Wybierz rodzaj roweru.', rower2: 'Wybierz rodzaj drugiego roweru.', rodzaj: 'Wybierz voucher imienny albo bezimienny.', dla: 'Wpisz, dla kogo jest voucher.', imie: 'Wpisz imię i nazwisko.', email: 'Sprawdź adres e-mail.', tel: 'Sprawdź numer telefonu.', zgoda: 'Zaakceptuj regulamin.', warunek: 'Przed pierwszą sesją zadzwoń do nas. Jeśli to już za Tobą, zaznacz to pole.' }[pierwszy.name] : '';
   }
   form.addEventListener('input', e => { if (e.target.getAttribute('aria-invalid') === 'true' && e.target.checkValidity()) $$(`[name="${e.target.name}"]`, form).forEach(i => i.removeAttribute('aria-invalid')); });
 
@@ -98,6 +98,7 @@ ${razem ? '<p class="i">BLIK, karta, Apple Pay lub Google Pay. Bezpieczną płat
     kw.innerHTML = `<div class="rz-us"><h3>Kwota do wykorzystania</h3></div><div class="rz-kws">${[200, 300, 500, 1000].map(k => `<button type="button" class="rz-c" data-kw="${k}">${k} zł</button>`).join('')}
 <label class="rz-inna">Inna <input type="number" inputmode="numeric" min="${U.voucher_min_zl}" max="${U.voucher_max_zl}" step="1" aria-label="Inna kwota w złotych"> zł</label></div>
 <div class="rz-us l">${grupy.map(g => `<h3>${g.nazwa}</h3>${uslugi.filter(u => u.grupa === g.nazwa).map(wiersz).join('')}`).join('')}</div>`;
+    $('.rz-ro').addEventListener('change', e => { const im = e.target.value === 'imienny'; form.dla.required = im; form.dla.parentElement.hidden = !im; });
     const inna = $('.rz-inna input');
     const kwota = (k, zPola) => {
       stan.kwota = k; stan.usluga = null; stan.blad = '';
@@ -121,6 +122,7 @@ ${razem ? '<p class="i">BLIK, karta, Apple Pay lub Google Pay. Bezpieczną płat
     const u = uslugi.find(x => x.id === q.get('usluga'));
     if (u) { $(`input[value="${u.id}"]`).checked = true; stan.usluga = u; }
     rysuj();
+    if (u) $('.rz-ro').closest('.rz-k').scrollIntoView({ behavior: 'instant', block: 'start' }); // usługa już wybrana
   }
 
   // ------------------------------------------------------------ rezerwacja krok po kroku
@@ -186,7 +188,9 @@ ${razem ? '<p class="i">BLIK, karta, Apple Pay lub Google Pay. Bezpieczną płat
       if (stan.usluga !== u) {
         const r = u.rowery || [];
         $('.wz-r').innerHTML = r.map((opcje, i) => `<fieldset><legend>${r.length > 1 ? ['Pierwszy rower', 'Drugi rower'][i] : 'Rodzaj roweru'}</legend>${opcje.map(o => `<label><input type="radio" name="rower${i + 1}" value="${h(o)}" required${opcje.length === 1 ? ' checked' : ''}><span>${h(o)}</span></label>`).join('')}</fieldset>`).join('');
-        stan.usluga = u; stan.start = null; wczytaj(); }
+        stan.usluga = u; stan.start = null; wczytaj();
+        const v = $('.wz-v a'); v.href = `/voucher?usluga=${u.id}`; v.textContent = `Kup voucher za ${u.cena} zł`;
+      }
       const w = form.warunek;
       if (w.nextElementSibling.textContent !== (u.warunek || '')) w.checked = false;
       w.required = !!u.warunek; w.parentElement.hidden = !u.warunek; w.nextElementSibling.textContent = u.warunek || '';

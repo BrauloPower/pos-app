@@ -17,7 +17,8 @@
 <div class="rz-g"><form class="rz-f" novalidate>
 <section class="rz-k"><h2>Na co voucher?</h2><div class="rz-kw"></div></section>
 <section class="rz-k"><h2>Dane do vouchera</h2><div class="rz-p">
-<label class="full">Dla kogo <small>(opcjonalnie, pojawi się na voucherze)</small><input name="dla" maxlength="100" autocomplete="off"></label>
+<fieldset class="full wz-r rz-ro"><legend>Rodzaj vouchera</legend><label><input type="radio" name="rodzaj" value="imienny" required><span>Voucher imienny</span></label><label><input type="radio" name="rodzaj" value="bezimienny" required><span>Voucher bezimienny</span></label></fieldset>
+<label class="full" hidden>Imię i nazwisko osoby, która skorzysta<input name="dla" maxlength="100" autocomplete="off"></label>
 <label class="full">Życzenia <small>(opcjonalnie)</small><textarea name="zyczenia" maxlength="300"></textarea></label>
 <label>Twoje imię i nazwisko<input name="imie" required maxlength="100" autocomplete="name"></label>
 <label>Twój e-mail<input name="email" type="email" required maxlength="200" autocomplete="email"></label>

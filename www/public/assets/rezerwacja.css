@@ -143,6 +143,17 @@ a.rz-u .c{font:600 14px Inter;color:var(--acc)}
 .wz-r input:focus-visible+span{outline:2px solid var(--acc2);outline-offset:2px}
 .wz-r [aria-invalid=true]+span{border-color:#ff8f8f}
 
+.wz-t{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:48px;align-items:start}
+.wz-v{padding:26px;border-radius:var(--r);background:var(--card)}
+.wz-v h3{font:600 22px Grotesk;margin-bottom:10px}
+.wz-v p{font-size:15.5px;line-height:1.55;color:#d3dae2;margin-bottom:20px}
+.wz-v .btn{width:100%;justify-content:center}
+@media(max-width:900px){.wz-t{grid-template-columns:minmax(0,1fr);gap:32px}}
+
+.rz-p .rz-ro{border:0;display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.rz-p .rz-ro input{margin:0;padding:0}
+.rz-p label[hidden]{display:none}
+
 /* ekran po płatności */
 .rz-ok{max-width:720px}
 .rz-ok h2{font-size:clamp(30px,4vw,48px);margin-bottom:16px}

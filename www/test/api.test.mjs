@@ -99,7 +99,10 @@ assert((await get("/terminy?usluga=fit-konsultacja")).terminy.includes(jutro + 3
 assert.equal((await post("/anuluj", { ref: ref(s1) })).status, "oplacona");
 // voucher: zakup, częściowe użycie z dopłatą, zwrot po wygaśnięciu, pełne użycie
 assert.equal((await post("/voucher", { ...os, kwota: 5 })).s, 400);
-assert.equal((await post("/voucher", { ...os, kwota: 500, dla: "Ola" })).s, 200);
+assert.equal((await post("/voucher", { ...os, kwota: 500 })).s, 400);
+assert.equal((await post("/voucher", { ...os, kwota: 500, rodzaj: "imienny" })).s, 400);
+assert.equal((await post("/voucher", { ...os, kwota: 500, rodzaj: "bezimienny", dla: "Ola" })).s, 200); assert.equal((await get(`/status?ref=${ref(ost())}`)).dla, "");
+assert.equal((await post("/voucher", { ...os, kwota: 500, rodzaj: "imienny", dla: "Ola" })).s, 200);
 const sv = ost(); sv.payment_status = "paid"; sv.status = "complete"; await hook(sv);
 const { kod } = await get(`/status?ref=${ref(sv)}`); assert.match(kod, /^POS-(\w{4}-){2}\w{4}$/);
 const saldo = async () => (await post("/voucher/sprawdz", { kod: kod.toLowerCase() })).saldo;
@@ -112,7 +115,7 @@ s2.status = "expired"; await Promise.all([hook(s2, "checkout.session.expired"), 
 assert.equal(await saldo(), 6000); sql(`UPDATE vouchery SET saldo = 50000`);
 gmailPada = true;
 const pelna = await post("/rezerwacja", { ...os, usluga: "motoryczny-1", start: jutro + 3 * 3600000, voucher: kod });
-assert.equal(pelna.ok, true); assert.equal(await saldo(), 35000); assert.equal(kal.length, 3);
+assert.equal(pelna.ok, true); assert.equal(await saldo(), 35000); assert.equal(kal.length, 3); assert.match(kal[2].description, /Voucher imienny dla: Ola/);
 // mail padł: zadanie cykliczne wysyła go później, bez drugiego wpisu w kalendarzu
 gmailPada = false; const przed = maile.length;
 sql("UPDATE rezerwacje SET blokada = 0"); await fetch(`${URL_}/cdn-cgi/handler/scheduled`); await new Promise((r) => setTimeout(r, 1500));

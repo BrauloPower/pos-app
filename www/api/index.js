@@ -157,10 +157,11 @@ async function dokonczRezerwacje(env, id) {
   const u = usluga(r.usluga) || { nazwa: r.usluga };
   const zaplacono = [r.z_vouchera && `voucher ${zl(r.z_vouchera)}`, r.online && `online ${zl(r.online)}`].filter(Boolean).join(" + ");
   const reszta = naMiejscu(r);
+  const dla = r.voucher_id && (await env.DB.prepare("SELECT dla FROM vouchery WHERE id = ?").bind(r.voucher_id).first())?.dla;
   if (!r.w_kalendarzu) {
     await dodajWydarzenie(env, kalendarzId(env, r.kalendarz), {
       id: `pos${r.id}`, summary: `${u.nazwa} · ${r.imie}`, location: "ul. Kustronia 12, 43-300 Bielsko-Biała",
-      description: [`Telefon: ${r.tel}`, `E-mail: ${r.email}`, r.rowery && `Rower: ${r.rowery}`, `Zapłacono: ${zaplacono}`, reszta && `Do zapłaty na miejscu: ${zl(reszta)}`, r.nip && `NIP: ${r.nip}`, r.uwagi && `Uwagi: ${r.uwagi}`].filter(Boolean).join("\n"),
+      description: [`Telefon: ${r.tel}`, `E-mail: ${r.email}`, r.rowery && `Rower: ${r.rowery}`, `Zapłacono: ${zaplacono}`, dla && `Voucher imienny dla: ${dla}`, reszta && `Do zapłaty na miejscu: ${zl(reszta)}`, r.nip && `NIP: ${r.nip}`, r.uwagi && `Uwagi: ${r.uwagi}`].filter(Boolean).join("\n"),
       start: { dateTime: new Date(r.od).toISOString() }, end: { dateTime: new Date(r.do).toISOString() }, attendees: [{ email: r.email, displayName: r.imie }],
     });
     await env.DB.prepare("UPDATE rezerwacje SET w_kalendarzu = ? WHERE id = ?").bind(Date.now(), id).run();
@@ -182,9 +183,11 @@ async function kupVoucher(env, d, adres) {
   if (!Number.isInteger(kwota) || (!u && (kwota < U.voucher_min_zl || kwota > U.voucher_max_zl))) throw new Blad(400, `Podaj kwotę od ${U.voucher_min_zl} do ${U.voucher_max_zl} zł.`);
   const imie = tekst(d, "imie", 100), mail = email(d);
   if (d.zgoda !== true) throw new Blad(400, "Zaakceptuj regulamin.");
+  if (!["imienny", "bezimienny"].includes(d.rodzaj)) throw new Blad(400, "Wybierz voucher imienny albo bezimienny.");
+  const dla = d.rodzaj === "imienny" ? tekst(d, "dla", 100) : "";
   const id = nowyId(), token = nowyId(), nazwa = u ? u.nazwa : `Voucher na ${kwota} zł`;
   await env.DB.prepare("INSERT INTO vouchery (id, token, nazwa, kwota, status, imie, email, dla, zyczenia, nip, utworzono) VALUES (?, ?, ?, ?, 'oczekuje', ?, ?, ?, ?, ?, ?)")
-    .bind(id, token, nazwa, kwota * 100, imie, mail, tekst(d, "dla", 100, false), tekst(d, "zyczenia", 300, false), tekst(d, "nip", 20, false), Date.now()).run();
+    .bind(id, token, nazwa, kwota * 100, imie, mail, dla, tekst(d, "zyczenia", 300, false), tekst(d, "nip", 20, false), Date.now()).run();
   const s = await utworzSesje(env, {
     rodzaj: "voucher", id, nazwa: u ? `Voucher: ${nazwa}` : nazwa, opis: "Power of Science Performance Lab", kwota: kwota * 100, email: mail,
     sukces: `${adres}/voucher?ok=${id}.${token}`, powrot: `${adres}/voucher?anulowano=${id}.${token}`,

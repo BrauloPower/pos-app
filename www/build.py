@@ -710,7 +710,8 @@ rez = rez_page("rezerwacja", "Zarezerwuj termin", f"Wybierz usługę i godzinę,
 <form class="wz-f" novalidate>
 <section hidden><h2 tabindex="-1">Co Cię interesuje?</h2><div class="wz-g">{"".join(f'<button type="button" data-g="{g["nazwa"]}">{img(g["img"], "")}<b>{g["nazwa"]}</b><span>{g["opis"]}</span></button>' for g in REZ["grupy"])}</div></section>
 <section hidden><h2 tabindex="-1">Wybierz usługę</h2><div class="rz-us"></div></section>
-<section hidden><h2 tabindex="-1">Wybierz termin</h2><div class="rz-t" aria-live="polite"></div></section>
+<section hidden><h2 tabindex="-1">Wybierz termin</h2><div class="wz-t"><div class="rz-t" aria-live="polite"></div>
+<aside class="wz-v"><h3>Kup voucher</h3><p>Ważność {REZ['ustawienia']['voucher_miesiace']} miesięcy. Termin ustalisz indywidualnie.</p><a class="btn btn-g" href="/voucher"></a></aside></div></section>
 <section hidden><h2 tabindex="-1">Twoje dane</h2><div class="wz-r"></div><div class="rz-p">{POLA}
 <label>Telefon<input name="tel" type="tel" required maxlength="30" autocomplete="tel"></label>
 <label>NIP do faktury <small>(opcjonalnie)</small><input name="nip" maxlength="20" inputmode="numeric"></label>
@@ -730,7 +731,8 @@ vch = rez_page("voucher", "Voucher na prezent", f"Podaruj konkretną usługę al
 <div class="rz-g"><form class="rz-f" novalidate>
 <section class="rz-k"><h2>Na co voucher?</h2><div class="rz-kw"></div></section>
 <section class="rz-k"><h2>Dane do vouchera</h2><div class="rz-p">
-<label class="full">Dla kogo <small>(opcjonalnie, pojawi się na voucherze)</small><input name="dla" maxlength="100" autocomplete="off"></label>
+<fieldset class="full wz-r rz-ro"><legend>Rodzaj vouchera</legend><label><input type="radio" name="rodzaj" value="imienny" required><span>Voucher imienny</span></label><label><input type="radio" name="rodzaj" value="bezimienny" required><span>Voucher bezimienny</span></label></fieldset>
+<label class="full" hidden>Imię i nazwisko osoby, która skorzysta<input name="dla" maxlength="100" autocomplete="off"></label>
 <label class="full">Życzenia <small>(opcjonalnie)</small><textarea name="zyczenia" maxlength="300"></textarea></label>
 {POLA.replace("Imię i nazwisko", "Twoje imię i nazwisko").replace("E-mail<", "Twój e-mail<")}
 <label class="full">NIP do faktury <small>(opcjonalnie)</small><input name="nip" maxlength="20" inputmode="numeric"></label>

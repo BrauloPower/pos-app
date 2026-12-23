@@ -54,7 +54,7 @@
       const kwota = u ? u.cena : d.kwota, w = new Date();
       w.setMonth(w.getMonth() + U.voucher_miesiace);
       await zaplac(kwota * 100);
-      zapisane[`${id}.demo`] = { rodzaj: 'voucher', status: 'oplacony', nazwa: u ? u.nazwa : `Voucher na ${kwota} zł`, kwota: kwota * 100, kod, dla: d.dla, zyczenia: d.zyczenia, wazny_do: w.getTime(), email: d.email };
+      zapisane[`${id}.demo`] = { rodzaj: 'voucher', status: 'oplacony', nazwa: u ? u.nazwa : `Voucher na ${kwota} zł`, kwota: kwota * 100, kod, dla: d.rodzaj === 'imienny' ? d.dla : '', zyczenia: d.zyczenia, wazny_do: w.getTime(), email: d.email };
     }
     return { ok: true, id, token: 'demo' };
   };
