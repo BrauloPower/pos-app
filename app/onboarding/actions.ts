@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { DYSCYPLINY } from "@/lib/moduly";
-import { WERSJA_ZGOD, ZGODY, zgodyDlaRoli } from "@/lib/zgody";
+import { wersjaZgody, ZGODY, zgodyDlaRoli } from "@/lib/zgody";
 
 export type StanOnboardingu = { blad?: string };
 
@@ -48,7 +48,7 @@ export async function zakonczOnboarding(_: StanOnboardingu, fd: FormData): Promi
       user_id: profil.id,
       type: t,
       granted: fd.get(`zgoda_${t}`) === "on",
-      document_version: WERSJA_ZGOD,
+      document_version: wersjaZgody(t),
     }))
   );
   if (bladZgod) return { blad: "Nie udało się zapisać zgód." };
