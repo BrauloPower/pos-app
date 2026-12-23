@@ -28,7 +28,7 @@ export function WpisPamieciKarta({ wpis, podpis, poZmianie }: { wpis: WpisPamiec
   return (
     <div className={`flex flex-col gap-1.5 rounded-lg border p-2.5 text-[13px] ${w.status === "propozycja" ? "border-ostrzezenie-jasny bg-ostrzezenie-tlo" : "border-ramka bg-tlo"} ${w.status === "odrzucona" ? "opacity-60" : ""}`}>
       <span className="text-[12px] text-szary">
-        {[podpis, w.category, w.status === "propozycja" ? "wniosek agenta – do zatwierdzenia" : w.status === "odrzucona" ? "usunięte z pamięci" : w.origin === "agent" ? "wniosek agenta, zatwierdzony" : "od trenera", w.status === "aktywna" && w.dla_zawodnika ? "asystent może o tym mówić" : ""].filter(Boolean).join(" · ")}
+        {[podpis, w.category, w.status === "propozycja" ? "wniosek asystenta – do zatwierdzenia" : w.status === "odrzucona" ? "usunięte z pamięci" : w.origin === "agent" ? "wniosek asystenta, zatwierdzony" : "od trenera", w.status === "aktywna" && w.dla_zawodnika ? "asystent może o tym mówić" : ""].filter(Boolean).join(" · ")}
       </span>
       {edycja ? (
         <>
