@@ -1,10 +1,20 @@
+import Link from "next/link";
 import { Fragment } from "react";
 
-// Prosty podgląd tekstu agenta: akapity, listy, nagłówki i **pogrubienie**. Bez HTML z zewnątrz.
+// Prosty podgląd tekstu agenta: akapity, listy, nagłówki, **pogrubienie** i [trening](raport:ID). Bez HTML i adresów z zewnątrz.
 
-const wLinii = (t: string) => t.split(/(\*\*[^*\n]+\*\*)/g).map((c, i) => (c.startsWith("**") && c.endsWith("**") && c.length > 4 ? <b key={i}>{c.slice(2, -2)}</b> : <Fragment key={i}>{c}</Fragment>));
+const LINK = /^\[([^\]\n]{1,160})\]\(raport:([A-Za-z0-9_-]{1,64})\)$/;
+function fragmenty(t: string, raport?: string): React.ReactNode[] {
+  return t.split(/(\*\*[^*\n]+\*\*|\[[^\]\n]{1,160}\]\(raport:[A-Za-z0-9_-]{1,64}\))/g).map((c, i) => {
+    if (c.startsWith("**") && c.endsWith("**") && c.length > 4) return <b key={i}>{fragmenty(c.slice(2, -2), raport)}</b>;
+    const l = c.match(LINK);
+    if (l) return raport ? <Link key={i} href={`${raport}${l[2]}`} className="font-semibold">{l[1]}</Link> : <Fragment key={i}>{l[1]}</Fragment>;
+    return <Fragment key={i}>{c}</Fragment>;
+  });
+}
 
-export function TekstAI({ tekst }: { tekst: string }) {
+export function TekstAI({ tekst, raport }: { tekst: string; raport?: string }) {
+  const wLinii = (t: string) => fragmenty(t, raport);
   const bloki: { typ: "p" | "h" | "ul" | "ol"; w: string[] }[] = [];
   for (const linia of tekst.split("\n")) {
     const l = linia.trim();

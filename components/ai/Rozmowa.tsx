@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { wczytajRozmowe, type StanRozmowy } from "@/app/trener/agent/actions";
-import type { PropozycjaTreningu, Tryb, WiadomoscAI, Zdarzenie } from "@/lib/ai/typy";
+import type { PropozycjaTreningu, Tryb, WiadomoscAI } from "@/lib/ai/typy";
 import type { ProgiSportow } from "@/lib/plan/progi";
 import { KartaTreningu } from "./KartaTreningu";
 import { TekstAI } from "./TekstAI";
 import { WpisPamieciKarta } from "./WpisPamieciKarta";
+import { zdarzenia } from "./zdarzenia";
 
 const nowaSesja = () => crypto.randomUUID();
 
@@ -98,31 +99,20 @@ export function Rozmowa({
           const d = (await r.json().catch(() => null)) as { blad?: string } | null;
           return cofnij(d?.blad ?? "Agent nie odpowiada. Spróbuj ponownie.");
         }
-        const czytnik = r.body.pipeThrough(new TextDecoderStream()).getReader();
-        let bufor = "";
         let skonczone = false;
-        for (;;) {
-          const { done, value } = await czytnik.read();
-          bufor += value ?? "";
-          const linie = bufor.split("\n");
-          bufor = linie.pop() ?? "";
-          for (const l of linie) {
-            if (!l) continue;
-            const z = JSON.parse(l) as Zdarzenie;
-            if (z.t === "stan") setPraca(z.v);
-            else if (z.t === "koniec") skonczone = true;
-            else if (z.t === "blad") {
-              skonczone = true;
-              if (cokolwiek) setBlad(z.v);
-              else return cofnij(z.v);
-            } else {
-              cokolwiek = true;
-              if (z.t === "tekst") zmien((w) => ({ ...w, content: w.content + z.v }));
-              if (z.t === "trening") zmien((w) => ({ ...w, extra: { ...w.extra, treningi: [...(w.extra.treningi ?? []), z.v] } }));
-              if (z.t === "pamiec") zmien((w) => ({ ...w, extra: { ...w.extra, pamiec: [...(w.extra.pamiec ?? []).filter((p) => p.id !== z.v.id), z.v] } }));
-            }
+        for await (const z of zdarzenia(r)) {
+          if (z.t === "stan") setPraca(z.v);
+          else if (z.t === "koniec") skonczone = true;
+          else if (z.t === "blad") {
+            skonczone = true;
+            if (cokolwiek) setBlad(z.v);
+            else return cofnij(z.v);
+          } else {
+            cokolwiek = true;
+            if (z.t === "tekst") zmien((w) => ({ ...w, content: w.content + z.v }));
+            if (z.t === "trening") zmien((w) => ({ ...w, extra: { ...w.extra, treningi: [...(w.extra.treningi ?? []), z.v] } }));
+            if (z.t === "pamiec") zmien((w) => ({ ...w, extra: { ...w.extra, pamiec: [...(w.extra.pamiec ?? []).filter((p) => p.id !== z.v.id), z.v] } }));
           }
-          if (done) break;
         }
         if (!skonczone) setBlad("Połączenie zostało przerwane. Ta odpowiedź może być niepełna.");
       } catch (e) {

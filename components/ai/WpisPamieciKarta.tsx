@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ocenWpis, usunWpis, zapiszWpis } from "@/app/trener/agent/actions";
+import { ocenWpis, udostepnijWpis, usunWpis, zapiszWpis } from "@/app/trener/agent/actions";
 import { KATEGORIE_PAMIECI, type WpisPamieci } from "@/lib/ai/typy";
 
 /** Jeden wpis pamięci: zatwierdzenie wniosku agenta, poprawka, usunięcie. */
@@ -28,7 +28,7 @@ export function WpisPamieciKarta({ wpis, podpis, poZmianie }: { wpis: WpisPamiec
   return (
     <div className={`flex flex-col gap-1.5 rounded-lg border p-2.5 text-[13px] ${w.status === "propozycja" ? "border-ostrzezenie-jasny bg-ostrzezenie-tlo" : "border-ramka bg-tlo"} ${w.status === "odrzucona" ? "opacity-60" : ""}`}>
       <span className="text-[12px] text-szary">
-        {[podpis, w.category, w.status === "propozycja" ? "wniosek agenta – do zatwierdzenia" : w.status === "odrzucona" ? "usunięte z pamięci" : w.origin === "agent" ? "wniosek agenta, zatwierdzony" : "od trenera"].filter(Boolean).join(" · ")}
+        {[podpis, w.category, w.status === "propozycja" ? "wniosek agenta – do zatwierdzenia" : w.status === "odrzucona" ? "usunięte z pamięci" : w.origin === "agent" ? "wniosek agenta, zatwierdzony" : "od trenera", w.status === "aktywna" && w.dla_zawodnika ? "asystent może o tym mówić" : ""].filter(Boolean).join(" · ")}
       </span>
       {edycja ? (
         <>
@@ -54,6 +54,7 @@ export function WpisPamieciKarta({ wpis, podpis, poZmianie }: { wpis: WpisPamiec
             {w.status !== "aktywna" && <button type="button" className={`${maly} text-ok`} disabled={trwa} onClick={() => wykonaj(() => ocenWpis(w.id, true), () => setW({ ...w, status: "aktywna" }))}>{w.status === "propozycja" ? "zatwierdź" : "przywróć"}</button>}
             {w.status === "propozycja" && <button type="button" className={`${maly} text-ostrzezenie`} disabled={trwa} onClick={() => wykonaj(() => ocenWpis(w.id, false), () => setW({ ...w, status: "odrzucona" }))}>odrzuć</button>}
             <button type="button" className={`${maly} text-glowny`} onClick={() => { setTresc(w.content); setKategoria(w.category); setEdycja(true); }}>popraw</button>
+            {w.status === "aktywna" && <button type="button" className={`${maly} text-szary`} disabled={trwa} onClick={() => wykonaj(() => udostepnijWpis(w.id, !w.dla_zawodnika), () => setW({ ...w, dla_zawodnika: !w.dla_zawodnika }))}>{w.dla_zawodnika ? "ukryj przed zawodnikami" : w.athlete_id ? "udostępnij asystentowi zawodnika" : "udostępnij asystentowi zawodników"}</button>}
             {w.status !== "propozycja" && <button type="button" className={`${maly} text-szary`} disabled={trwa} onClick={() => wykonaj(() => usunWpis(w.id), () => setUsuniety(true))}>usuń</button>}
           </>
         )}
