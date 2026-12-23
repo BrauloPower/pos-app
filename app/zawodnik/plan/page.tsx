@@ -22,7 +22,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
   const pon = w && /^\d{4}-\d{2}-\d{2}$/.test(w) ? poniedzialek(w) : poniedzialek(dzis);
   const nd = dodajDni(pon, 6);
   const supabase = await createClient();
-  const [{ data: plan }, { data: zIntervals }, { data: akt }, { data: zawody }, progi] = await Promise.all([
+  const [{ data: plan }, { data: zIntervals }, { data: akt }, { data: zawody }, progi, { data: komentarze }] = await Promise.all([
     supabase.from("plan_items").select("id, day, sport, name, description, steps, exercises, motor, duration_secs, distance_m, tss_est").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd).order("sort"),
     supabase
       .from("planned_workouts")
@@ -35,6 +35,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
     supabase.from("activities").select("id, day, name, sport, moving_time, training_load, plan_id, app_plan_id, realization_pct, activity_feedback(feel, fatigue, comment)").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd).order("start_local"),
     supabase.from("races").select("id, name, day, sport, distance, priority, proposed_priority, goal").eq("athlete_id", ja.id).gte("day", dzis).order("day").limit(20),
     progiZawodnika(supabase, ja.id),
+    supabase.from("plan_comments").select("id, day, content").eq("athlete_id", ja.id).eq("visible", true).gte("day", pon).lte("day", nd).order("created_at"),
   ]);
 
   const ocena = (y: NonNullable<typeof akt>[number]) => (
@@ -68,6 +69,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
           const p = (plan ?? []).filter((x) => x.day === dz);
           const pi = (zIntervals ?? []).filter((x) => x.day === dz);
           const a = (akt ?? []).filter((x) => x.day === dz);
+          const kom = (komentarze ?? []).filter((x) => x.day === dz);
           const powiazane = new Set<string>();
           const wykonanie = (wyk: (typeof a)[number] | undefined, przeszly: boolean) => {
             if (wyk) powiazane.add(wyk.id as string);
@@ -138,7 +140,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
           });
           const pozaPlanem = a.filter((y) => !powiazane.has(y.id as string));
 
-          if (!p.length && !pi.length && !a.length) {
+          if (!p.length && !pi.length && !a.length && !kom.length) {
             return (
               <li key={dz} className={`flex items-center gap-3 rounded-lg px-4 py-3 ${dz === dzis ? "bg-okno shadow-karta" : ""}`}>
                 <span className="w-12 text-[13px] text-szary first-letter:uppercase">
@@ -153,6 +155,11 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
               <span className="text-[13px] text-szary first-letter:uppercase">
                 {krotkiDzien(dz)} {dataPL(dz)} {dz === dzis ? "· dziś" : ""}
               </span>
+              {kom.map((k) => (
+                <p key={k.id as string} className="m-0 rounded border-l-2 border-akcent bg-tlo px-2.5 py-1.5 text-[13px] whitespace-pre-line [overflow-wrap:anywhere]">
+                  <b>Trener:</b> {k.content as string}
+                </p>
+              ))}
               {elementyPlanu}
               {elementyIntervals}
               {pozaPlanem.map((y) => (
