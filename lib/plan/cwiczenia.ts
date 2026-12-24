@@ -7,20 +7,25 @@ export interface Cwiczenie {
   ciezar: string;
   przerwa: string;
   uwagi: string;
+  /** ćwiczenie z biblioteki – zawodnik może otworzyć film i opis */
+  cw?: string;
+  /** numer w programie, np. „2a” w superserii */
+  nr?: string;
 }
 
-export type PoleCwiczenia = keyof Cwiczenie;
+export type PoleCwiczenia = Exclude<keyof Cwiczenie, "cw" | "nr">;
 
 export const POLA: { pole: PoleCwiczenia; nazwa: string; przyklad: string; max: number }[] = [
-  { pole: "nazwa", nazwa: "Ćwiczenie", przyklad: "Przysiad ze sztangą", max: 120 },
+  { pole: "nazwa", nazwa: "Ćwiczenie", przyklad: "Przysiad ze sztangą", max: 200 },
   { pole: "serie", nazwa: "Serie", przyklad: "4", max: 20 },
   { pole: "powt", nazwa: "Powtórzenia", przyklad: "6", max: 30 },
   { pole: "ciezar", nazwa: "Ciężar / % 1RM", przyklad: "75% 1RM", max: 40 },
   { pole: "przerwa", nazwa: "Przerwa", przyklad: "2:30", max: 20 },
-  { pole: "uwagi", nazwa: "Uwagi", przyklad: "tempo 3-1-1", max: 200 },
+  { pole: "uwagi", nazwa: "Uwagi", przyklad: "tempo 3-1-1", max: 520 },
 ];
 
-const MAKS = 60;
+const MAKS = 80;
+const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export const pusteCwiczenie = (): Cwiczenie => ({ nazwa: "", serie: "", powt: "", ciezar: "", przerwa: "", uwagi: "" });
 
 export function parsujCwiczenia(v: unknown): Cwiczenie[] {
@@ -31,13 +36,15 @@ export function parsujCwiczenia(v: unknown): Cwiczenie[] {
       const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
       const c = pusteCwiczenie();
       for (const p of POLA) c[p.pole] = String(o[p.pole] ?? "").replace(/\s+/g, " ").trim().slice(0, p.max);
+      if (typeof o.cw === "string" && ID.test(o.cw)) c.cw = o.cw;
+      if (typeof o.nr === "string" && /^(\d{1,2}[a-z]?|•)$/.test(o.nr)) c.nr = o.nr;
       return c;
     })
     .filter((c) => c.nazwa);
 }
 
 /** Wiersz z samą nazwą to nagłówek części, np. „Rozgrzewka”. */
-export const czyNaglowek = (c: Cwiczenie) => !!c.nazwa && !c.serie && !c.powt && !c.ciezar && !c.przerwa && !c.uwagi;
+export const czyNaglowek = (c: Cwiczenie) => !!c.nazwa && !c.cw && !c.nr && !c.serie && !c.powt && !c.ciezar && !c.przerwa && !c.uwagi;
 
 export const seriePowt = (c: Cwiczenie) => (c.serie && c.powt ? `${c.serie} × ${c.powt}` : c.serie ? `${c.serie} ser.` : c.powt);
 
@@ -49,7 +56,7 @@ export function tekstCwiczen(lista: Cwiczenie[]): string {
       if (czyNaglowek(c)) return c.nazwa.toUpperCase();
       n++;
       const szczegoly = [seriePowt(c), c.ciezar, c.przerwa ? `przerwa ${c.przerwa}` : "", c.uwagi].filter(Boolean).join(", ");
-      return `${n}. ${c.nazwa}${szczegoly ? `: ${szczegoly}` : ""}`;
+      return `${c.nr === "•" ? "•" : `${c.nr ?? n}.`} ${c.nazwa}${szczegoly ? `: ${szczegoly}` : ""}`;
     })
     .join("\n");
 }

@@ -12,6 +12,7 @@ export interface TreningMotoryczny {
   description: string | null;
   steps: unknown;
   exercises: unknown;
+  program: string | null; // sesja z programu siłowego (id programu)
   duration_secs: number | null;
   tss_est: number | null;
   wysylka: "niewysłany" | "wysłany" | "zmieniony";
