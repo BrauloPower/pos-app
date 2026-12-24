@@ -315,6 +315,26 @@ try {
   const z2Prog = await zawodnik2.from("programs").select("id");
   const z2Cw = await zawodnik2.from("exercises").select("id");
   sprawdz((z2Prog.data ?? []).length === 0 && (z2Cw.data ?? []).length === 0, "inny zawodnik nie widzi cudzego programu");
+  // Etap 2: zapis całego programu, maksima i sesje w kalendarzu
+  const dzisT = new Date().toISOString().slice(0, 10);
+  const calosc = (athlete_id, plan = []) => ({ athlete_id, name: `RLS cykl ${sufiks}`, cycle_weeks: 2, status: athlete_id ? "aktywny" : "szkic", start_date: athlete_id ? dzisT : null, plan, sesje: [{ label: "A", minutes: 60, tss: 40, weekday: 1, pozycje: [{ exercise_id: cw.data?.id, sets: 3, reps_min: 5, reps_max: 5, unit: "reps", per_side: false, load_unit: "procent", cele: [{ week_no: 1, target_pct: 80 }] }] }] });
+  const plan1 = [{ sesja: 0, tydzien: 1, day: dzisT, name: "RLS A", description: null, exercises: [], duration_secs: 3600, tss_est: 40 }];
+  const cykl = await motoryczny.rpc("zapisz_program", { p: calosc(ids.zawodnik1, plan1) });
+  const wKal = await zawodnik1.from("plan_items").select("id, program_week, motor").not("program_session_id", "is", null);
+  sprawdz(!cykl.error && wKal.data?.length === 1 && wKal.data[0].motor === true, "trener motoryczny zapisuje cykl, a sesja jest w planie zawodnika");
+  const cyklObcy = await motoryczny.rpc("zapisz_program", { p: calosc(ids.zawodnik2, plan1) });
+  const cyklZ1 = await zawodnik1.rpc("zapisz_program", { p: calosc(ids.zawodnik1) });
+  sprawdz(!!cyklObcy.error && !!cyklZ1.error, "nikt nie zapisze programu nieprzypisanemu ani sam sobie");
+  const mks = await motoryczny.from("exercise_maxes").insert({ athlete_id: ids.zawodnik1, exercise_id: cw.data?.id, max_kg: 100, created_by: ids.motoryczny });
+  const mksObcy = await motoryczny.from("exercise_maxes").insert({ athlete_id: ids.zawodnik2, exercise_id: cw.data?.id, max_kg: 100, created_by: ids.motoryczny });
+  const mksZ1 = await zawodnik1.from("exercise_maxes").insert({ athlete_id: ids.zawodnik1, exercise_id: cw.data?.id, max_kg: 200, day: "2020-01-01", created_by: ids.zawodnik1 });
+  sprawdz(!mks.error && !!mksObcy.error && !!mksZ1.error, "maksimum wpisuje tylko trener, tylko przypisanemu");
+  const mksWid = [(await zawodnik1.from("exercise_maxes").select("id")).data?.length, (await zawodnik2.from("exercise_maxes").select("id")).data?.length];
+  sprawdz(mksWid[0] === 1 && mksWid[1] === 0, "zawodnik widzi tylko własne maksima");
+  await admin.from("plan_items").delete().eq("athlete_id", ids.zawodnik1).not("program_session_id", "is", null);
+  await admin.from("programs").delete().eq("id", cykl.data);
+  await admin.from("exercise_maxes").delete().eq("athlete_id", ids.zawodnik1);
+
   const wpis = await zawodnik1.from("workout_logs").insert({ athlete_id: ids.zawodnik1, program_session_id: ses.data?.id, week_no: 1, feeling: 7, rpe: 8 }).select("id").single();
   const seria = await zawodnik1.from("set_logs").insert({ workout_log_id: wpis.data?.id, session_exercise_id: poz.data?.id, set_no: 1, reps: 10, load_kg: 40 });
   sprawdz(!wpis.error && !seria.error, "zawodnik zapisuje wykonanie");
