@@ -290,6 +290,12 @@ try {
   sprawdz(!!z1CwDod.error, "zawodnik nie dodaje ćwiczeń");
   const scArch = await motoryczny.from("exercises").update({ archived_at: new Date().toISOString() }).eq("id", cw.data?.id).select("id");
   sprawdz(scArch.data?.length === 1, "trener motoryczny archiwizuje ćwiczenie");
+  const film = await motoryczny.from("exercises").update({ animation_path: `${cw.data?.id}/a.mp4` }).eq("id", cw.data?.id).select("id");
+  sprawdz(film.data?.length === 1, "trener motoryczny podpina film 3D");
+  const filmObcy = await motoryczny.from("exercises").update({ animation_path: `${ids.trener}/a.mp4` }).eq("id", cw.data?.id);
+  sprawdz(!!filmObcy.error, "film musi leżeć w folderze swojego ćwiczenia");
+  const filmWprost = await zawodnik1.storage.from("cwiczenia").upload(`${cw.data?.id}/x.mp4`, new Blob(["x"], { type: "video/mp4" }));
+  sprawdz(!!filmWprost.error, "zawodnik nie wgrywa filmów do magazynu");
   const prog = await motoryczny.from("programs").insert({ athlete_id: ids.zawodnik1, name: `RLS ${sufiks}`, coach_id: ids.motoryczny }).select("id").single();
   sprawdz(!prog.error, "trener motoryczny tworzy program przypisanemu zawodnikowi");
   const progObcy = await motoryczny.from("programs").insert({ athlete_id: ids.zawodnik2, name: "x", coach_id: ids.motoryczny });
