@@ -5,7 +5,7 @@ export const MODULY = [
   { klucz: "krzywa_mocy", nazwa: "Krzywa mocy", opis: "Najlepsze moce w czasie" },
   { klucz: "kalendarz_zawodow", nazwa: "Kalendarz zawodów", opis: "Starty z priorytetem A/B/C" },
   { klucz: "badania", nazwa: "Badania i pliki", opis: "Wyniki badań, testy, dokumenty" },
-  { klucz: "trening_silowy", nazwa: "Trening siłowy", opis: "Biblioteka ćwiczeń, a w kolejnych etapach programy siłowe" },
+  { klucz: "trening_silowy", nazwa: "Trening siłowy", opis: "Programy siłowe, biblioteka ćwiczeń, rozgrzewki i maksima zawodników" },
   { klucz: "czat", nazwa: "Czat", opis: "Rozmowy 1:1 i grupowe" },
   { klucz: "grupy", nazwa: "Grupy i zajęcia", opis: "Grupy treningowe, zapisy, frekwencja" },
   { klucz: "zalecenia_ai", nazwa: "Zalecenia AI", opis: "Podpowiedzi asystenta do planu" },
