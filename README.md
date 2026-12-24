@@ -74,6 +74,19 @@ Synchronizacja automatyczna co 30 minut działa po wdrożeniu (harmonogram w Sup
 
 Dostęp pilnuje baza (RLS i funkcje `sc_*`), nie tylko ekran.
 
+## Moduł „Trening siłowy” (etap 1 z 5 gotowy)
+
+- **Ćwiczenia** (`/trener/cwiczenia`, `/motoryczny/cwiczenia`): wspólna biblioteka trenera głównego i motorycznego. Nazwa angielska z polskim tłumaczeniem w nawiasie, link do YouTube, partia, sprzęt, technika, wariant łatwiejszy i trudniejszy, archiwum. Użytego ćwiczenia nie da się usunąć. Widoczność: Ustawienia → Moduły → „Trening siłowy”.
+- **Baza** (`20261224190000_trening_silowy.sql`, `20261224200000_cwiczenia_nazwa_polska.sql`): ćwiczenia, rozgrzewki, programy i szablony, sesje, cele tygodniowe, wykonanie, serie i uwagi. Ekrany programów i wykonania dojdą w kolejnych etapach.
+- **Dostęp:** program siłowy układa trener motoryczny (tylko przypisanym zawodnikom i we własnych szablonach); trener główny widzi i zmienia wszystko. Zawodnik widzi własny program bez szkiców i poprawia wykonanie do końca tygodnia cyklu (zaległą sesję przez 2 dni od wpisania). Trener motoryczny widzi samopoczucie, RPE i uwagi tylko z tego modułu.
+- **Lista ćwiczeń z Excela** przy pojedynczym treningu w kalendarzu zostaje do pojedynczych treningów.
+
+### Jak przetestować
+
+1. Ćwiczenia → „+ Nowe ćwiczenie” → nazwa angielska, tłumaczenie i link z YouTube → Zapisz. Potem edytuj i przenieś do archiwum.
+2. Zaloguj się jako trener motoryczny: widzi tę samą bibliotekę, bez „Usuń na stałe”.
+3. Zawodnik nie ma zakładki „Ćwiczenia”.
+
 ## Etap 4 – Komunikacja (gotowe)
 
 - **Czat** (`/trener/czat`, `/motoryczny/czat`, `/zawodnik/czat`): rozmowy 1:1 trener ↔ zawodnik, trener motoryczny ↔ jego zawodnicy, trener ↔ trener motoryczny (zawodnicy nie piszą do siebie). Wiadomości na żywo (Supabase Realtime), licznik nieprzeczytanych w menu, zdjęcia i pliki do 15 MB.
