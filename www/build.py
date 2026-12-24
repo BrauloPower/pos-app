@@ -350,7 +350,7 @@ page("/", "Power of Science Performance Lab | Bikefitting i badania | Bielsko-Bi
 # ================================================================ BIKEFITTING
 BF_FAQ = [
     ("Ile trwa pełny bikefitting?", "Pakiet Premium trwa około 3 godzin. Konsultacja z drobnymi korektami trwa około godziny, a dobór siodła na matach Gebiomized około 1,5 godziny."),
-    ("Ile kosztuje bikefitting?", "Rower szosowy, MTB lub e-bike to 750 zł, rower triathlonowy lub do jazdy na czas 850 zł. Drugi lub trzeci rower przy tym samym fittingu kosztuje 400 zł."),
+    ("Ile kosztuje bikefitting?", "Rower szosowy, MTB lub e-bike to 750 zł, rower triathlonowy lub do jazdy na czas 850 zł. Bikefitting dwóch rowerów podczas jednej wizyty kosztuje 1250 zł, a gdy jeden z nich to rower triathlonowy lub do jazdy na czas, 1350 zł."),
     ("Czy bikefitting jest tylko dla zawodników?", "Nie. Pracujemy zarówno z kolarzami i triathlonistami startującymi w zawodach, jak i z osobami jeżdżącymi rekreacyjnie."),
     ("Co zabrać na bikefitting?", "Rower, na którym jeździsz, buty kolarskie z pedałami, strój kolarski, ręcznik i bidon z wodą."),
     ("Co dostanę po wizycie?", "Raport PDF z wymiarami roweru oraz zestaw ćwiczeń do wykonywania w domu."),
@@ -363,8 +363,8 @@ BF_PRICES = [
       "Dobór siodła na matach Gebiomized, z możliwością wypożyczenia siodła do testów", "Dobór i ustawienie komponentów", "Raport PDF z wymiarami roweru i ćwiczenia do domu"]),
     ("Pełny bikefitting: triathlon, jazda na czas", "850 zł", "Pozycja aerodynamiczna, ok. 3 h",
      ["Wszystko z pełnego bikefittingu", "Ustawienie pozycji aerodynamicznej na rowerze triathlonowym lub czasowym"]),
-    ("Drugi lub trzeci rower", "400 zł", "Przy tym samym fittingu",
-     ["Dodatkowy rower szosowy, MTB lub e-bike ustawiany podczas tej samej wizyty"]),
+    ("Bikefitting dwóch rowerów", "1250 zł", "Jedna wizyta, ok. 4,5 h",
+     ["Pełny bikefitting obu rowerów podczas tej samej wizyty", "1350 zł, gdy jeden z rowerów to rower triathlonowy lub do jazdy na czas"]),
     ("Konsultacja bikefittingowa", "300 zł", "ok. 1 h",
      ["Drobne korekty pozycji"]),
     ("Dobór siodła", "400 zł", "ok. 1,5 h",
@@ -611,7 +611,8 @@ of = f'''<section class="hero phero" style="min-height:60svh"><div class="hero-b
 <div class="tpanel on" id="t1"><div class="plist">
 {prow("Pełny bikefitting", "ok. 3 h, rower szosowy, MTB lub e-bike", "750 zł")}
 {prow("Pełny bikefitting, triathlon lub jazda na czas", "ok. 3 h", "850 zł")}
-{prow("Drugi lub trzeci rower przy tym samym fittingu", "szosa, MTB, e-bike", "400 zł")}
+{prow("Bikefitting dwóch rowerów", "szosa, MTB, e-bike, jedna wizyta", "1250 zł")}
+{prow("Bikefitting dwóch rowerów, w tym triathlon lub jazda na czas", "jedna wizyta", "1350 zł")}
 {prow("Konsultacja bikefittingowa z drobnymi korektami", "ok. 1 h", "300 zł")}
 {prow("Indywidualne wkładki FootBalance", "wykonane na miejscu", "400 zł")}
 {prow("Dobór siodła na matach tensometrycznych Gebiomized", "ok. 1,5 h", "400 zł")}</div></div>
