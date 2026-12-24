@@ -77,13 +77,15 @@ Dostęp pilnuje baza (RLS i funkcje `sc_*`), nie tylko ekran.
 ## Moduł „Trening siłowy” (etap 1 z 5 gotowy)
 
 - **Ćwiczenia** (`/trener/cwiczenia`, `/motoryczny/cwiczenia`): wspólna biblioteka trenera głównego i motorycznego. Nazwa angielska z polskim tłumaczeniem w nawiasie, link do YouTube, partia, sprzęt, technika, wariant łatwiejszy i trudniejszy, archiwum. Użytego ćwiczenia nie da się usunąć. Widoczność: Ustawienia → Moduły → „Trening siłowy”.
-- **Baza** (`20261224190000_trening_silowy.sql`, `20261224200000_cwiczenia_nazwa_polska.sql`): ćwiczenia, rozgrzewki, programy i szablony, sesje, cele tygodniowe, wykonanie, serie i uwagi. Ekrany programów i wykonania dojdą w kolejnych etapach.
+- **Karta ćwiczenia:** film 3D w pętli, obok mięśnie główne i pomocnicze, technika i typowe błędy. Film (MP4 lub WebM, do 30 MB) wgrywa trener w edycji ćwiczenia. Pliki są w prywatnym magazynie `cwiczenia`; `/api/film/<id>` sprawdza dostęp przez RLS i daje link ważny godzinę. Aplikacja nie ma przycisku pobierania, bo licencje na animacje (np. MoveKit) nie pozwalają udostępniać plików. Wgrywaj tylko filmy z licencją.
+- **Baza** (`20261224190000_trening_silowy.sql`, `20261224200000_cwiczenia_nazwa_polska.sql`, `20261224213000_cwiczenia_film_miesnie.sql`): ćwiczenia, rozgrzewki, programy i szablony, sesje, cele tygodniowe, wykonanie, serie i uwagi. Ekrany programów i wykonania dojdą w kolejnych etapach.
 - **Dostęp:** program siłowy układa trener motoryczny (tylko przypisanym zawodnikom i we własnych szablonach); trener główny widzi i zmienia wszystko. Zawodnik widzi własny program bez szkiców i poprawia wykonanie do końca tygodnia cyklu (zaległą sesję przez 2 dni od wpisania). Trener motoryczny widzi samopoczucie, RPE i uwagi tylko z tego modułu.
 - **Lista ćwiczeń z Excela** przy pojedynczym treningu w kalendarzu zostaje do pojedynczych treningów.
 
 ### Jak przetestować
 
 1. Ćwiczenia → „+ Nowe ćwiczenie” → nazwa angielska, tłumaczenie i link z YouTube → Zapisz. Potem edytuj i przenieś do archiwum.
+   Film 3D: kliknij ćwiczenie → Edytuj → „Wybierz plik” → Zapisz. Po ponownym otwarciu film gra w pętli obok opisu mięśni.
 2. Zaloguj się jako trener motoryczny: widzi tę samą bibliotekę, bez „Usuń na stałe”.
 3. Zawodnik nie ma zakładki „Ćwiczenia”.
 

@@ -1,18 +1,20 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import { archiwizujCwiczenie, usunCwiczenie, zapiszCwiczenie } from "@/app/cwiczenia/actions";
+import { useMemo, useState } from "react";
 import { Komunikat } from "@/components/Komunikat";
-import { GRUPY_PROGRESJI, linkFilmu, pelnaNazwa, PODPOWIEDZI_PARTII, PODPOWIEDZI_SPRZETU, uprosc, type Cwiczenie, type DaneCwiczenia } from "@/lib/silownia/cwiczenia";
+import { GRUPY_PROGRESJI, pelnaNazwa, PODPOWIEDZI_MIESNI, PODPOWIEDZI_PARTII, PODPOWIEDZI_SPRZETU, uprosc, type Cwiczenie, type DaneCwiczenia } from "@/lib/silownia/cwiczenia";
+import { EdytorCwiczenia } from "./EdytorCwiczenia";
+import { KartaCwiczenia } from "./KartaCwiczenia";
 
 type Wynik = { ok?: string; blad?: string };
 
 const unikalne = (t: (string | null)[]) => [...new Set(t.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, "pl"));
 
-const PUSTE: DaneCwiczenia = { name: "", name_pl: "", video_url: "", muscle_group: "", equipment: "", technique: "", progression_group: "brak", easier_exercise_id: "", harder_exercise_id: "" };
+const PUSTE: DaneCwiczenia = { name: "", name_pl: "", video_url: "", muscle_group: "", equipment: "", technique: "", mistakes: "", primary_muscles: [], secondary_muscles: [], progression_group: "brak", easier_exercise_id: "", harder_exercise_id: "" };
 
 export function BibliotekaCwiczen({ cwiczenia, mozeUsuwac }: { cwiczenia: Cwiczenie[]; mozeUsuwac: boolean }) {
   const [edycja, setEdycja] = useState<DaneCwiczenia | null>(null);
+  const [podglad, setPodglad] = useState<string | null>(null);
   const [archiwum, setArchiwum] = useState(false);
   const [szukaj, setSzukaj] = useState("");
   const [partia, setPartia] = useState("");
@@ -33,11 +35,13 @@ export function BibliotekaCwiczen({ cwiczenia, mozeUsuwac }: { cwiczenia: Cwicze
       (!partia || c.muscle_group === partia) &&
       (!sprzet || c.equipment === sprzet) &&
       (!progresja || c.progression_group === progresja) &&
-      (!bezFilmu || !c.video_url)
+      (!bezFilmu || !(c.video_url || c.animation_path))
   );
   const filtry = !!(q || partia || sprzet || progresja || bezFilmu);
 
-  const otworz = (c: Cwiczenie) =>
+  const ogladane = cwiczenia.find((c) => c.id === podglad);
+  const edytuj = (c: Cwiczenie) => {
+    setPodglad(null);
     setEdycja({
       id: c.id,
       name: c.name,
@@ -46,10 +50,14 @@ export function BibliotekaCwiczen({ cwiczenia, mozeUsuwac }: { cwiczenia: Cwicze
       muscle_group: c.muscle_group ?? "",
       equipment: c.equipment ?? "",
       technique: c.technique ?? "",
+      mistakes: c.mistakes ?? "",
+      primary_muscles: c.primary_muscles ?? [],
+      secondary_muscles: c.secondary_muscles ?? [],
       progression_group: c.progression_group,
       easier_exercise_id: c.easier_exercise_id ?? "",
       harder_exercise_id: c.harder_exercise_id ?? "",
     });
+  };
 
   return (
     <>
@@ -96,7 +104,7 @@ export function BibliotekaCwiczen({ cwiczenia, mozeUsuwac }: { cwiczenia: Cwicze
         <ul className="m-0 grid list-none gap-1.5 p-0 md:grid-cols-2 xl:grid-cols-3">
           {lista.map((c) => (
             <li key={c.id} className="flex items-start justify-between gap-3 rounded-md border border-ramka px-3 py-2">
-              <button type="button" className="flex min-w-0 flex-1 flex-col gap-0.5 text-left" onClick={() => otworz(c)}>
+              <button type="button" className="flex min-w-0 flex-1 flex-col gap-0.5 text-left" onClick={() => setPodglad(c.id)}>
                 <span className="break-words">
                   <span className="font-bold">{c.name}</span>
                   {c.name_pl && <span className="text-szary"> ({c.name_pl})</span>}
@@ -110,27 +118,53 @@ export function BibliotekaCwiczen({ cwiczenia, mozeUsuwac }: { cwiczenia: Cwicze
                   </span>
                 )}
               </button>
+              {c.animation_path && <span className="znaczek shrink-0 bg-ok-tlo text-ok">film 3D</span>}
               {c.video_url ? (
                 <a href={c.video_url} target="_blank" rel="noopener noreferrer" className="znaczek shrink-0 bg-blekit text-glowny no-underline" aria-label={`Film: ${pelnaNazwa(c)}`}>
                   ▶ Film
                 </a>
               ) : (
-                <span className="znaczek shrink-0 bg-ostrzezenie-tlo text-ostrzezenie">bez filmu</span>
+                !c.animation_path && <span className="znaczek shrink-0 bg-ostrzezenie-tlo text-ostrzezenie">bez filmu</span>
               )}
             </li>
           ))}
         </ul>
       </section>
 
+      {ogladane && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 sm:p-6" onClick={() => setPodglad(null)}>
+          <div className="min-h-full w-full max-w-5xl bg-panel p-4 shadow-2xl sm:min-h-0 sm:rounded-lg sm:p-5" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={pelnaNazwa(ogladane)}>
+            <KartaCwiczenia
+              key={ogladane.id}
+              cwiczenie={ogladane}
+              latwiejsze={cwiczenia.find((c) => c.id === ogladane.easier_exercise_id)}
+              trudniejsze={cwiczenia.find((c) => c.id === ogladane.harder_exercise_id)}
+              otworz={setPodglad}
+              przyciski={
+                <>
+                  <button type="button" className="przycisk" onClick={() => edytuj(ogladane)}>
+                    Edytuj
+                  </button>
+                  <button type="button" className="przycisk-jasny" onClick={() => setPodglad(null)}>
+                    Zamknij
+                  </button>
+                </>
+              }
+            />
+          </div>
+        </div>
+      )}
+
       {edycja && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/60">
           <div className="h-full w-full max-w-xl overflow-y-auto bg-panel p-4 shadow-2xl sm:p-5" role="dialog" aria-modal="true" aria-label={edycja.id ? "Edycja ćwiczenia" : "Nowe ćwiczenie"}>
-            <Edytor
+            <EdytorCwiczenia
               key={edycja.id ?? "nowe"}
               poczatek={edycja}
               cwiczenia={cwiczenia}
               partie={unikalne([...PODPOWIEDZI_PARTII, ...partie])}
               sprzety={unikalne([...PODPOWIEDZI_SPRZETU, ...sprzety])}
+              miesnie={unikalne([...PODPOWIEDZI_MIESNI, ...cwiczenia.flatMap((c) => [...(c.primary_muscles ?? []), ...(c.secondary_muscles ?? [])])])}
               mozeUsuwac={mozeUsuwac}
               zamknij={() => setEdycja(null)}
               gotowe={(w) => {
@@ -155,159 +189,5 @@ function Filtr({ nazwa, wartosc, zmien, opcje }: { nazwa: string; wartosc: strin
         </option>
       ))}
     </select>
-  );
-}
-
-function Edytor({
-  poczatek,
-  cwiczenia,
-  partie,
-  sprzety,
-  mozeUsuwac,
-  zamknij,
-  gotowe,
-}: {
-  poczatek: DaneCwiczenia;
-  cwiczenia: Cwiczenie[];
-  partie: string[];
-  sprzety: string[];
-  mozeUsuwac: boolean;
-  zamknij: () => void;
-  gotowe: (w: Wynik) => void;
-}) {
-  const [d, setD] = useState(poczatek);
-  const [blad, setBlad] = useState("");
-  const [trwa, start] = useTransition();
-  const ustaw = (pole: keyof DaneCwiczenia) => (e: { target: { value: string } }) => setD((x) => ({ ...x, [pole]: e.target.value }));
-  const wykonaj = (f: () => Promise<Wynik>) =>
-    start(async () => {
-      setBlad("");
-      try {
-        const w = await f();
-        if (w.blad) setBlad(w.blad);
-        else gotowe(w);
-      } catch {
-        setBlad("Brak połączenia. Spróbuj ponownie.");
-      }
-    });
-
-  const film = linkFilmu(d.video_url);
-  const zArchiwum = !!cwiczenia.find((c) => c.id === d.id)?.archived_at;
-  // do wyboru: ćwiczenia aktywne i to, które jest już wybrane (nawet z archiwum)
-  const warianty = (wybrany: string) => cwiczenia.filter((c) => c.id !== d.id && (!c.archived_at || c.id === wybrany));
-
-  return (
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        wykonaj(() => zapiszCwiczenie(d));
-      }}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="naglowek">{d.id ? "Edytuj ćwiczenie" : "Nowe ćwiczenie"}</h2>
-        <button type="button" className="przycisk-jasny" onClick={zamknij}>
-          Zamknij
-        </button>
-      </div>
-      {zArchiwum && <Komunikat rodzaj="info">To ćwiczenie jest w archiwum. Nie pojawi się przy układaniu nowych programów.</Komunikat>}
-
-      <Pole etykieta="Nazwa angielska">
-        <input className="pole" value={d.name} onChange={ustaw("name")} maxLength={120} required autoFocus={!d.id} placeholder="np. Bulgarian Split Squat" />
-      </Pole>
-      <Pole etykieta="Polskie tłumaczenie" dopisek="Pokażemy je w nawiasie obok nazwy angielskiej.">
-        <input className="pole" value={d.name_pl} onChange={ustaw("name_pl")} maxLength={120} placeholder="np. przysiad bułgarski" />
-      </Pole>
-      <Pole etykieta="Link do filmu (YouTube)" dopisek={film.blad} zle>
-        <input className="pole" value={d.video_url} onChange={ustaw("video_url")} inputMode="url" placeholder="https://youtu.be/…" aria-invalid={!!film.blad} />
-      </Pole>
-      {film.url && (
-        <a href={film.url} target="_blank" rel="noopener noreferrer" className="-mt-1 self-start text-sm font-semibold">
-          ▶ Sprawdź film
-        </a>
-      )}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Pole etykieta="Partia">
-          <input className="pole" value={d.muscle_group} onChange={ustaw("muscle_group")} maxLength={60} list="partie-cwiczen" placeholder="wybierz lub wpisz" />
-        </Pole>
-        <Pole etykieta="Sprzęt">
-          <input className="pole" value={d.equipment} onChange={ustaw("equipment")} maxLength={60} list="sprzet-cwiczen" placeholder="wybierz lub wpisz" />
-        </Pole>
-      </div>
-      <datalist id="partie-cwiczen">
-        {partie.map((p) => (
-          <option key={p} value={p} />
-        ))}
-      </datalist>
-      <datalist id="sprzet-cwiczen">
-        {sprzety.map((p) => (
-          <option key={p} value={p} />
-        ))}
-      </datalist>
-      <Pole etykieta="Progresja" dopisek="Posłuży do podpowiedzi ciężaru, gdy dojdą programy siłowe.">
-        <select className="pole" value={d.progression_group} onChange={ustaw("progression_group")}>
-          {GRUPY_PROGRESJI.map((g) => (
-            <option key={g.kod} value={g.kod}>
-              {g.nazwa}
-            </option>
-          ))}
-        </select>
-      </Pole>
-      <Pole etykieta="Technika">
-        <textarea className="pole min-h-28" value={d.technique} onChange={ustaw("technique")} maxLength={2000} placeholder="Na co zwrócić uwagę" />
-      </Pole>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {(
-          [
-            ["easier_exercise_id", "Łatwiejszy wariant"],
-            ["harder_exercise_id", "Trudniejszy wariant"],
-          ] as const
-        ).map(([pole, etykieta]) => (
-          <Pole key={pole} etykieta={etykieta}>
-            <select className="pole" value={d[pole]} onChange={ustaw(pole)}>
-              <option value="">– brak –</option>
-              {warianty(d[pole]).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {pelnaNazwa(c)}
-                  {c.archived_at ? " (archiwum)" : ""}
-                </option>
-              ))}
-            </select>
-          </Pole>
-        ))}
-      </div>
-
-      {blad && <Komunikat rodzaj="blad">{blad}</Komunikat>}
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" className="przycisk" disabled={trwa}>
-          {trwa ? "Zapisuję…" : "Zapisz"}
-        </button>
-        {d.id && (
-          <button type="button" className="przycisk-jasny" disabled={trwa} onClick={() => wykonaj(() => archiwizujCwiczenie(d.id!, !zArchiwum))}>
-            {zArchiwum ? "Przywróć z archiwum" : "Do archiwum"}
-          </button>
-        )}
-        {d.id && mozeUsuwac && (
-          <button
-            type="button"
-            className="ml-auto text-sm font-bold text-ostrzezenie"
-            disabled={trwa}
-            onClick={() => confirm(`Usunąć „${poczatek.name}” na stałe? Tego nie da się cofnąć.`) && wykonaj(() => usunCwiczenie(d.id!))}
-          >
-            Usuń na stałe
-          </button>
-        )}
-      </div>
-    </form>
-  );
-}
-
-function Pole({ etykieta, dopisek, zle = false, children }: { etykieta: string; dopisek?: string; zle?: boolean; children: React.ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1">
-      <span className="etykieta font-semibold">{etykieta}</span>
-      {children}
-      {dopisek && <span className={`text-[12px] ${zle ? "font-semibold text-ostrzezenie" : "text-szary"}`}>{dopisek}</span>}
-    </label>
   );
 }

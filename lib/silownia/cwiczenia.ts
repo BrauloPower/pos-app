@@ -9,6 +9,11 @@ export interface Cwiczenie {
   /** polskie tłumaczenie, pokazywane w nawiasie */
   name_pl: string | null;
   video_url: string | null;
+  /** film 3D w prywatnym magazynie „cwiczenia” */
+  animation_path: string | null;
+  primary_muscles: string[];
+  secondary_muscles: string[];
+  mistakes: string | null;
   muscle_group: string | null;
   equipment: string | null;
   technique: string | null;
@@ -18,7 +23,7 @@ export interface Cwiczenie {
   archived_at: string | null;
 }
 
-export const POLA_CWICZENIA = "id, name, name_pl, video_url, muscle_group, equipment, technique, progression_group, easier_exercise_id, harder_exercise_id, archived_at";
+export const POLA_CWICZENIA = "id, name, name_pl, video_url, animation_path, primary_muscles, secondary_muscles, mistakes, muscle_group, equipment, technique, progression_group, easier_exercise_id, harder_exercise_id, archived_at";
 
 export const GRUPY_PROGRESJI: { kod: GrupaProgresji; nazwa: string }[] = [
   { kod: "gorna", nazwa: "Górna część ciała" },
@@ -29,6 +34,38 @@ export const GRUPY_PROGRESJI: { kod: GrupaProgresji; nazwa: string }[] = [
 /** Tylko podpowiedzi w polach – trener może wpisać cokolwiek innego. */
 export const PODPOWIEDZI_PARTII = ["Nogi", "Pośladki", "Plecy", "Klatka", "Barki", "Ramiona", "Brzuch i core", "Całe ciało", "Mobilność"];
 export const PODPOWIEDZI_SPRZETU = ["Masa ciała", "Sztanga", "Hantle", "Kettlebell", "Guma", "Wyciąg", "Maszyna", "Ławka", "TRX", "Piłka"];
+
+export const PODPOWIEDZI_MIESNI = [
+  "Czworogłowy uda",
+  "Dwugłowy uda",
+  "Pośladkowy wielki",
+  "Pośladkowy średni",
+  "Przywodziciele",
+  "Łydka",
+  "Zginacze biodra",
+  "Prostowniki grzbietu",
+  "Najszerszy grzbietu",
+  "Czworoboczny",
+  "Równoległoboczny",
+  "Klatka piersiowa",
+  "Naramienny",
+  "Stożek rotatorów",
+  "Biceps",
+  "Triceps",
+  "Przedramię",
+  "Prosty brzucha",
+  "Skośne brzucha",
+  "Głębokie mięśnie brzucha",
+];
+
+export const MAKS_FILM = 30 * 1024 * 1024;
+export const TYPY_FILMU: Record<string, string> = { "video/mp4": "mp4", "video/webm": "webm" };
+/** Tylko ścieżki, które sami nadajemy: folder ćwiczenia i losowa nazwa. */
+export const sciezkaFilmu = (id: string, sciezka: string): boolean =>
+  sciezka.startsWith(`${id}/`) && /^[0-9a-f-]{36}\.(mp4|webm)$/.test(sciezka.slice(id.length + 1));
+/** Końcówka ścieżki zmienia się z każdym nowym plikiem, więc przeglądarka nie pokaże starego filmu. */
+export const adresFilmu = (c: { id: string; animation_path: string | null }): string | null =>
+  c.animation_path ? `/api/film/${c.id}?v=${encodeURIComponent(c.animation_path.split("/").pop() ?? "")}` : null;
 
 /** „Bulgarian Split Squat (przysiad bułgarski)” */
 export const pelnaNazwa = (c: { name: string; name_pl?: string | null }): string => (c.name_pl ? `${c.name} (${c.name_pl})` : c.name);
@@ -76,6 +113,9 @@ export interface DaneCwiczenia {
   muscle_group: string;
   equipment: string;
   technique: string;
+  mistakes: string;
+  primary_muscles: string[];
+  secondary_muscles: string[];
   progression_group: string;
   easier_exercise_id: string;
   harder_exercise_id: string;
@@ -84,7 +124,20 @@ export interface DaneCwiczenia {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const poprawneId = (t: unknown): t is string => typeof t === "string" && UUID.test(t);
 
-type Wiersz = Omit<Cwiczenie, "id" | "archived_at">;
+type Wiersz = Omit<Cwiczenie, "id" | "archived_at" | "animation_path">;
+
+/** Lista mięśni bez pustych i powtórzonych, najwyżej 12. */
+export function listaMiesni(v: unknown, bez: string[] = []): string[] {
+  const byly = new Set(bez.map(uprosc));
+  const wynik: string[] = [];
+  for (const x of Array.isArray(v) ? v : []) {
+    const m = String(x ?? "").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!m || byly.has(uprosc(m)) || wynik.length >= 12) continue;
+    byly.add(uprosc(m));
+    wynik.push(m);
+  }
+  return wynik;
+}
 
 /** Sprawdza formularz i zamienia go na wiersz do bazy. */
 export function sprawdzCwiczenie(d: DaneCwiczenia): { wiersz?: Wiersz; blad?: string } {
@@ -98,6 +151,9 @@ export function sprawdzCwiczenie(d: DaneCwiczenia): { wiersz?: Wiersz; blad?: st
   if (film.blad) return { blad: film.blad };
   const technique = String(d.technique ?? "").trim();
   if (technique.length > 2000) return { blad: "Opis techniki jest za długi (maks. 2000 znaków)." };
+  const mistakes = String(d.mistakes ?? "").trim();
+  if (mistakes.length > 2000) return { blad: "Opis błędów jest za długi (maks. 2000 znaków)." };
+  const glowne = listaMiesni(d.primary_muscles);
   const wariant = (v: unknown) => (poprawneId(v) ? v : null);
   const easier = wariant(d.easier_exercise_id);
   const harder = wariant(d.harder_exercise_id);
@@ -111,6 +167,9 @@ export function sprawdzCwiczenie(d: DaneCwiczenia): { wiersz?: Wiersz; blad?: st
       muscle_group: tekst(d.muscle_group, 60),
       equipment: tekst(d.equipment, 60),
       technique: technique || null,
+      mistakes: mistakes || null,
+      primary_muscles: glowne,
+      secondary_muscles: listaMiesni(d.secondary_muscles, glowne),
       progression_group: GRUPY_PROGRESJI.some((g) => g.kod === d.progression_group) ? (d.progression_group as GrupaProgresji) : "brak",
       easier_exercise_id: easier,
       harder_exercise_id: harder,
