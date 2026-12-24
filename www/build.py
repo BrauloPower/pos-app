@@ -361,7 +361,7 @@ BF_FAQ = [
     ("Czy bikefitting jest tylko dla zawodników?", "Nie. Pracujemy zarówno z kolarzami i triathlonistami startującymi w zawodach, jak i z osobami jeżdżącymi rekreacyjnie."),
     ("Co zabrać na bikefitting?", "Rower, na którym jeździsz, buty kolarskie z pedałami, strój kolarski, ręcznik i bidon z wodą."),
     ("Co dostanę po wizycie?", "Raport PDF z wymiarami roweru oraz zestaw ćwiczeń do wykonywania w domu."),
-    ("Czy mogę dobrać rower przed zakupem?", "Tak. Dla osób planujących zakup dobieramy rozmiar i ramę oraz komponenty jeszcze przed kupnem roweru."),
+    ("Czy mogę dobrać rower przed zakupem?", "Tak. Dla osób planujących zakup dobieramy rozmiar i ramę oraz komponenty jeszcze przed kupnem roweru. To prefitting, kosztuje 550 zł. Dokończenie prefittingu już na ostatecznym rowerze to tylko 300 zł."),
     ("Czy wkładki można zrobić na miejscu?", "Tak. Oceniamy stopę i możemy wykonać spersonalizowane wkładki FootBalance w trakcie wizyty."),
 ]
 BF_PRICES = [
@@ -374,13 +374,15 @@ BF_PRICES = [
      ["Dwa rowery ustawiane podczas tej samej wizyty", "Gdy jeden z nich jest triathlonowy lub czasowy: 1350 zł"]),
     ("Konsultacja bikefittingowa", "300 zł", "ok. 1,5 h",
      ["Drobne korekty pozycji"]),
+    ("Prefitting przed zakupem roweru", "550 zł", "ok. 1,5 h",
+     ["Dobór rozmiaru, ramy i komponentów jeszcze przed kupnem roweru", "Dokończenie prefittingu już na ostatecznym rowerze: tylko 300 zł"]),
     ("Dobór siodła", "400 zł", "ok. 1,5 h",
      ["Pomiar nacisku na matach tensometrycznych Gebiomized", "Możliwość wypożyczenia siodła do testów"]),
     ("Wkładki FootBalance", "400 zł", "Wykonane na miejscu",
      ["Ocena stopy", "Indywidualne wkładki formowane w trakcie wizyty"]),
 ]
 # w tej samej kolejności co BF_PRICES
-bf_link = [f"/rezerwacja?usluga={x}" for x in ("fit-szosa", "fit-tri", "fit-2", "fit-konsultacja", "fit-siodlo", "fit-wkladki")]
+bf_link = [f"/rezerwacja?usluga={x}" for x in ("fit-szosa", "fit-tri", "fit-2", "fit-konsultacja", "fit-pre", "fit-siodlo", "fit-wkladki")]
 bf_prices = "".join(
     f'''<details{" open" if i == 0 else ""}><summary><span><b>{t}</b><small>{d}</small></span><span class="pv">{p}</span></summary>
 <ul class="checks">{"".join(f"<li>{x}</li>" for x in sc)}</ul><a class="btn btn-g" href="{bf_link[i]}">Zarezerwuj {AR}</a></details>'''
@@ -623,6 +625,8 @@ of = f'''<section class="hero phero" style="min-height:60svh"><div class="hero-b
 {prow("Bikefitting dwóch rowerów", "ok. 4,5 h, podczas jednej wizyty", "1250 zł", rez="fit-2")}
 {prow("Bikefitting dwóch rowerów, w tym triathlon lub TT", "ok. 4,5 h, podczas jednej wizyty", "1350 zł", rez="fit-2-tri")}
 {prow("Konsultacja bikefittingowa z drobnymi korektami", "ok. 1,5 h", "300 zł", rez="fit-konsultacja")}
+{prow("Prefitting przed zakupem roweru", "ok. 1,5 h", "550 zł", rez="fit-pre")}
+{prow("Dokończenie prefittingu na ostatecznym rowerze", "ok. 1,5 h", "300 zł", rez="fit-pre-2")}
 {prow("Indywidualne wkładki FootBalance", "wykonane na miejscu", "400 zł", rez="fit-wkladki")}
 {prow("Dobór siodła na matach tensometrycznych Gebiomized", "ok. 1,5 h", "400 zł", rez="fit-siodlo")}</div></div>
 <div class="tpanel" id="t2"><div class="plans">{COACH_PLANS}</div></div>
