@@ -354,7 +354,7 @@ BF_FAQ = [
     ("Czy bikefitting jest tylko dla zawodników?", "Nie. Pracujemy zarówno z kolarzami i triathlonistami startującymi w zawodach, jak i z osobami jeżdżącymi rekreacyjnie."),
     ("Co zabrać na bikefitting?", "Rower, na którym jeździsz, buty kolarskie z pedałami, strój kolarski, ręcznik i bidon z wodą."),
     ("Co dostanę po wizycie?", "Raport PDF z wymiarami roweru oraz zestaw ćwiczeń do wykonywania w domu."),
-    ("Czy mogę dobrać rower przed zakupem?", "Tak. Dla osób planujących zakup dobieramy rozmiar i ramę oraz komponenty jeszcze przed kupnem roweru."),
+    ("Czy mogę dobrać rower przed zakupem?", "Tak. Dla osób planujących zakup dobieramy rozmiar i ramę oraz komponenty jeszcze przed kupnem roweru. To prefitting, kosztuje 550 zł. Dokończenie prefittingu już na ostatecznym rowerze to tylko 300 zł."),
     ("Czy wkładki można zrobić na miejscu?", "Tak. Oceniamy stopę i możemy wykonać spersonalizowane wkładki FootBalance w trakcie wizyty."),
 ]
 BF_PRICES = [
@@ -367,6 +367,8 @@ BF_PRICES = [
      ["Pełny bikefitting obu rowerów podczas tej samej wizyty", "1350 zł, gdy jeden z rowerów to rower triathlonowy lub do jazdy na czas"]),
     ("Konsultacja bikefittingowa", "300 zł", "ok. 1,5 h",
      ["Drobne korekty pozycji"]),
+    ("Prefitting przed zakupem roweru", "550 zł", "ok. 1,5 h",
+     ["Dobór rozmiaru, ramy i komponentów jeszcze przed kupnem roweru", "Dokończenie prefittingu już na ostatecznym rowerze: tylko 300 zł"]),
     ("Dobór siodła", "400 zł", "ok. 1,5 h",
      ["Pomiar nacisku na matach tensometrycznych Gebiomized", "Możliwość wypożyczenia siodła do testów"]),
     ("Wkładki FootBalance", "400 zł", "Wykonane na miejscu",
@@ -615,6 +617,7 @@ of = f'''<section class="hero phero" style="min-height:60svh"><div class="hero-b
 {prow("Bikefitting dwóch rowerów, w tym triathlon lub jazda na czas", "jedna wizyta", "1350 zł")}
 {prow("Konsultacja bikefittingowa z drobnymi korektami", "ok. 1,5 h", "300 zł")}
 {prow("Indywidualne wkładki FootBalance", "wykonane na miejscu", "400 zł")}
+{prow("Prefitting przed zakupem roweru", "dokończenie na ostatecznym rowerze: tylko 300 zł", "550 zł")}
 {prow("Dobór siodła na matach tensometrycznych Gebiomized", "ok. 1,5 h", "400 zł")}</div></div>
 <div class="tpanel" id="t2"><div class="plans">{COACH_PLANS}</div></div>
 <div class="tpanel" id="t3"><div class="plist">
