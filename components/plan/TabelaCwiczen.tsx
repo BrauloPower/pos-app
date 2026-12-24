@@ -37,11 +37,13 @@ export function TabelaCwiczen({ lista, zmien, nazwaZPliku }: { lista: Cwiczenie[
     }
   };
 
-  const ustaw = (i: number, pole: keyof Cwiczenie, v: string) => zmien(lista.map((c, j) => (j === i ? { ...c, [pole]: v } : c)));
+  const ustaw = (i: number, pole: keyof Cwiczenie, v: string) => zmien(lista.map((c, j) => (j === i ? { ...c, [pole]: v, ...(pole === "nazwa" ? { cw: undefined } : {}) } : c)));
+  // Po zmianie kolejności numery z programu (2a, 2b) przestają pasować, więc liczymy od nowa
+  const bezNumerow = (l: Cwiczenie[]) => l.map((c) => ({ ...c, nr: undefined }));
   const przesun = (i: number, o: number) => {
     const l = [...lista];
     [l[i], l[i + o]] = [l[i + o], l[i]];
-    zmien(l);
+    zmien(bezNumerow(l));
   };
   let nr = 0;
 
@@ -118,7 +120,7 @@ export function TabelaCwiczen({ lista, zmien, nazwaZPliku }: { lista: Cwiczenie[
         if (!naglowek) nr++;
         return (
           <div key={i} className={`grid grid-cols-4 items-center gap-1.5 border-t border-linia pt-1.5 sm:border-0 sm:pt-0 ${SIATKA}`}>
-            <span className="hidden font-mono text-[12px] text-szary sm:block">{naglowek ? "" : nr}</span>
+            <span className="hidden font-mono text-[12px] text-szary sm:block">{naglowek ? "" : (c.nr ?? nr)}</span>
             {POLA.map((p) => (
               <input
                 key={p.pole}
@@ -137,14 +139,14 @@ export function TabelaCwiczen({ lista, zmien, nazwaZPliku }: { lista: Cwiczenie[
               <button type="button" className="min-h-7 min-w-6 text-szary disabled:opacity-30" disabled={i === lista.length - 1} onClick={() => przesun(i, 1)} aria-label={`Niżej: ${c.nazwa || "wiersz"}`}>
                 ↓
               </button>
-              <button type="button" className="min-h-7 min-w-6 font-bold text-ostrzezenie" onClick={() => zmien(lista.filter((_, j) => j !== i))} aria-label={`Usuń: ${c.nazwa || "wiersz"}`}>
+              <button type="button" className="min-h-7 min-w-6 font-bold text-ostrzezenie" onClick={() => zmien(bezNumerow(lista.filter((_, j) => j !== i)))} aria-label={`Usuń: ${c.nazwa || "wiersz"}`}>
                 ×
               </button>
             </span>
           </div>
         );
       })}
-      <button type="button" className="self-start text-[12px] font-bold text-glowny" onClick={() => zmien([...lista, pusteCwiczenie()])}>
+      <button type="button" className="self-start text-[12px] font-bold text-glowny" onClick={() => zmien([...bezNumerow(lista), pusteCwiczenie()])}>
         + dodaj ćwiczenie
       </button>
       {lista.length > 0 && <span className="text-[11px] text-szary">Wiersz z samą nazwą będzie nagłówkiem, np. „Rozgrzewka”.</span>}

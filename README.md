@@ -74,11 +74,15 @@ Synchronizacja automatyczna co 30 minut działa po wdrożeniu (harmonogram w Sup
 
 Dostęp pilnuje baza (RLS i funkcje `sc_*`), nie tylko ekran.
 
-## Moduł „Trening siłowy” (etap 1 z 5 gotowy)
+## Moduł „Trening siłowy” (etapy 1 i 2 z 5 gotowe)
 
-- **Ćwiczenia** (`/trener/cwiczenia`, `/motoryczny/cwiczenia`): wspólna biblioteka trenera głównego i motorycznego. Nazwa angielska z polskim tłumaczeniem w nawiasie, link do YouTube, partia, sprzęt, technika, wariant łatwiejszy i trudniejszy, archiwum. Użytego ćwiczenia nie da się usunąć. Widoczność: Ustawienia → Moduły → „Trening siłowy”.
+- **Siłownia** (`/trener/silownia`, `/motoryczny/silownia`): widoki Programy, Ćwiczenia, Rozgrzewki i Maksima.
+- **Programy:** sesje A, B, C, wiersze z ćwiczeniami i kolumny tygodni. Ciężar w każdym wierszu w kg albo w % maksimum, opcjonalnie RPE i inne serie w wybranym tygodniu, superserie, kopiowanie tygodnia z podwyżką, sesji i całego programu. Zapis idzie jedną transakcją (`zapisz_program`). W trwającym cyklu zmiana dotyczy tylko przyszłych sesji, a poprzednia wersja ćwiczenia zostaje w historii.
+- **Przypisanie:** szablon trafia do zawodników jako osobne kopie, a sesje do `plan_items` (z czasem i TSS). Listę ćwiczeń sesji z programu zmienia się tylko w programie. Nowe maksimum i zmiana rozgrzewki przeliczają przyszłe sesje.
+- **Maksima:** wpisane wprost albo oszacowane z serii (wzór Epleya); kilogramy z procentu są zaokrąglane do 2,5 kg.
+- **Ćwiczenia:** wspólna biblioteka trenera głównego i motorycznego. Nazwa angielska z polskim tłumaczeniem w nawiasie, link do YouTube, partia, sprzęt, technika, wariant łatwiejszy i trudniejszy, archiwum. Użytego ćwiczenia nie da się usunąć. Widoczność: Ustawienia → Moduły → „Trening siłowy”.
 - **Karta ćwiczenia:** film 3D w pętli, obok mięśnie główne i pomocnicze, technika i typowe błędy. Film (MP4 lub WebM, do 30 MB) wgrywa trener w edycji ćwiczenia. Pliki są w prywatnym magazynie `cwiczenia`; `/api/film/<id>` sprawdza dostęp przez RLS i daje link ważny godzinę. Aplikacja nie ma przycisku pobierania, bo licencje na animacje (np. MoveKit) nie pozwalają udostępniać plików. Wgrywaj tylko filmy z licencją.
-- **Baza** (`20261224190000_trening_silowy.sql`, `20261224200000_cwiczenia_nazwa_polska.sql`, `20261224213000_cwiczenia_film_miesnie.sql`): ćwiczenia, rozgrzewki, programy i szablony, sesje, cele tygodniowe, wykonanie, serie i uwagi. Ekrany programów i wykonania dojdą w kolejnych etapach.
+- **Baza** (`20261224190000_trening_silowy.sql`, `20261224200000_cwiczenia_nazwa_polska.sql`, `20261224213000_cwiczenia_film_miesnie.sql`, `20261224230000_programy_silowe.sql`): ćwiczenia, rozgrzewki, programy i szablony, sesje, cele tygodniowe, wykonanie, serie i uwagi. Ekran wykonania dojdzie w kolejnych etapach.
 - **Dostęp:** program siłowy układa trener motoryczny (tylko przypisanym zawodnikom i we własnych szablonach); trener główny widzi i zmienia wszystko. Zawodnik widzi własny program bez szkiców i poprawia wykonanie do końca tygodnia cyklu (zaległą sesję przez 2 dni od wpisania). Trener motoryczny widzi samopoczucie, RPE i uwagi tylko z tego modułu.
 - **Lista ćwiczeń z Excela** przy pojedynczym treningu w kalendarzu zostaje do pojedynczych treningów.
 

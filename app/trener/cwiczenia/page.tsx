@@ -1,7 +1,6 @@
-import { StronaCwiczen } from "@/components/silownia/StronaCwiczen";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Ćwiczenia" };
-
+// Ćwiczenia są teraz jednym z widoków „Siłowni”; stary adres zostaje dla zapisanych linków
 export default function Strona() {
-  return <StronaCwiczen rola="head_coach" />;
+  redirect("/trener/silownia?widok=cwiczenia");
 }

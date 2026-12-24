@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { czasNaTekst, EdytorSchodkow, tekstNaCzas } from "./EdytorSchodkow";
+import Link from "next/link";
+import { ListaCwiczen } from "./ListaCwiczen";
 import { TabelaCwiczen } from "./TabelaCwiczen";
 import { Komunikat } from "@/components/Komunikat";
 import { parsujCwiczenia, type Cwiczenie } from "@/lib/plan/cwiczenia";
@@ -22,6 +24,8 @@ export interface TreningWEdytorze {
   category_id?: string | null;
   subtype_id?: string | null;
   library_id?: string | null;
+  /** adres programu siłowego, z którego pochodzi sesja – ćwiczenia zmienia się tam */
+  program?: string | null;
 }
 
 export type Kategoria = { id: string; name: string; parent_id: string | null };
@@ -99,7 +103,7 @@ export function EdytorTreningu({
         </label>
         <label className="flex flex-col gap-0.5">
           <span className="etykieta">Sport</span>
-          <select className="pole" value={t.sport} onChange={(e) => setT({ ...t, sport: e.target.value })}>
+          <select className="pole" value={t.sport} disabled={!!t.program} onChange={(e) => setT({ ...t, sport: e.target.value })}>
             {SPORTY.filter((s) => !sporty || sporty.includes(s.kod) || s.kod === poczatek.sport).map((s) => (
               <option key={s.kod} value={s.kod}>
                 {s.nazwa}
@@ -193,7 +197,17 @@ export function EdytorTreningu({
         </button>
       )}
 
-      {(sporty || Z_CWICZENIAMI.has(t.sport) || cwiczenia.length > 0) && (
+      {t.program ? (
+        <div className="flex flex-col gap-1 rounded-md border border-ramka px-3 py-2">
+          <span className="text-[12px] text-szary">
+            Ćwiczenia pochodzą z programu siłowego.{" "}
+            <Link href={t.program} className="font-bold">
+              Zmień w programie
+            </Link>
+          </span>
+          <ListaCwiczen lista={cwiczenia} />
+        </div>
+      ) : (sporty || Z_CWICZENIAMI.has(t.sport) || cwiczenia.length > 0) && (
         <TabelaCwiczen lista={cwiczenia} zmien={setCwiczenia} nazwaZPliku={(n) => setT((x) => (x.name.trim() ? x : { ...x, name: n.slice(0, 120) }))} />
       )}
 

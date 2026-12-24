@@ -87,11 +87,11 @@ export async function zapiszTrening(d: DaneTreningu): Promise<Wynik> {
   const supabase = await createClient();
 
   if (d.id) {
-    const { data: stary } = await supabase.from("plan_items").select("athlete_id, intervals_event_id").eq("id", d.id).maybeSingle();
+    const { data: stary } = await supabase.from("plan_items").select("athlete_id, intervals_event_id, sport, exercises, program_session_id").eq("id", d.id).maybeSingle();
     if (!stary) return { blad: "Nie znaleziono treningu." };
     const { error } = await supabase
       .from("plan_items")
-      .update({ ...tresc, day: d.day, updated_at: new Date().toISOString() })
+      .update({ ...tresc, ...(stary.program_session_id ? { sport: stary.sport, exercises: stary.exercises } : {}), day: d.day, updated_at: new Date().toISOString() })
       .eq("id", d.id);
     if (error) return { blad: "Nie udało się zapisać treningu." };
     odswiez();

@@ -40,12 +40,15 @@ export function KartaCwiczenia({
   trudniejsze,
   otworz,
   przyciski,
+  bezNaglowka = false,
 }: {
   cwiczenie: Cwiczenie;
   latwiejsze?: Cwiczenie;
   trudniejsze?: Cwiczenie;
   otworz: (id: string) => void;
   przyciski?: React.ReactNode;
+  /** gdy nazwę pokazuje już tytuł okna */
+  bezNaglowka?: boolean;
 }) {
   const glowne = c.primary_muscles ?? [];
   const pomocnicze = c.secondary_muscles ?? [];
@@ -54,8 +57,8 @@ export function KartaCwiczenia({
     <article className="flex flex-col gap-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="m-0 text-xl font-bold tracking-[-0.02em]">{c.name}</h2>
-          {c.name_pl && <p className="m-0 text-szary">({c.name_pl})</p>}
+          {!bezNaglowka && <h2 className="m-0 text-xl font-bold tracking-[-0.02em]">{c.name}</h2>}
+          {!bezNaglowka && c.name_pl && <p className="m-0 text-szary">({c.name_pl})</p>}
           <p className="m-0 mt-1 text-[13px] text-szary">{[c.muscle_group, c.equipment].filter(Boolean).join(" · ")}</p>
         </div>
         <div className="flex gap-2">{przyciski}</div>

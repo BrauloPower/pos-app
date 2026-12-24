@@ -10,8 +10,8 @@ type Wynik = { ok?: string; blad?: string };
 const BRAK = { blad: "Brak uprawnień." };
 
 function odswiez() {
-  revalidatePath("/trener/cwiczenia");
-  revalidatePath("/motoryczny/cwiczenia");
+  revalidatePath("/trener/silownia");
+  revalidatePath("/motoryczny/silownia");
 }
 
 const opis = (e: { code?: string }): string =>

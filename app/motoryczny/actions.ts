@@ -59,7 +59,11 @@ export async function zapiszMotoryczny(d: DaneMotoryczne): Promise<Wynik> {
   const supabase = await createClient();
 
   if (d.id) {
-    const { data, error } = await supabase.from("plan_items").update({ ...wiersz, updated_at: new Date().toISOString() }).eq("id", d.id).select("id");
+    // Ćwiczenia sesji z programu zmienia się w programie, żeby plan i program się nie rozjechały
+    const { data: stary } = await supabase.from("plan_items").select("sport, exercises, program_session_id").eq("id", d.id).maybeSingle();
+    if (!stary) return { blad: "Nie znaleziono treningu." };
+    const zProgramu = stary.program_session_id ? { sport: stary.sport, exercises: stary.exercises } : {};
+    const { data, error } = await supabase.from("plan_items").update({ ...wiersz, ...zProgramu, updated_at: new Date().toISOString() }).eq("id", d.id).select("id");
     if (error || !data?.length) return { blad: "Nie udało się zapisać treningu." };
     odswiez();
     return { ok: "Zapisano.", id: d.id };
