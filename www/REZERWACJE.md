@@ -14,7 +14,8 @@ Wszyscy wpisują terminy w jednym wspólnym kalendarzu Google, udostępnionym pr
 - `Wolne` o 9:00 to jeden termin na 9:00, na dowolną usługę. Może się powtarzać co tydzień.
 - Wizyty do 1,5 h (`krotka_wizyta_min`) dzielą wydarzenie na części: `Wolne` 9:00–12:00 to jeden fitting o 9:00 albo dwie krótkie wizyty, o 9:00 i 10:30. Dlatego wpisuj wydarzenia 3-godzinne.
 - `Wolne: bikefitting` (także `badania`, `trening`, `tlenoterapia`, kilka po przecinku) otwiera termin tylko na te usługi.
-- Dłuższa usługa zasłania kolejny termin, jeśli na niego nachodzi (4 h od 9:00 zajmuje też 12:30).
+- Dłuższa usługa zasłania kolejny termin, jeśli na niego nachodzi (dwa rowery od 9:00 trwają do 13:30, więc z okna 12:30 zostaje krótka wizyta o 14:00).
+- `start_do` przy usłudze to najpóźniejsza godzina rozpoczęcia. Dwa rowery można zacząć najpóźniej o 13:00, więc nie ma ich o 14:30 ani 16:00.
 - Każde inne wydarzenie, np. `Urlop`, zajmuje czas. Opłacona rezerwacja wpisuje się sama. Przeniesienie jej w kalendarzu zwalnia starą godzinę.
 - Godziny zajęte w kalendarzach z `KALENDARZE_ZAJETE` też zasłaniają terminy. Liczą się tylko wydarzenia z godziną, wpisy całodniowe nie blokują.
 

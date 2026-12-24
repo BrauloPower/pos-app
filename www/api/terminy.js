@@ -42,11 +42,14 @@ export function zajeteGodziny(wydarzenia) {
     .map((w) => ({ od: czas(w.start), do: czas(w.end) }));
 }
 
-export function wolneTerminy({ okna, zajete, minuty, krotka, odKiedy }) {
+const godzina = (ms) => new Intl.DateTimeFormat("pl-PL", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(ms);
+
+/** startDo: najpóźniejsza godzina rozpoczęcia (GG:MM), bo długa wizyta zaczęta później nie skończy się o rozsądnej porze. */
+export function wolneTerminy({ okna, zajete, minuty, krotka, odKiedy, startDo = "24:00" }) {
   const starty = new Set();
   for (const o of okna) {
     starty.add(o.od);
     if (minuty <= krotka) for (let t = o.od + krotka * MIN; t + krotka * MIN <= o.do; t += krotka * MIN) starty.add(t);
   }
-  return [...starty].sort((a, b) => a - b).filter((t) => t >= odKiedy && !zajete.some((z) => z.od < t + minuty * MIN && z.do > t));
+  return [...starty].sort((a, b) => a - b).filter((t) => t >= odKiedy && godzina(t) <= startDo && !zajete.some((z) => z.od < t + minuty * MIN && z.do > t));
 }

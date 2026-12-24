@@ -59,7 +59,7 @@ async function terminy(env, u) {
     env.DB.prepare(`SELECT od, do FROM rezerwacje WHERE kalendarz = ?1 AND do > ?2 AND ${ZAJMUJE}`).bind(u.kalendarz, teraz).all(),
   ]);
   const { okna, zajete } = podziel(zdarzenia, u.haslo);
-  return wolneTerminy({ okna, zajete: [...zajete, ...zajeteGodziny(prywatne.flat()), ...results], minuty: u.min, krotka: U.krotka_wizyta_min, odKiedy: teraz + U.wyprzedzenie_h * 60 * MIN });
+  return wolneTerminy({ okna, zajete: [...zajete, ...zajeteGodziny(prywatne.flat()), ...results], minuty: u.min, startDo: u.start_do, krotka: U.krotka_wizyta_min, odKiedy: teraz + U.wyprzedzenie_h * 60 * MIN });
 }
 
 // ---------------------------------------------------------------- rezerwacja

@@ -35,6 +35,11 @@ assert.equal(new Date(polnoc("2027-07-15")).toISOString(), "2027-07-14T22:00:00.
   assert.deepEqual(wolneTerminy({ ...okno, zajete: [], minuty: 60 }), [0, 90 * 60000]);
   assert.deepEqual(wolneTerminy({ ...okno, zajete: pol, minuty: 90 }), [90 * 60000]);
   assert.deepEqual(wolneTerminy({ ...okno, zajete: pol, minuty: 180 }), []);
+  // dwa rowery (4,5 h): po 9:00 zostaje z okna 12:30 tylko krótka wizyta o 14:00, a o 14:30 i 16:00 nie ma ich wcale
+  const g = (x) => Date.parse(`2027-01-05T${x}:00+01:00`), w = (x) => ({ od: g(x), do: g(x) + 180 * 60000 }), dwa = [{ od: g("09:00"), do: g("13:30") }];
+  assert.deepEqual(wolneTerminy({ okna: [w("12:30")], zajete: dwa, minuty: 180, krotka: 90, odKiedy: 0 }), []);
+  assert.deepEqual(wolneTerminy({ okna: [w("12:30")], zajete: dwa, minuty: 90, krotka: 90, odKiedy: 0 }), [g("14:00")]);
+  assert.deepEqual(wolneTerminy({ okna: ["09:00", "12:30", "14:30", "16:00"].map(w), zajete: [], minuty: 270, krotka: 90, odKiedy: 0, startDo: "13:00" }), [g("09:00"), g("12:30")]);
   // prywatny kalendarz: liczą się tylko wydarzenia z godziną, oznaczone jako zajęte
   assert.deepEqual(zajeteGodziny([z[3], z[5], { ...z[3], transparency: "transparent" }, { ...z[3], status: "cancelled" }]).length, 1);
 }

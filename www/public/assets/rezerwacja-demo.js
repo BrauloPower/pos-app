@@ -21,7 +21,9 @@
           for (const x of u.min <= U.krotka_wizyta_min ? [t, t + U.krotka_wizyta_min * 6e4] : [t]) if (x >= odKiedy) wynik.push(x);
         }
       }
-    return wynik;
+    // rezerwacje zrobione w tej próbie też zajmują czas
+    const zajete = Object.values(zapisane).filter(z => z.od), [gg, mm] = (u.start_do || '24:00').split(':');
+    return wynik.filter(t => t <= new Date(t).setHours(gg, mm) && !zajete.some(z => z.od < t + u.min * 6e4 && z.do > t));
   }
 
   function zaplac(kwota) {
@@ -57,7 +59,7 @@
     if (url.pathname === '/rezerwacja') {
       const cena = u.cena * 100, voucher = d.voucher ? Math.min(cena, 30000) : 0, teraz = Math.max(0, (u.cena > U.zadatek_powyzej_zl ? U.zadatek_zl * 100 : cena) - voucher);
       if (teraz) await zaplac(teraz);
-      zapisane[`${id}.demo`] = { rodzaj: 'rezerwacja', status: 'oplacona', nazwa: u.nazwa, od: d.start, email: d.email, na_miejscu: cena - voucher - teraz, zabierz: grupy.find(g => g.nazwa === u.grupa).zabierz };
+      zapisane[`${id}.demo`] = { rodzaj: 'rezerwacja', status: 'oplacona', nazwa: u.nazwa, od: d.start, do: d.start + u.min * 6e4, email: d.email, na_miejscu: cena - voucher - teraz, zabierz: grupy.find(g => g.nazwa === u.grupa).zabierz };
     } else {
       const kwota = u ? u.cena : d.kwota, w = new Date();
       w.setMonth(w.getMonth() + U.voucher_miesiace);
