@@ -90,7 +90,7 @@ const get = async (s) => (await fetch(URL_ + "/api" + s)).json();
 const post = async (s, d) => { const r = await fetch(URL_ + "/api" + s, { method: "POST", headers: { "CF-Connecting-IP": `10.0.0.${post.n = (post.n || 0) + 1}` }, body: JSON.stringify(d) }); return { s: r.status, ...(await r.json()) }; };
 const hook = (s, type = "checkout.session.completed", sekret = SEKRET) => { const c = JSON.stringify({ type, data: { object: s } }), t = Math.floor(Date.now() / 1000); return fetch(URL_ + "/api/stripe", { method: "POST", body: c, headers: { "Stripe-Signature": `t=${t},v1=${createHmac("sha256", sekret).update(`${t}.${c}`).digest("hex")}` } }); };
 const ost = () => Object.values(sesje).at(-1), ref = (s) => new URL(s.sukces).searchParams.get("ok");
-const os = { imie: "Jan <b>Próbny</b>", email: "jan@example.com", tel: "600 100 200", zgoda: true };
+const os = { imie: "Jan <b>Próbny</b>", email: "jan@example.com", tel: "600 100 200", zgoda: true, szybko: true };
 
 let { terminy: T } = await get("/terminy?usluga=fit-szosa");
 assert.equal(T.length, 7); assert.equal(T[0], jutro);
@@ -173,6 +173,9 @@ assert.equal((await post("/kontakt", { imie: "Ala", email: "ala@example.com", ms
   const html = Buffer.from(maile.at(-1).split("\r\n\r\n")[1], "base64").toString();
   assert.match(html, /white-space:pre-line"><b>Cel: maraton\nHistoria: x{9000}\nkoniec</);
 }
+assert.equal((await post("/kontakt", { imie: "Ala", email: "ala@example.com", usluga: "Opieka trenerska: kolarstwo", msg: "x" })).s, 200);
+assert.match(maile.at(-1), /^To: .*kontakt@powerofscience\.pl/m);
+assert.equal((await post("/rezerwacja", { ...os, szybko: false, usluga: "fit-wkladki", start: jutro })).blad, "Zaznacz prośbę o wykonanie usługi przed upływem 14 dni.");
 assert.equal((await fetch(`${URL_}/rezerwacja`)).status, 200);
 console.log("OK: wszystkie sprawdzenia przeszły");
 koniec(0);

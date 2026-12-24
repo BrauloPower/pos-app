@@ -64,7 +64,7 @@
       if (zle) pierwszy ??= i;
     });
     pierwszy?.focus();
-    return pierwszy ? { rower1: 'Wybierz rodzaj roweru.', rower2: 'Wybierz rodzaj drugiego roweru.', rodzaj: 'Wybierz voucher imienny albo bezimienny.', dla: 'Wpisz, dla kogo jest voucher.', imie: 'Wpisz imię i nazwisko.', email: 'Sprawdź adres e-mail.', tel: 'Sprawdź numer telefonu.', zgoda: 'Zaakceptuj regulamin.', warunek: 'Przed pierwszą sesją zadzwoń do nas. Jeśli to już za Tobą, zaznacz to pole.' }[pierwszy.name] : '';
+    return pierwszy ? { rower1: 'Wybierz rodzaj roweru.', rower2: 'Wybierz rodzaj drugiego roweru.', rodzaj: 'Wybierz voucher imienny albo bezimienny.', dla: 'Wpisz, dla kogo jest voucher.', imie: 'Wpisz imię i nazwisko.', email: 'Sprawdź adres e-mail.', tel: 'Sprawdź numer telefonu.', zgoda: 'Zaakceptuj regulamin.', szybko: 'Wizyta wypada przed upływem 14 dni, więc zaznacz prośbę o wykonanie usługi w tym czasie.', warunek: 'Przed pierwszą sesją zadzwoń do nas. Jeśli to już za Tobą, zaznacz to pole.' }[pierwszy.name] : '';
   }
   form.addEventListener('input', e => { if (e.target.getAttribute('aria-invalid') === 'true' && e.target.checkValidity()) $$(`[name="${e.target.name}"]`, form).forEach(i => i.removeAttribute('aria-invalid')); });
 
@@ -161,7 +161,8 @@ ${razem ? '<p class="i">BLIK, karta, Apple Pay lub Google Pay. Bezpieczną płat
       dalej.disabled = stan.trwa || (k < 3 && !gotowe[k]);
       if (k < 4) dalej.innerHTML = strzalka;
       else dalej.textContent = stan.trwa ? 'Chwileczkę…' : kwoty().teraz ? `Zapłać ${zl(kwoty().teraz)}` : 'Zarezerwuj';
-      if (k === 4) $('.wz-o').textContent = `Najpóźniej ${U.zmiana_h} godzin przed wizytą możesz przenieść ją na inny termin albo zmienić usługę i termin.${naZadatek() ? ' Przy późniejszym odwołaniu zadatek nie podlega zwrotowi.' : ''}`;
+      if (k === 4) { const s = form.szybko; s.required = stan.start - Date.now() < 14 * 864e5; s.closest('label').hidden = !s.required; }
+      if (k === 4) $('.wz-o').textContent = `Najpóźniej ${U.zmiana_h} godzin przed wizytą możesz przenieść ją na inny termin albo zmienić usługę i termin.${naZadatek() ? ' Przy późniejszym odwołaniu zadatek nie podlega zwrotowi.' : ''} Masz też 14 dni na odstąpienie od umowy zawartej online.`;
       if (k === 4) $('.wz-p dl').innerHTML = [['Usługa', stan.usluga.nazwa], ...(rowery().length ? [['Rower', rowery().join(' + ')]] : []), ['Termin', `${pelna(stan.start)}, ${godz(stan.start)}–${godz(stan.start + stan.usluga.min * 6e4)}`], ['Miejsce', 'ul. Kustronia 12, Bielsko-Biała'],
         ['Dane', `${form.imie.value}, ${form.email.value}, ${form.tel.value}`], ['Cena', zl(cena())], ...(kwoty().voucher ? [['Voucher', `−${zl(kwoty().voucher)}`]] : []),
         ...(kwoty().potem ? [...(kwoty().teraz ? [['Zadatek teraz', zl(kwoty().teraz)]] : []), ['Na miejscu', zl(kwoty().potem)]] : [])]
@@ -271,7 +272,7 @@ ${razem ? '<p class="i">BLIK, karta, Apple Pay lub Google Pay. Bezpieczną płat
       if (b) return blad(b);
       stan.trwa = true; blad(); odswiez();
       try {
-        await wyslij('/rezerwacja', { usluga: stan.usluga.id, start: stan.start, voucher: stan.voucher?.kod, warunek: form.warunek.checked });
+        await wyslij('/rezerwacja', { usluga: stan.usluga.id, start: stan.start, voucher: stan.voucher?.kod, warunek: form.warunek.checked, szybko: form.szybko.checked });
       } catch (e) {
         stan.trwa = false;
         if (e.status === 409) { stan.start = null; wczytaj(); idz(2); } else odswiez();

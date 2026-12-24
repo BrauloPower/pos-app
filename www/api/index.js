@@ -20,7 +20,7 @@ const usluga = (id) => USLUGI.find((u) => u.id === id);
 const naZapisy = (u) => !!GRUPY.find((g) => g.nazwa === u.grupa)?.online;
 const naMiejscu = (r) => r.cena - r.z_vouchera - r.online;
 const naZadatek = (cena) => cena > U.zadatek_powyzej_zl * 100;
-const zasada = (r) => `Najpóźniej ${U.zmiana_h} godzin przed wizytą możesz przenieść ją na inny termin albo zmienić usługę i termin.${naZadatek(r.cena) ? " Przy późniejszym odwołaniu zadatek nie podlega zwrotowi." : ""}`;
+const zasada = (r) => `Najpóźniej ${U.zmiana_h} godzin przed wizytą możesz przenieść ją na inny termin albo zmienić usługę i termin.${naZadatek(r.cena) ? " Przy późniejszym odwołaniu zadatek nie podlega zwrotowi." : ""} Od umowy zawartej online możesz odstąpić w ciągu 14 dni, zasady są w regulaminie na naszej stronie.`;
 const zabierz = (u) => GRUPY.find((g) => g.nazwa === u?.grupa)?.zabierz;
 // Dodatkowe kalendarze prowadzących, z których bierzemy tylko zajęte godziny.
 const zajeteKalendarze = (env) => (typeof env.KALENDARZE_ZAJETE === "string" ? JSON.parse(env.KALENDARZE_ZAJETE) : env.KALENDARZE_ZAJETE || []);
@@ -91,6 +91,7 @@ async function zarezerwuj(env, d, adres) {
   const imie = tekst(d, "imie", 100), mail = email(d), tel = tekst(d, "tel", 30);
   if (tel.replace(/\D/g, "").length < 9) throw new Blad(400, "Sprawdź numer telefonu.");
   if (d.zgoda !== true) throw new Blad(400, "Zaakceptuj regulamin.");
+  if (od - Date.now() < 14 * 24 * 60 * MIN && d.szybko !== true) throw new Blad(400, "Zaznacz prośbę o wykonanie usługi przed upływem 14 dni.");
   if (u.warunek && d.warunek !== true) throw new Blad(400, "Potwierdź warunek usługi.");
   // Jeden rodzaj do wyboru (np. rower triathlonowy) wpisujemy sami.
   const rowery = (u.rowery || []).map((opcje, i) => opcje.length === 1 ? opcje[0] : opcje.find((o) => o === d[`rower${i + 1}`]));
@@ -150,7 +151,8 @@ async function potwierdzRezerwacje(env, id) {
 }
 
 const list = (tytul, tresc) => `<div style="font:16px/1.6 Arial,sans-serif;color:#10213f;max-width:560px"><h2 style="color:#081a3a">${tytul}</h2>${tresc}<p style="color:#5b6b85;font-size:14px;margin-top:28px">Power of Science Performance Lab<br>ul. Kustronia 12, 43-300 Bielsko-Biała<br>+48 608 223 379 · +48 536 225 567</p></div>`;
-const doStudia = (env, temat, tresc, odpowiedz) => wyslijMail(env, { do: env.MAIL_STUDIO || env.GOOGLE_USER, temat, html: list(h(temat), tresc), odpowiedz });
+const MAIL_OPIEKA = "kontakt@powerofscience.pl"; // zgłoszenia do opieki trenerskiej
+const doStudia = (env, temat, tresc, odpowiedz, adres) => wyslijMail(env, { do: adres || env.MAIL_STUDIO || env.GOOGLE_USER, temat, html: list(h(temat), tresc), odpowiedz });
 const tabela = (w) => `<table cellpadding="6">${w.filter(([, v]) => v).map(([k, v]) => `<tr><td style="color:#5b6b85">${k}</td><td style="white-space:pre-line"><b>${h(v)}</b></td></tr>`).join("")}</table>`;
 
 /** Blokada na minutę, żeby webhook i zadanie cykliczne nie wysłały tego samego dwa razy. */
@@ -305,7 +307,8 @@ async function studioVoucher(env, d) {
 async function kontakt(env, d) {
   if (d.www) return { ok: true }; // pułapka na boty
   const imie = tekst(d, "imie", 100), mail = email(d);
-  await doStudia(env, `Zapytanie ze strony: ${tekst(d, "usluga", 80, false) || "Inne"}`, tabela([["Imię i nazwisko", imie], ["E-mail", mail], ["Telefon", tekst(d, "tel", 30, false)], ["Wiadomość", tekst(d, "msg", 12000, false)]]), mail);
+  const co = tekst(d, "usluga", 80, false) || "Inne";
+  await doStudia(env, `Zapytanie ze strony: ${co}`, tabela([["Imię i nazwisko", imie], ["E-mail", mail], ["Telefon", tekst(d, "tel", 30, false)], ["Wiadomość", tekst(d, "msg", 12000, false)]]), mail, co.startsWith("Opieka trenerska") ? MAIL_OPIEKA : "");
   return { ok: true };
 }
 

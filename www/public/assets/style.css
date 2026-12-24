@@ -498,3 +498,4 @@ a.pc:hover{border-color:rgba(56,182,255,.5);transform:translateY(-3px)}
 @media(max-width:900px){.pack{grid-template-columns:1fr;gap:28px}.plist .pv{font-size:20px}}
 #ceny,#rezerwacja{scroll-margin-top:96px}
 .strip{margin-bottom:clamp(36px,6vw,72px)}
+.prawo{max-width:820px}.prawo h1{font-size:clamp(40px,6vw,56px);margin-bottom:10px;hyphens:auto}.prawo h2{font-size:24px;margin:38px 0 12px}.prawo ol,.prawo ul{padding-left:22px}.prawo li{margin-bottom:8px}.prawo p+p,.prawo ul+p{margin-top:12px}

@@ -5,6 +5,7 @@ Wygląd: ciemny motyw premium (style.css + main.js). Treści: wersja strony przy
 from pathlib import Path
 import json
 import os
+import re
 
 OUT = Path(__file__).parent / "public"
 SITE = "https://www.powerofscience.pl"
@@ -13,6 +14,8 @@ TEL_FIT = "+48 608 223 379"
 # Ogólny adres e-mail ustawia właściciel strony w zmiennej środowiskowej POS_MAIL (pusty = pomijamy go).
 MAIL = os.environ.get("POS_MAIL", "")
 MAIL_FIT = "fitting@powerofscience.pl"
+MAIL_OT = "kontakt@powerofscience.pl"  # zgłoszenia z formularza współpracy, regulamin i dane osobowe
+FIRMA = {"nazwa": "Power of Science - Training Centre Brauliński Michał", "nip": "5671908692", "regon": "365839330", "adres": "ul. gen. Józefa Kustronia 12, 43-316 Bielsko-Biała"}  # CEIDG
 ADR = "ul. Kustronia 12, 43-300 Bielsko-Biała"
 FB = "https://www.facebook.com/postrainingcentre/"
 IG = "https://www.instagram.com/powerofscience.pl/"
@@ -171,11 +174,12 @@ def cta(h, p, im="hero-kolarz", btn="Umów wizytę", mail=None):
 <div class="hero-cta"><a class="btn btn-p" href="{"/rezerwacja" if btn == "Umów wizytę" else "/kontakt"}">{btn} {AR}</a><a class="btn btn-g" href="tel:{TEL_FIT.replace(" ", "")}">Zadzwoń {TEL_FIT}</a>{ml}</div></div></div></section>'''
 
 
-def plan(name, desc, price, unit, items, hl=False, badge="", href="/kontakt?usluga=Opieka+trenerska"):
+def plan(name, desc, price, unit, items, hl=False, badge="", href=None):
+    href = href or f"/wspolpraca?pakiet={name.replace(' ', '+')}"
     li = "".join(f"<li>{i}</li>" for i in items)
     b = f'<span class="bdg">{badge}</span>' if badge else ""
     return f'''<div class="plan{' hl' if hl else ''} rv">{b}<h4>{name}</h4><p class="pd">{desc}</p>
-<div class="pr">{price} <small>{unit}</small></div><ul>{li}</ul><a class="btn {'btn-p' if hl else 'btn-g'}" href="{href}">Wybieram {AR}</a></div>'''
+<div class="pr">{price} <small>{unit}</small></div><ul>{li}</ul><a class="btn {'btn-p' if hl else 'btn-g'}" href="{href}">Zgłoś się {AR}</a></div>'''
 
 
 def prow(t, s, v, rez=None):
@@ -497,11 +501,24 @@ OT_FAQ = [
     ("Jak kontaktuję się z trenerem?", "Osobiście, telefonicznie, mailowo oraz przez WhatsApp i Messenger, bez ograniczeń."),
     ("Jakie narzędzia wykorzystujecie w planowaniu treningu?", "Plany prowadzimy na TrainingPeaks, a dane analizujemy w WKO5. Trener ma też wgląd w wyniki badań wydolnościowych."),
     ("Czy dostanę rabat na inne usługi?", "Tak. Podopieczni mają rabaty 20–50% na inne usługi firmy oraz rabaty u partnerów sprzętowych."),
-    ("Jak zacząć współpracę?", "Napisz lub zadzwoń, a omówimy cele i dostępność. Po wstępnej weryfikacji umawiamy spotkanie osobiste lub online."),
+    ("Jak zacząć współpracę?", "Wypełnij formularz współpracy na stronie albo zadzwoń. Trener weryfikuje każde zgłoszenie i decyduje, czy podejmie się współpracy. Jeśli tak, ustalamy termin rozpoczęcia i umawiamy spotkanie osobiste lub online."),
+    ("Czy przyjmujecie każdego?", "Nie od razu i nie zawsze. Trener najpierw sprawdza, czy może Ci pomóc i czy ma wolne miejsce. Możesz dostać termin rozpoczęcia, miejsce na liście rezerwowej albo szczerą odpowiedź, że nie podejmiemy się współpracy."),
+    ("Co oznacza lista rezerwowa?", "Twoje zgłoszenie jest przyjęte, ale trener nie ma teraz wolnego miejsca. Gdy się zwolni, odezwiemy się i ustalimy termin rozpoczęcia."),
 ]
+OT_START = steps(
+    [("Zgłoszenie", "Wypełniasz formularz dopasowany do Twojej dyscypliny: cele, historia treningowa, osiągnięcia i sprzęt."),
+     ("Weryfikacja", "Trener czyta zgłoszenie i sprawdza, czy może Ci pomóc i czy ma wolne miejsce."),
+     ("Decyzja i termin", "Dostajesz odpowiedź: termin rozpoczęcia współpracy albo miejsce na liście rezerwowej."),
+     ("Rozmowa", "Spotykamy się w Bielsku-Białej lub online. Omawiamy wyniki, badania i pakiet."),
+     ("Plan i stały kontakt", "Dostajesz plan na TrainingPeaks, a trener analizuje Twoje treningi i wyścigi w WKO5.")],
+    "Jak zaczynamy", "Najpierw weryfikacja,<br>potem współpraca").replace("</div></section>", f'''<h3 class="rv" style="margin:56px 0 22px">Jaką odpowiedź możesz dostać</h3><div class="feats">
+<div class="feat rv"><h4>Zaczynamy</h4><p>Trener podejmuje się współpracy i podaje konkretny termin rozpoczęcia.</p></div>
+<div class="feat rv d1"><h4>Lista rezerwowa</h4><p>Trener chce z Tobą pracować, ale nie ma teraz miejsca. Odezwiemy się, gdy się zwolni.</p></div>
+<div class="feat rv d2"><h4>Nie tym razem</h4><p>Jeśli nie podejmiemy się współpracy, powiemy to wprost.</p></div></div>
+<a class="btn btn-p rv" style="margin-top:34px" href="/wspolpraca">Wypełnij formularz {AR}</a></div></section>''')
 ot = phero("Opieka trenerska", 'Trener Michał Brauliński<br><span class="grad">i Twój plan na sezon</span>',
-           "Michał Brauliński prowadzi kolarzy i triathlonistów od młodzika po masters. Łączy wiedzę fizjologa z praktyką trenera: plan na TrainingPeaks, analiza w WKO5 i stały kontakt, na miejscu i zdalnie.",
-           "grupa-gory", cta=("Zacznij współpracę", "/kontakt?usluga=Opieka+trenerska"), cta2=("Zobacz pakiety", "#pakiety"),
+           "Michał Brauliński prowadzi kolarzy i triathlonistów od młodzika po masters. Łączy wiedzę fizjologa z praktyką trenera: plan na TrainingPeaks, analiza w WKO5 i stały kontakt, na miejscu i zdalnie. Współpraca zaczyna się od zgłoszenia, które trener weryfikuje osobiście.",
+           "grupa-gory", cta=("Wypełnij formularz", "/wspolpraca"), cta2=("Zobacz pakiety", "#pakiety"),
            meta=[("13 lat", "doświadczenia trenerskiego i w diagnostyce"), ("1000+", "przebadanych sportowców w 12 lat"), ("AWF Warszawa", "kierunek trenerski"), ("UCI · TP · WKO5", "ukończone kursy")]) + STATS + f'''
 <section class="sec sec-t"><div class="wrap"><div class="split">
 <div class="coach rv"><span class="av">MB</span><b>Michał Brauliński</b><span>Główny trener, fizjolog</span><span class="ach">Mistrz Świata Masters ITT · Sarajewo 2021</span></div>
@@ -511,6 +528,7 @@ ot = phero("Opieka trenerska", 'Trener Michał Brauliński<br><span class="grad"
 <p class="rv d2">Jego podopieczni to triathloniści oraz kolarze szosowi i MTB, od kategorii młodzika, przez juniora i elitę, po mastersów i amatorów. Wygrywali wiele wyścigów i zawodów, m.in. mistrz Polski elity na torze, mistrzowie Polski Masters i medaliści mistrzostw świata Masters.</p>
 <p class="rv d2">Publikuje teksty treningowe i badawcze w ogólnopolskich magazynach sportowych.</p>
 <a class="btn btn-g rv d3" href="/kadra" style="margin-top:30px">Cała kadra {AR}</a></div></div></div></section>
+{OT_START}
 <section class="sec sec-t"><div class="wrap">{head("Zakres opieki", "Co<br>dostajesz")}
 <div class="gets">{"".join(f'<div class="get rv{f" d{i % 4}" if i % 4 else ""}"><span>{i + 1:02d}</span><p>{t}</p></div>' for i, t in enumerate([
     "Plany treningowe i edukacja treningowa", "Nieograniczony kontakt z trenerem: osobiście, telefonicznie, mailowo, WhatsApp i Messenger",
@@ -518,7 +536,7 @@ ot = phero("Opieka trenerska", 'Trener Michał Brauliński<br><span class="grad"
     "Treningi indywidualne i spotkania, np. na rowerze lub na siłowni na miejscu", "Analiza badań wydolnościowych i krwi",
     "Plany siłowe układane z trenerem przygotowania motorycznego", "Rabaty 20–50% na inne usługi firmy oraz rabaty u partnerów sprzętowych"]))}</div>
 <div class="gal mt"><figure class="w rv">{img("alpy", "Trening grupowy w Alpach")}</figure><figure class="rv d1">{img("shoes", "Analiza ruchu i ustawienia nóg zawodnika")}</figure><figure class="rv d2">{img("siodlo", "Mapa rozkładu nacisku na siodle")}</figure></div></div></section>
-<section class="sec sec-t" id="pakiety"><div class="wrap">{head("Pakiety", "Wybierz<br>poziom wsparcia", "Każdy pakiet zawiera opiekę trenerską bez ograniczeń. Droższe dodają treningi indywidualne i diagnostykę.")}
+<section class="sec sec-t" id="pakiety"><div class="wrap">{head("Pakiety", "Wybierz<br>poziom wsparcia", "Każdy pakiet zawiera opiekę trenerską bez ograniczeń. Droższe dodają treningi indywidualne i diagnostykę. Pakiet i termin startu potwierdzamy po weryfikacji zgłoszenia.")}
 <div class="plans">{COACH_PLANS}</div></div></section>
 <section class="sec sec-t"><div class="wrap"><div class="split rev">
 <div class="media rv">{img("gym", "Analiza ruchu na sali treningowej")}<div class="tag"><b>Drugi trener</b>w pakietach Premium Plus i Gold</div></div>
@@ -527,14 +545,60 @@ ot = phero("Opieka trenerska", 'Trener Michał Brauliński<br><span class="grad"
 <a class="btn btn-g rv d3" href="/kadra" style="margin-top:30px">O Macieju {AR}</a></div></div></div></section>
 ''' + forwho("Dla kogo jest opieka trenerska",
              ["Kolarze szosowi i MTB oraz triathloniści, od początkujących amatorów po zawodowców.", "Zawodnicy, którzy chcą pracować z trenerem na miejscu w Bielsku-Białej albo zdalnie, w całej Polsce.",
-              "Osoby, które szukają stałej relacji z trenerem, a nie gotowego planu z internetu.", "Sportowcy chcący połączyć trening z badaniami wydolnościowymi, bikefittingiem i treningiem motorycznym."], "studio-trenazery", "Trening grupowy na trenażerach w studiu") + steps(
-    [("Kontakt", "Piszesz lub dzwonisz i opowiadasz o celach, doświadczeniu oraz dostępności czasowej."),
-     ("Wstępna weryfikacja", "Omawiamy Twoją sytuację i dobieramy pakiet. Opieka działa także online, w całej Polsce."),
-     ("Spotkanie lub rozmowa online", "Umawiamy spotkanie osobiste w Bielsku-Białej albo rozmowę online. Analizujemy dotychczasowe wyniki i badania."),
-     ("Plan i stały kontakt", "Dostajesz plan na TrainingPeaks, a trener analizuje Twoje treningi i wyścigi w WKO5. Kontakt z trenerem jest bez ograniczeń.")],
-    "Wizyta", "Jak zaczyna się współpraca z trenerem") + faq(OT_FAQ) + REVIEWS + cta("Zacznij trenować z Michałem", "Napisz lub zadzwoń, a omówimy cele i dostępność. Po wstępnej rozmowie umawiamy spotkanie osobiste lub online.", "alpy-grupa", "Formularz kontaktowy")
+              "Osoby, które szukają stałej relacji z trenerem, a nie gotowego planu z internetu.", "Sportowcy chcący połączyć trening z badaniami wydolnościowymi, bikefittingiem i treningiem motorycznym."], "studio-trenazery", "Trening grupowy na trenażerach w studiu") + faq(OT_FAQ) + REVIEWS + cta("Zgłoś się do współpracy", "Wypełnij formularz. Trener zweryfikuje zgłoszenie i odpowie, czy i od kiedy możecie zacząć.", "alpy-grupa", "Formularz kontaktowy")
+# Na tej podstronie wszystkie przyciski zapisu prowadzą do formularza współpracy, także te ze wspólnych sekcji.
+ot = re.sub(r'href="/(?:kontakt|rezerwacja)">(?:Umów wizytę|Formularz kontaktowy)', 'href="/wspolpraca">Wypełnij formularz', ot)
+# Opieka trenerska ma numer trenera, a nie bikefittingu, także we wspólnych sekcjach (FAQ, wezwanie na dole).
+ot = ot.replace(TEL_FIT, TEL).replace(TEL_FIT.replace(" ", ""), TEL.replace(" ", ""))
 page("/opiekatrenerska", "Michał Brauliński: trener kolarski i triathlonowy | Power of Science",
      "Opieka trenerska dla kolarzy i triathlonistów: Michał Brauliński, plan na TrainingPeaks, analiza WKO5, kontakt bez ograniczeń. Pakiety od 600 zł/mies., online w całej Polsce.", ot, OT_FAQ)
+
+# ================================================================ FORMULARZ WSPÓŁPRACY
+# Pytania zależne od dyscypliny są w assets/wspolpraca.js (DYSCYPLINY), wchodzą w miejsca data-d="…".
+# Z REZERWACJE=live formularz wysyła przez /api/kontakt, bez tego otwiera gotowy e-mail.
+WP_API = " data-api" if os.environ.get("REZERWACJE") == "live" else ""
+wp_kroki = "".join(f'<li><button type="button" disabled>{k}</button></li>' for k in ["Dyscyplina", "Cele", "Historia", "Sprzęt", "Kontakt"])
+wp = f'''<link rel="stylesheet" href="/assets/wspolpraca.css">
+<section class="wp-top"><div class="wrap"><div class="crumbs"><a href="/">Strona główna</a> / <a href="/opiekatrenerska">Opieka trenerska</a> / Formularz</div>
+<h1>Zgłoś się do współpracy</h1><p class="lead">Opowiedz o swoich celach i dotychczasowym treningu. Trener zweryfikuje zgłoszenie i odpowie, czy i od kiedy możecie zacząć. Jeśli nie ma teraz miejsca, możesz trafić na listę rezerwową.</p></div></section>
+<section class="wp-sec"><div class="wrap"><div id="wp"><ol class="wp-s">{wp_kroki}</ol>
+<form novalidate{WP_API} data-mail="{MAIL_OT}"><input class="hp" name="www" tabindex="-1" autocomplete="off" aria-hidden="true">
+<section class="wp-k" hidden><h2 tabindex="-1" id="wp-h1">Co chcesz trenować?</h2><p class="in">Wybierz główną dyscyplinę.</p><div class="wp-dys" role="radiogroup" aria-labelledby="wp-h1"></div></section>
+<section class="wp-k" hidden><h2 tabindex="-1">Twoje cele: <span data-d="nazwa"></span></h2><p class="in">Pola bez dopisku „opcjonalnie” są potrzebne. W pytaniach z przyciskami zaznacz to, co pasuje.</p>
+<div class="wp-g"><label class="full">Jaki jest Twój główny cel?<textarea name="cel" required maxlength="1500"></textarea></label></div>
+<div class="wp-g" data-d="pytania"></div>
+<div class="wp-g"><label>Najważniejszy start i data (opcjonalnie)<input name="start" maxlength="200" autocomplete="off"></label>
+<label>Ile godzin tygodniowo możesz trenować? (opcjonalnie)<input name="dostepnosc" maxlength="100" autocomplete="off" placeholder="np. 8–10 h, w weekend więcej"></label></div></section>
+<section class="wp-k" hidden><h2 tabindex="-1">Historia i osiągnięcia</h2><p class="in">Godziny podaj w przybliżeniu. Sumę z roku pokazują Strava, Garmin Connect i TrainingPeaks. O zdrowiu i kontuzjach porozmawiamy osobiście, nie wpisuj ich tutaj.</p>
+<div class="wp-g"><label>Od którego roku trenujesz regularnie?<input name="rok" type="number" inputmode="numeric" required min="1950" step="1" placeholder="np. 2019" data-blad="Sprawdź rok rozpoczęcia treningów."></label><span></span>
+<label>Godziny treningu, ostatnie 12 miesięcy<input name="godziny1" type="number" inputmode="numeric" required min="0" max="3000" step="1" placeholder="np. 420" data-blad="Podaj liczbę godzin z całego roku, bez miejsc po przecinku."><small data-h="godziny1" aria-live="polite"></small></label>
+<label>Godziny treningu, wcześniejsze 12 miesięcy<input name="godziny2" type="number" inputmode="numeric" required min="0" max="3000" step="1" placeholder="np. 350" data-blad="Podaj liczbę godzin z całego roku, bez miejsc po przecinku."><small data-h="godziny2" aria-live="polite"></small></label>
+<label class="full">Dotychczasowa historia treningowa (opcjonalnie)<textarea name="historia" maxlength="2500" placeholder="Jak zaczynałeś lub zaczynałaś, jak wygląda Twój typowy tydzień, co działało, a co nie"></textarea></label>
+<fieldset class="wp-c"><legend>Czy pracowałeś lub pracowałaś już z trenerem?</legend><label><input type="radio" name="trener" value="Tak" required data-blad="Zaznacz, czy masz za sobą współpracę z trenerem."><span>Tak</span></label><label><input type="radio" name="trener" value="Nie" required><span>Nie</span></label></fieldset>
+<label class="full wp-tr" hidden>Jak wyglądała ta współpraca? (opcjonalnie)<textarea name="trener_opis" maxlength="800" placeholder="Jak długo trwała, co się sprawdziło, czego zabrakło"></textarea></label>
+<label class="full">Osiągnięcia (opcjonalnie)<textarea name="osiagniecia" maxlength="1500"></textarea></label>
+<h3>Twoje wyniki (opcjonalnie)</h3></div><div class="wp-g" data-d="wyniki"></div></section>
+<section class="wp-k" hidden><h2 tabindex="-1">Narzędzia do treningu</h2><p class="in">Zaznacz wszystko, z czego korzystasz. Jeśli czegoś nie masz, nic nie szkodzi.</p>
+<div class="wp-g" data-d="sprzet"></div><div class="wp-g"><label class="full">Modele i inne narzędzia (opcjonalnie)<textarea name="sprzet_inne" maxlength="500" placeholder="np. zegarek Garmin 965, pedały z pomiarem mocy"></textarea></label></div></section>
+<section class="wp-k" hidden><h2 tabindex="-1">Jak się z Tobą skontaktować?</h2><p class="in">Jeśli nie masz 18 lat, formularz wysyła rodzic lub opiekun.</p>
+<div class="wp-g"><label>Imię i nazwisko<input name="imie" required maxlength="100" autocomplete="name"></label><label>E-mail<input name="email" type="email" required maxlength="200" autocomplete="email" data-blad="Sprawdź adres e-mail."></label>
+<label>Telefon (opcjonalnie)<input name="tel" type="tel" maxlength="30" autocomplete="tel"></label>
+<label>Pakiet<select name="pakiet"><option>Jeszcze nie wiem</option><option>Premium</option><option>Premium Plus</option><option>Premium Gold</option></select></label>
+<label class="full">Od kiedy chcesz zacząć? (opcjonalnie)<input name="od_kiedy" maxlength="100" autocomplete="off" placeholder="np. od lutego albo jak najszybciej"></label>
+<fieldset class="wp-c"><legend>Jeśli nie ma teraz wolnego miejsca, wpisać Cię na listę rezerwową?</legend><label><input type="radio" name="rezerwa" value="Tak" required data-blad="Zaznacz, czy wpisać Cię na listę rezerwową."><span>Tak, mogę poczekać</span></label><label><input type="radio" name="rezerwa" value="Nie" required><span>Nie</span></label></fieldset>
+<label class="full wp-z"><input type="checkbox" name="zgoda" required><span>Wyrażam zgodę na kontakt w sprawie współpracy i użycie podanych informacji do przygotowania rozmowy. Administratorem danych jest Power of Science Performance Lab. <a href="/polityka-prywatnosci" target="_blank">Polityka prywatności</a></span></label></div>
+<div class="wp-p"></div></section>
+<p class="wp-err" role="alert"></p>
+<div class="wp-b"><button type="button" class="wp-w">← Wstecz</button><button class="btn btn-p wp-d"><span>Dalej</span> {AR}</button></div></form>
+<div class="wp-ok" hidden><h2 tabindex="-1">Zgłoszenie wysłane</h2><p class="lead">Dziękujemy. Trener zweryfikuje zgłoszenie i odpowie, czy podejmie się współpracy i od kiedy możecie zacząć. Wysłanie formularza nie jest jeszcze rozpoczęciem współpracy.</p><div class="hero-cta" style="margin-top:28px"><a class="btn btn-g" href="/opiekatrenerska">Wróć do opieki trenerskiej</a></div></div>
+<div class="wp-got" hidden><h2 tabindex="-1">Zostało tylko wysłać</h2><p class="lead">Otwórz gotowy e-mail i kliknij w nim „Wyślij”. Jeśli się nie otwiera, skopiuj treść i wyślij ją na {MAIL_OT}.</p>
+<div class="hero-cta"><a class="btn btn-p" href="mailto:{MAIL_OT}">Otwórz e-mail {AR}</a><button type="button" class="btn btn-g kop">Kopiuj treść</button></div>
+<textarea readonly aria-label="Treść zgłoszenia"></textarea><button type="button" class="wp-w pop">← Popraw odpowiedzi</button></div></div>
+<noscript><p>Formularz wymaga JavaScript. Zadzwoń: {TEL} albo napisz: {MAIL_OT}</p></noscript>
+<aside class="wp-help"><div><b>Wolisz porozmawiać?</b><span>Zadzwoń, a omówimy Twoje cele przez telefon.</span></div><a class="btn btn-g" href="tel:{TEL.replace(" ", "")}">Zadzwoń {TEL}</a></aside></div></section>
+<script src="/assets/wspolpraca.js" defer></script>'''
+page("/wspolpraca", "Formularz współpracy z trenerem | Power of Science",
+     "Zgłoś się do współpracy z trenerem Power of Science. Formularz dopasowany do dyscypliny: kolarstwo, triathlon, bieganie i pływanie. Bielsko-Biała i online.", wp)
 
 # ================================================================ TRENING MOTORYCZNY
 TM_FAQ = [
@@ -727,6 +791,7 @@ rez = rez_page("rezerwacja", "Zarezerwuj termin", f"Bikefitting zarezerwujesz on
 <details class="full rz-v"><summary>Mam voucher</summary><div><input name="voucher" placeholder="POS-XXXX-XXXX-XXXX" autocomplete="off" aria-label="Kod vouchera"><button type="button" class="btn btn-g">Zastosuj</button></div><p role="status"></p></details>
 <p class="full wz-o"></p>
 <label class="full rz-z"><input type="checkbox" name="zgoda" required><span>{ZGODA}</span></label>
+<label class="full rz-z" hidden><input type="checkbox" name="szybko"><span>Proszę o wykonanie usługi przed upływem 14 dni na odstąpienie od umowy. Wiem, że po jej pełnym wykonaniu tracę prawo odstąpienia.</span></label>
 <p class="full wz-i">BLIK, karta, Apple Pay lub Google Pay. Bezpieczną płatność obsługuje Stripe.</p></div></div></section>
 <p class="rz-err" role="alert"></p></form>
 <div class="wz-b"><button type="button" class="wz-w">← Wstecz</button><div class="wz-c"></div><button type="button" class="btn btn-p wz-d">Dalej {AR}</button></div>''')
@@ -758,16 +823,69 @@ stu = '''<section class="rz-top"><div class="wrap"><h1>Rozlicz voucher</h1><p cl
 <p style="margin-top:20px"><button class="btn btn-p">Odpisz kwotę</button></p></form><p class="rz-err" id="st-k" role="status"></p></div></section>'''
 page("/studio", "Rozlicz voucher | Power of Science", "Strona dla prowadzących.", stu, scripts=REZ_JS + '<script src="/assets/studio.js" defer></script>', noindex=True)
 
-page("/regulamin", "Regulamin rezerwacji i voucherów | Power of Science", "Regulamin rezerwacji online i voucherów Power of Science Performance Lab.",
-     f'<section class="sec" style="padding-top:160px"><div class="wrap" style="max-width:820px"><h1 style="font-size:56px;margin-bottom:30px">Regulamin</h1><p>Przy usługach powyżej {REZ["ustawienia"]["zadatek_powyzej_zl"]} zł płacisz przy rezerwacji {REZ["ustawienia"]["zadatek_zl"]} zł zadatku, a resztę na miejscu. Tańsze usługi opłacasz w całości przy rezerwacji.</p><p>Najpóźniej {REZ["ustawienia"]["zmiana_h"]} godzin przed wizytą możesz przenieść ją na inny termin albo zmienić usługę i termin. Przy późniejszym odwołaniu zadatek nie podlega zwrotowi.</p><p>Pełna treść regulaminu zostanie uzupełniona przed uruchomieniem płatności online.</p></div></section>', noindex=True)
+def prawna(tytul, sekcje):
+    """Strona z tekstem prawnym: nagłówki numerowane, listy numerowane w punktach."""
+    czesci = "".join(f"<h2>{i}. {t}</h2>" + (f"<ol>{''.join(f'<li>{p}</li>' for p in tresc)}</ol>" if isinstance(tresc, list) else tresc)
+                     for i, (t, tresc) in enumerate(sekcje, 1))
+    return f'<section class="sec" style="padding-top:160px"><div class="wrap prawo"><h1>{tytul}</h1>{czesci}</div></section>'
 
+
+U_REZ = REZ["ustawienia"]
+FIRMA_OPIS = f'{FIRMA["nazwa"]}, {FIRMA["adres"]}, NIP {FIRMA["nip"]}, REGON {FIRMA["regon"]}'
+MAIL_LINK = f'<a class="acc" href="mailto:{MAIL_OT}">{MAIL_OT}</a>'
+page("/regulamin", "Regulamin rezerwacji i voucherów | Power of Science", "Regulamin rezerwacji online i voucherów Power of Science Performance Lab.",
+     prawna("Regulamin", [
+         ("Kto świadczy usługi", f"<p>Usługi świadczy {FIRMA_OPIS}, w studiu Power of Science Performance Lab przy ul. Kustronia 12 w Bielsku-Białej. Kontakt: {MAIL_LINK}, {tel(TEL_FIT)}, {tel(TEL)}.</p>"),
+         ("Rezerwacja", [
+             "Online można zarezerwować bikefitting i usługi fittingowe. Na pozostałe usługi klient umawia się telefonicznie lub przez formularz.",
+             "Klient wybiera usługę i termin, podaje imię i nazwisko, e-mail, telefon oraz rodzaj roweru, a potem opłaca rezerwację.",
+             "Umowa zostaje zawarta po zaksięgowaniu płatności. Potwierdzenie przychodzi e-mailem."]),
+         ("Ceny i płatność", [
+             "Ceny na stronie są cenami brutto w złotych.",
+             f'Przy usługach droższych niż {U_REZ["zadatek_powyzej_zl"]} zł klient płaci przy rezerwacji {U_REZ["zadatek_zl"]} zł zadatku. Zadatek zalicza się na cenę, a resztę klient płaci na miejscu.',
+             f'Usługi do {U_REZ["zadatek_powyzej_zl"]} zł klient opłaca w całości przy rezerwacji.',
+             "Płatności (BLIK, karta, Apple Pay, Google Pay) obsługuje Stripe."]),
+         ("Zmiana terminu i odwołanie wizyty", [
+             f'Najpóźniej {U_REZ["zmiana_h"]} godzin przed wizytą klient może przenieść ją na inny termin albo zmienić usługę i termin. Wystarczy telefon lub odpowiedź na e-mail z potwierdzeniem.',
+             "Gdy klient odwoła wizytę później albo się nie zjawi, zadatek nie podlega zwrotowi. Nie ogranicza to prawa odstąpienia z punktu 5.",
+             "Gdy wizytę odwoła studio, klient wybiera nowy termin albo zwrot całej wpłaty. Nie wyłącza to uprawnień, które daje klientowi zadatek."]),
+         ("Odstąpienie od umowy w ciągu 14 dni", [
+             f"Konsument może odstąpić od umowy zawartej przez internet w ciągu 14 dni od jej zawarcia, bez podania przyczyny. Wystarczy oświadczenie wysłane na {MAIL_LINK}.",
+             "Studio zwraca wtedy wpłatę najpóźniej w ciągu 14 dni od otrzymania oświadczenia, tą samą metodą płatności.",
+             "Jeśli wizyta ma się odbyć przed upływem 14 dni, klient przy rezerwacji wyraźnie prosi o wykonanie usługi w tym czasie. Po pełnym wykonaniu usługi traci prawo odstąpienia.",
+             "Te same zasady dotyczą przedsiębiorcy prowadzącego jednoosobową działalność, gdy umowa nie ma dla niego charakteru zawodowego."]),
+         ("Vouchery", [
+             "Voucher można kupić na konkretną usługę albo na kwotę od 100 do 3000 zł. Płaci się za niego w całości.",
+             "Voucher jest ważny 12 miesięcy od zakupu. Termin wizyty klient ustala indywidualnie, a przy bikefittingu może też zarezerwować go online.",
+             "Voucher imienny wykorzystuje wskazana osoba, a bezimienny każdy, kto poda kod.",
+             "Voucher można wykorzystać w częściach. Niewykorzystana kwota zostaje na nim do końca ważności.",
+             "Voucher kupiony przez internet można zwrócić w ciągu 14 dni od zakupu, jeśli nie został wykorzystany."]),
+         ("Zdrowie i bezpieczeństwo", "<p>Klient informuje prowadzącego przed rozpoczęciem usługi o urazach i przeciwwskazaniach do wysiłku. Bikefitting nie jest świadczeniem medycznym.</p>"),
+         ("Reklamacje", f"<p>Reklamację można złożyć na {MAIL_LINK} albo pisemnie na adres studia. Odpowiedź przychodzi w ciągu 14 dni. Konsument może też skorzystać z pomocy rzecznika konsumentów lub Inspekcji Handlowej.</p>"),
+         ("Zmiany regulaminu", "<p>Do rezerwacji i vouchera stosuje się regulamin z dnia zakupu.</p>")]), noindex=True)
+
+DANE_CEL = [
+    ("Rezerwacja", "imię i nazwisko, e-mail, telefon, rodzaj roweru, uwagi, NIP do faktury", "wykonanie umowy (art. 6 ust. 1 lit. b RODO)"),
+    ("Voucher", "dane kupującego, imię osoby obdarowanej, życzenia, NIP do faktury", "wykonanie umowy; dla osoby obdarowanej prawnie uzasadniony interes (lit. f)"),
+    ("Formularz kontaktowy", "imię, e-mail, telefon, treść wiadomości", "odpowiedź na zapytanie (lit. b lub f)"),
+    ("Zgłoszenie do opieki trenerskiej", "dane kontaktowe, cele, osiągnięcia, historia treningowa i sprzęt", "ocena zgłoszenia i przygotowanie umowy (lit. b)"),
+    ("Faktury i rozliczenia", "dane z faktury, kwoty, daty", "obowiązek prawny (lit. c)"),
+    ("Reklamacje i roszczenia", "dane z umowy i korespondencji", "prawnie uzasadniony interes (lit. f)"),
+]
 page("/polityka-prywatnosci", "Polityka prywatności | Power of Science", "Polityka prywatności Power of Science Performance Lab.",
-     '<section class="sec" style="padding-top:160px"><div class="wrap" style="max-width:820px"><h1 style="font-size:56px;margin-bottom:30px">Polityka prywatności</h1><p>Treść polityki prywatności zostanie uzupełniona przed publikacją strony na domenie powerofscience.pl.</p></div></section>')
+     prawna("Polityka prywatności", [
+         ("Administrator", f"<p>Administratorem danych jest {FIRMA_OPIS}. W sprawach danych osobowych: {MAIL_LINK}.</p>"),
+         ("Jakie dane zbieramy i po co", "<ul>" + "".join(f"<li><b>{a}:</b> {b}. Cel i podstawa: {c}.</li>" for a, b, c in DANE_CEL) + "</ul><p>Podanie danych jest dobrowolne, ale bez nich nie da się zarezerwować wizyty. Numeru karty nie widzimy, bo podaje się go bezpośrednio w Stripe.</p>"),
+         ("Dane o zdrowiu", "<p>W formularzach na stronie nie prosimy o informacje o zdrowiu i prosimy ich tam nie wpisywać. Gdy są potrzebne do usługi, zbieramy je osobno, za wyraźną zgodą (art. 9 ust. 2 lit. a RODO). Zgodę można wycofać w każdej chwili.</p>"),
+         ("Komu przekazujemy dane", "<ul><li><b>Cloudflare:</b> hosting strony i baza rezerwacji, przechowywana w Unii Europejskiej</li><li><b>Google:</b> kalendarz wizyt i poczta e-mail</li><li><b>Stripe:</b> płatności</li><li><b>Biuro rachunkowe</b> obsługujące firmę</li></ul><p>Część dostawców może przetwarzać dane poza Europejskim Obszarem Gospodarczym na podstawie decyzji Komisji Europejskiej lub standardowych klauzul umownych.</p>"),
+         ("Jak długo przechowujemy dane", "<p>Dane z umów przechowujemy do przedawnienia roszczeń, a dane rozliczeniowe przez okres wymagany przepisami podatkowymi. Wiadomości z formularzy przechowujemy tak długo, jak trwa załatwianie sprawy.</p>"),
+         ("Twoje prawa", "<p>Możesz zażądać dostępu do danych, ich poprawienia, usunięcia, ograniczenia przetwarzania i przeniesienia oraz wnieść sprzeciw. Skargę można złożyć do Prezesa Urzędu Ochrony Danych Osobowych.</p>"),
+         ("Pliki cookie", "<p>Strona nie używa narzędzi analitycznych ani reklamowych. Stripe może ustawić własne pliki cookie na swojej stronie płatności.</p>")]), noindex=True)
 
 page("/404", "Nie znaleziono strony | Power of Science", "Strona nie istnieje.",
      f'<section class="sec" style="padding-top:200px;min-height:80vh"><div class="wrap"><span class="eyebrow">404</span><h1>Tej strony<br>nie ma na trasie.</h1><p class="lead mt">Wróć na <a class="acc" href="/">stronę główną</a> lub zobacz <a class="acc" href="/oferta">cennik</a>.</p></div></section>')
 
-urls = ["/", "/rezerwacja", "/voucher", "/bikefitting", "/badania-wydolnosciowe", "/opiekatrenerska", "/treningmotoryczny", "/tlenoterapia-hiperbaryczna", "/kadra", "/oferta", "/kontakt"]
+urls = ["/", "/rezerwacja", "/voucher", "/bikefitting", "/badania-wydolnosciowe", "/opiekatrenerska", "/wspolpraca", "/treningmotoryczny", "/tlenoterapia-hiperbaryczna", "/kadra", "/oferta", "/kontakt"]
 (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
                                  "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
 print("OK", len(list(OUT.glob("*.html"))), "stron")
