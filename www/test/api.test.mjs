@@ -1,7 +1,7 @@
 // Test całej ścieżki na lokalnym Workerze (wrangler dev) z udawanym Google i Stripe. Uruchom: node test/api.test.mjs
 import { spawn, execFileSync } from "node:child_process";
 import { createServer } from "node:http";
-import { createHmac, generateKeyPairSync } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -53,7 +53,14 @@ let gmailPada = false;
 createServer(async (req, res) => {
   let c = ""; for await (const x of req) c += x;
   const u = new URL(req.url, "http://x"), odp = (o, s = 200) => { res.writeHead(s, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
-  if (u.pathname === "/token") return odp({ access_token: "t", expires_in: 3600 });
+  if (u.pathname === "/token") {
+    const p = new URLSearchParams(c);
+    if (p.get("client_id") !== "id" || p.get("client_secret") !== "tajne") return odp({ error: "invalid_client" }, 401);
+    if (p.get("grant_type") === "refresh_token") return p.get("refresh_token") === "odswiez" ? odp({ access_token: "t", expires_in: 3600 }) : odp({ error: "invalid_grant" }, 400);
+    const [email, zakres] = p.get("code").split("|");
+    return odp({ access_token: "t", expires_in: 3600, refresh_token: "odswiez", scope: zakres, id_token: `x.${Buffer.from(JSON.stringify({ email, email_verified: true })).toString("base64url")}.x` });
+  }
+  if (req.headers.authorization && u.pathname.includes("/calendar") && req.headers.authorization !== "Bearer t") return odp({}, 401);
   if (u.pathname.includes("/messages/send")) { if (gmailPada) return odp({}, 500); maile.push(Buffer.from(JSON.parse(c).raw, "base64url").toString()); return odp({}); }
   if (u.pathname.includes("/events")) {
     if (req.method === "GET") return odp({ items: u.pathname.includes("/calendars/prywatny/") ? prywatny : kal });
@@ -69,10 +76,9 @@ createServer(async (req, res) => {
 
 // --- lokalny Worker
 const dir = mkdtempSync(join(tmpdir(), "pos-")), stan = join(dir, "stan"), plik = join(dir, "test.env");
-const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
 writeFileSync(plik, Object.entries({
-  ADRES: URL_, STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: SEKRET, GOOGLE_SA_EMAIL: "sa@test", GOOGLE_USER: "studio@example.com",
-  GOOGLE_SA_KEY: privateKey.replace(/\n/g, "\\n"), KALENDARZE: '{"studio":"s"}', KALENDARZE_ZAJETE: '["prywatny"]', HASLO_STUDIA: 'haslo-do-testu',
+  ADRES: URL_, STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: SEKRET, GOOGLE_CLIENT_ID: "id", GOOGLE_USER: "studio@example.com",
+  GOOGLE_CLIENT_SECRET: "tajne", KALENDARZE: '{"studio":"s"}', KALENDARZE_ZAJETE: '["prywatny"]', HASLO_STUDIA: 'haslo-do-testu',
   STRIPE_API_URL: `http://127.0.0.1:${ATRAPA}`, GOOGLE_API_URL: `http://127.0.0.1:${ATRAPA}`, GOOGLE_OAUTH_URL: `http://127.0.0.1:${ATRAPA}`,
 }).map(([k, v]) => `${k}='${v}'`).join("\n"));
 const cfg = ["-c", join(WWW, "wrangler.live.toml")];
@@ -84,7 +90,7 @@ let log = ""; dev.stdout.on("data", (x) => (log += x)); dev.stderr.on("data", (x
 const koniec = (kod) => { try { process.kill(-dev.pid); } catch {} process.exit(kod); };
 process.on("uncaughtException", (e) => { console.error(e, "\n", log.slice(-3000)); koniec(1); });
 process.on("unhandledRejection", (e) => { console.error(e, "\n", log.slice(-3000)); koniec(1); });
-for (let i = 0; !(await fetch(`${URL_}/api/terminy?usluga=fit-szosa`).then((r) => r.ok, () => false)); i++) { assert(i < 60, "Worker nie wstał"); await new Promise((r) => setTimeout(r, 500)); }
+for (let i = 0; !(await fetch(`${URL_}/rezerwacja`).then((r) => r.ok, () => false)); i++) { assert(i < 60, "Worker nie wstał"); await new Promise((r) => setTimeout(r, 500)); }
 
 const get = async (s) => (await fetch(URL_ + "/api" + s)).json();
 const post = async (s, d) => { const r = await fetch(URL_ + "/api" + s, { method: "POST", headers: { "CF-Connecting-IP": `10.0.0.${post.n = (post.n || 0) + 1}` }, body: JSON.stringify(d) }); return { s: r.status, ...(await r.json()) }; };
@@ -92,6 +98,25 @@ const hook = (s, type = "checkout.session.completed", sekret = SEKRET) => { cons
 const ost = () => Object.values(sesje).at(-1), ref = (s) => new URL(s.sukces).searchParams.get("ok");
 const os = { imie: "Jan <b>Próbny</b>", email: "jan@example.com", tel: "600 100 200", zgoda: true, szybko: true };
 
+// łączenie konta Google: hasło, właściwe konto, oba uprawnienia, jednorazowy stan
+{
+  const zakresy = "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.send";
+  const zgoda = async () => new URL((await post("/studio/google", { haslo: "haslo-do-testu" })).url).searchParams;
+  const wroc = async (state, kod) => new URL((await fetch(`${URL_}/api/google?${new URLSearchParams({ state, ...(kod && { code: kod }) })}`, { redirect: "manual" })).headers.get("location")).searchParams.get("google");
+  assert.equal((await fetch(`${URL_}/api/terminy?usluga=fit-szosa`)).status, 500);
+  assert.equal((await post("/studio/google", { haslo: "zle" })).s, 403);
+  const z = await zgoda();
+  assert.equal(z.get("redirect_uri"), `${URL_}/api/google`); assert.equal(z.get("access_type"), "offline");
+  assert.equal(await wroc("obcy", `studio@example.com|${zakresy}`), "wygaslo");
+  assert.equal(await wroc(z.get("state"), `studio@example.com|${zakresy}`), "wygaslo");
+  assert.equal(await wroc((await zgoda()).get("state")), "odmowa");
+  assert.equal(await wroc((await zgoda()).get("state"), `obcy@example.com|${zakresy}`), "konto");
+  assert.equal(await wroc((await zgoda()).get("state"), `studio@example.com|${zakresy.split(" ")[0]}`), "zakres");
+  const dobry = (await zgoda()).get("state");
+  assert.equal(await wroc(dobry, `studio@example.com|${zakresy}`), "ok");
+  assert.equal(await wroc(dobry, `studio@example.com|${zakresy}`), "wygaslo");
+  assert(!JSON.stringify(sql("SELECT * FROM ustawienia")).includes("odswiez"));
+}
 let { terminy: T } = await get("/terminy?usluga=fit-szosa");
 assert.equal(T.length, 7); assert.equal(T[0], jutro);
 // wizyta w prywatnym kalendarzu zasłania termin, wpis całodniowy nie

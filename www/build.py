@@ -820,7 +820,8 @@ stu = '''<section class="rz-top"><div class="wrap"><h1>Rozlicz voucher</h1><p cl
 <form id="st2" class="rz-k" hidden><h2 tabindex="-1"></h2><p class="lead" style="margin-bottom:20px"></p><div class="rz-p">
 <label>Kwota do odpisania (zł)<input name="kwota" required inputmode="decimal" autocomplete="off"></label>
 <label>Za co<input name="za" required maxlength="200" autocomplete="off" placeholder="Na przykład badanie, Jan Kowalski"></label></div>
-<p style="margin-top:20px"><button class="btn btn-p">Odpisz kwotę</button></p></form><p class="rz-err" id="st-k" role="status"></p></div></section>'''
+<p style="margin-top:20px"><button class="btn btn-p">Odpisz kwotę</button></p></form><p class="rz-err" id="st-k" role="status"></p>
+<p style="margin-top:56px">Kalendarz i maile działają przez konto Google studia. Połącz je ponownie, gdy wolne terminy przestaną się pokazywać. <button type="button" class="btn btn-g" id="st-g" style="margin-top:14px">Połącz konto Google</button></p></div></section>'''
 page("/studio", "Rozlicz voucher | Power of Science", "Strona dla prowadzących.", stu, scripts=REZ_JS + '<script src="/assets/studio.js" defer></script>', noindex=True)
 
 def prawna(tytul, sekcje):

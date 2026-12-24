@@ -28,3 +28,7 @@ CREATE TABLE IF NOT EXISTS rezerwacje (
 );
 CREATE INDEX IF NOT EXISTS rez_termin ON rezerwacje (kalendarz, status, od);
 CREATE INDEX IF NOT EXISTS rez_status ON rezerwacje (status, utworzono);
+CREATE TABLE IF NOT EXISTS ustawienia (
+  klucz TEXT PRIMARY KEY,           -- google_token (zaszyfrowany) | google_stan (trwające łączenie konta)
+  wartosc TEXT NOT NULL
+);

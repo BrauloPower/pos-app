@@ -1,27 +1,60 @@
-// Kalendarz Google i Gmail przez konto usługi działające w imieniu GOOGLE_USER (delegacja w Google Workspace).
+// Kalendarz Google i Gmail w imieniu jednego konta (GOOGLE_USER). Właściciel łączy je raz na stronie /studio.
 const b64 = (bajty) => { let s = ""; for (const b of bajty) s += String.fromCharCode(b); return btoa(s); };
 const b64url = (x) => b64(typeof x === "string" ? new TextEncoder().encode(x) : new Uint8Array(x)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const zB64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
+const ZAKRESY = ["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/gmail.send"];
+const powrot = (adres) => `${adres}/api/google`;
 let pamiec = { klucz: "", token: "", do: 0 };
 
-async function token(env) {
-  const klucz = `${env.GOOGLE_SA_EMAIL}|${env.GOOGLE_USER}`;
-  if (pamiec.klucz === klucz && pamiec.do > Date.now()) return pamiec.token;
-  const teraz = Math.floor(Date.now() / 1000);
-  const tresc = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" })) + "." + b64url(JSON.stringify({
-    iss: env.GOOGLE_SA_EMAIL, sub: env.GOOGLE_USER, aud: "https://oauth2.googleapis.com/token", iat: teraz, exp: teraz + 3600,
-    scope: "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.send",
-  }));
-  const pem = env.GOOGLE_SA_KEY.replace(/\\n/g, "\n").replace(/-----[^-]+-----/g, "").replace(/\s/g, "");
-  const k = await crypto.subtle.importKey("pkcs8", Uint8Array.from(atob(pem), (c) => c.charCodeAt(0)), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
-  const podpis = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", k, new TextEncoder().encode(tresc));
+// Token odświeżania leży w bazie zaszyfrowany, więc sama kopia bazy nie daje dostępu do konta.
+const szyfr = async (env) => crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`pos|${env.GOOGLE_CLIENT_SECRET}`)), "AES-GCM", false, ["encrypt", "decrypt"]);
+const zapisz = (env, klucz, wartosc) => env.DB.prepare("INSERT INTO ustawienia (klucz, wartosc) VALUES (?1, ?2) ON CONFLICT (klucz) DO UPDATE SET wartosc = ?2").bind(klucz, wartosc).run();
+
+async function zapytajOToken(env, pola) {
   const r = await fetch(`${env.GOOGLE_OAUTH_URL || "https://oauth2.googleapis.com"}/token`, {
-    method: "POST",
-    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${tresc}.${b64url(podpis)}` }),
+    method: "POST", body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, ...pola }),
   });
-  if (!r.ok) throw new Error(`Google token: ${r.status}`);
-  const j = await r.json();
-  pamiec = { klucz, token: j.access_token, do: Date.now() + (j.expires_in - 120) * 1000 };
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`Google token: ${r.status} ${j.error || ""}${j.error === "invalid_grant" ? " (połącz konto ponownie na /studio)" : ""}`);
+  return j;
+}
+
+/** Adres strony Google, na której właściciel zezwala na dostęp. */
+export async function adresZgody(env, adres) {
+  const stan = b64url(crypto.getRandomValues(new Uint8Array(24)));
+  await zapisz(env, "google_stan", `${stan}|${Date.now() + 600000}`);
+  return `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({
+    client_id: env.GOOGLE_CLIENT_ID, redirect_uri: powrot(adres), response_type: "code", access_type: "offline", prompt: "consent",
+    login_hint: env.GOOGLE_USER, scope: ["openid", "email", ...ZAKRESY].join(" "), state: stan,
+  })}`;
+}
+
+/** Powrót z Google: zwraca "ok" albo powód, dla którego konto nie zostało połączone. */
+export async function polaczKonto(env, adres, q) {
+  const zapisany = await env.DB.prepare("DELETE FROM ustawienia WHERE klucz = 'google_stan' RETURNING wartosc").first();
+  const [stan, wazny] = (zapisany?.wartosc || "").split("|");
+  if (!stan || stan !== q.get("state") || Number(wazny) < Date.now()) return "wygaslo";
+  if (!q.get("code")) return "odmowa";
+  const j = await zapytajOToken(env, { grant_type: "authorization_code", code: q.get("code"), redirect_uri: powrot(adres) });
+  const kto = JSON.parse(new TextDecoder().decode(zB64(j.id_token.split(".")[1])));
+  if (!kto.email_verified || kto.email.toLowerCase() !== env.GOOGLE_USER.toLowerCase()) return "konto";
+  if (!j.refresh_token || ZAKRESY.some((z) => !(j.scope || "").split(" ").includes(z))) return "zakres";
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const tajne = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await szyfr(env), new TextEncoder().encode(j.refresh_token));
+  await zapisz(env, "google_token", `${b64url(iv)}.${b64url(tajne)}`);
+  pamiec = { klucz: "", token: "", do: 0 };
+  return "ok";
+}
+
+async function token(env) {
+  const w = await env.DB.prepare("SELECT wartosc FROM ustawienia WHERE klucz = 'google_token'").first();
+  if (!w) throw new Error("Konto Google nie jest połączone (/studio)");
+  if (pamiec.klucz === w.wartosc && pamiec.do > Date.now()) return pamiec.token;
+  const [iv, tajne] = w.wartosc.split(".").map(zB64);
+  const odswiez = new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await szyfr(env), tajne));
+  const j = await zapytajOToken(env, { grant_type: "refresh_token", refresh_token: odswiez });
+  pamiec = { klucz: w.wartosc, token: j.access_token, do: Date.now() + (j.expires_in - 120) * 1000 };
   return j.access_token;
 }
 

@@ -16,6 +16,15 @@
     catch (e) { k.textContent = e instanceof TypeError ? 'Brak połączenia. Zanim spróbujesz ponownie, sprawdź stan vouchera.' : e.message; }
     finally { b.disabled = false; }
   };
+  document.getElementById('st-g').onclick = async e => {
+    if (!f.haslo.value) { k.textContent = 'Najpierw wpisz hasło studia.'; f.haslo.focus(); return; }
+    e.target.disabled = true; k.textContent = '';
+    try { const { url } = await api('/studio/google', { haslo: f.haslo.value }); if (url) location.href = url; else k.textContent = 'W wersji próbnej konta nie da się połączyć.'; }
+    catch (x) { k.textContent = x.message; }
+    e.target.disabled = false;
+  };
+  const stan = new URLSearchParams(location.search).get('google');
+  if (stan) k.textContent = { ok: 'Konto Google połączone.', konto: 'To nie jest konto Google studia. Spróbuj ponownie i wybierz właściwe.', zakres: 'Zaznacz na stronie Google oba uprawnienia: kalendarz i wysyłanie maili.', odmowa: 'Google nie dostał zgody. Spróbuj ponownie.' }[stan] || 'Łączenie wygasło. Spróbuj ponownie.';
   const pokaz = x => {
     v = x; o.hidden = false;
     o.querySelector('h2').textContent = x.nazwa;

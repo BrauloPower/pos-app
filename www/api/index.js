@@ -1,13 +1,13 @@
-// API rezerwacji: /api/terminy, /api/rezerwacja, /api/voucher, /api/voucher/sprawdz, /api/status, /api/anuluj, /api/kontakt, /api/stripe, /api/studio/voucher
+// API rezerwacji: /api/terminy, /api/rezerwacja, /api/voucher, /api/voucher/sprawdz, /api/status, /api/anuluj, /api/kontakt, /api/stripe, /api/studio/voucher, /api/studio/google, /api/google
 import DANE from "../uslugi.json";
 import { podziel, wolneTerminy, zajeteGodziny } from "./terminy.js";
-import { wydarzenia, dodajWydarzenie, wyslijMail } from "./google.js";
+import { wydarzenia, dodajWydarzenie, wyslijMail, adresZgody, polaczKonto } from "./google.js";
 import { utworzSesje, pobierzSesje, zamknijSesje, podpisPoprawny } from "./stripe.js";
 
 const { ustawienia: U, grupy: GRUPY, uslugi: USLUGI } = DANE;
 const MIN = 60000, DZIEN = 86400000;
 const MIN_STRIPE = 200; // najmniejsza płatność w Stripe: 2 zł
-const WYMAGANE = ["DB", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "GOOGLE_SA_EMAIL", "GOOGLE_SA_KEY", "GOOGLE_USER", "KALENDARZE"];
+const WYMAGANE = ["DB", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_USER", "KALENDARZE"];
 
 class Blad extends Error { constructor(status, tekst) { super(tekst); this.status = status; } }
 const json = (dane, status = 200) => Response.json(dane, { status, headers: { "Cache-Control": "no-store" } });
@@ -288,10 +288,13 @@ export async function sprzatanie(env) {
 const skrot = async (s) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
 
 /** Dla prowadzących: sprawdzenie vouchera i odpisanie kwoty, gdy klient umówił się telefonicznie. */
-async function studioVoucher(env, d) {
+async function sprawdzHaslo(env, d) {
   if (!env.HASLO_STUDIA || env.HASLO_STUDIA.length < 12) throw new Blad(503, "Hasło studia nie jest jeszcze ustawione.");
   const [a, b] = await Promise.all([skrot(String(d.haslo || "")), skrot(env.HASLO_STUDIA)]);
   if (a.reduce((r, x, i) => r | (x ^ b[i]), 0)) throw new Blad(403, "Nieprawidłowe hasło.");
+}
+async function studioVoucher(env, d) {
+  await sprawdzHaslo(env, d);
   const v = await voucherPoKodzie(env, d.kod);
   const opis = (saldo) => ({ kod: v.kod, nazwa: v.nazwa, dla: v.dla, saldo, wazny_do: v.wazny_do });
   if (d.kwota === undefined) return opis(v.saldo);
@@ -315,7 +318,8 @@ async function kontakt(env, d) {
 export async function api(req, env) {
   const url = new URL(req.url), sciezka = url.pathname.slice(4), adres = env.ADRES || url.origin;
   try {
-    const potrzebne = sciezka === "/kontakt" ? WYMAGANE.filter((k) => k.startsWith("GOOGLE_")) : WYMAGANE; // formularz wysyła tylko maila
+    // formularz i łączenie konta Google nie potrzebują Stripe ani kalendarza
+    const potrzebne = ["/kontakt", "/google", "/studio/google"].includes(sciezka) ? WYMAGANE.filter((k) => k === "DB" || k.startsWith("GOOGLE_")) : WYMAGANE;
     if (potrzebne.some((k) => !env[k])) throw new Blad(503, "Rezerwacje online ruszą wkrótce. Zadzwoń lub napisz do nas.");
     if (req.method === "GET") {
       if (sciezka === "/terminy") {
@@ -323,6 +327,7 @@ export async function api(req, env) {
         if (!u) throw new Blad(404, "Nie ma takiej usługi.");
         return json({ terminy: naZapisy(u) ? await terminy(env, u) : [] });
       }
+      if (sciezka === "/google") return Response.redirect(`${adres}/studio?google=${await polaczKonto(env, adres, url.searchParams)}`, 302);
       if (sciezka === "/status") return json(await status(env, url.searchParams.get("ref"), adres));
       throw new Blad(404, "Nie znaleziono.");
     }
@@ -335,6 +340,7 @@ export async function api(req, env) {
     if (sciezka === "/voucher") return json(await kupVoucher(env, d, adres));
     if (sciezka === "/voucher/sprawdz") { const v = await voucherPoKodzie(env, d.kod); return json({ nazwa: v.nazwa, saldo: v.saldo, wazny_do: v.wazny_do }); }
     if (sciezka === "/studio/voucher") return json(await studioVoucher(env, d));
+    if (sciezka === "/studio/google") { await sprawdzHaslo(env, d); return json({ url: await adresZgody(env, adres) }); }
     if (sciezka === "/anuluj") return json(await anuluj(env, d.ref));
     if (sciezka === "/kontakt") return json(await kontakt(env, d));
     throw new Blad(404, "Nie znaleziono.");
