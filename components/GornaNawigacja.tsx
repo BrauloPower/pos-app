@@ -46,7 +46,7 @@ export function GornaNawigacja({
             key={p.href}
             href={p.href}
             aria-current={aktywna(p) ? "page" : undefined}
-            className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold whitespace-nowrap no-underline ${
+            className={`flex items-center gap-2 rounded-full px-3.5 py-2 md:gap-1.5 md:px-2.5 2xl:gap-2 2xl:px-3.5 text-sm font-semibold whitespace-nowrap no-underline ${
               aktywna(p) ? "bg-wybrany text-white hover:text-white" : "text-atrament hover:bg-tlo hover:text-white"
             }`}
           >
