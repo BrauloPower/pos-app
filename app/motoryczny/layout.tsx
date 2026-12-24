@@ -11,6 +11,7 @@ export default async function UkladMotorycznego({ children }: { children: React.
   const pozycje: PozycjaMenu[] = [
     { href: "/motoryczny", ikona: "zawodnicy" as const, etykieta: "Moi zawodnicy", dokladnie: true },
     { href: "/motoryczny/kalendarz", ikona: "kalendarz" as const, etykieta: "Kalendarz" },
+    ...(modulWidoczny(ustawienia, "trening_silowy", "trener") ? [{ href: "/motoryczny/cwiczenia", ikona: "silownia" as const, etykieta: "Ćwiczenia" }] : []),
     ...(modulWidoczny(ustawienia, "czat", "trener") ? [{ href: "/motoryczny/czat", ikona: "czat" as const, etykieta: czat("Czat") }] : []),
     ...(modulWidoczny(ustawienia, "platnosci", "trener") ? [{ href: "/motoryczny/platnosci", ikona: "platnosci" as const, etykieta: "Płatności" }] : []),
   ];

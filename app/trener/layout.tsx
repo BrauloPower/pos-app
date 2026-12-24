@@ -13,6 +13,7 @@ export default async function UkladTrenera({ children }: { children: React.React
     { href: "/trener", ikona: "pulpit" as const, etykieta: "Pulpit", dokladnie: true },
     { href: "/trener/zawodnicy", ikona: "zawodnicy" as const, etykieta: "Zawodnicy" },
     { href: "/trener/kalendarz", ikona: "kalendarz" as const, etykieta: "Kalendarz" },
+    ...(modulWidoczny(ustawienia, "trening_silowy", "trener") ? [{ href: "/trener/cwiczenia", ikona: "silownia" as const, etykieta: "Ćwiczenia" }] : []),
     { href: "/trener/agent", ikona: "agent" as const, etykieta: NAZWA_ASYSTENTA },
     ...(modulWidoczny(ustawienia, "czat", "trener") ? [{ href: "/trener/czat", ikona: "czat" as const, etykieta: czat("Czat") }] : []),
     ...(modulWidoczny(ustawienia, "badania", "trener") ? [{ href: "/trener/badania", ikona: "badania" as const, etykieta: "Badania" }] : []),

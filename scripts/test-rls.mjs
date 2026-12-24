@@ -281,6 +281,48 @@ try {
   await admin.from("athlete_billing").delete().eq("athlete_id", ids.zawodnik1);
   await admin.from("offer_items").delete().eq("id", pak.data?.id);
 
+  // --- Moduł „Trening siłowy”
+  const cw = await motoryczny.from("exercises").insert({ name: `RLS przysiad ${sufiks}`, video_url: "https://www.youtube.com/watch?v=aaaaaaaaaaa", created_by: ids.motoryczny }).select("id").single();
+  sprawdz(!cw.error, "trener motoryczny dodaje ćwiczenie");
+  const cwDubel = await trener.from("exercises").insert({ name: `rls  PRZYSIAD ${sufiks}`, created_by: ids.trener });
+  sprawdz(!!cwDubel.error, "to samo ćwiczenie nie powstanie drugi raz");
+  const z1CwDod = await zawodnik1.from("exercises").insert({ name: `RLS x ${sufiks}`, created_by: ids.zawodnik1 });
+  sprawdz(!!z1CwDod.error, "zawodnik nie dodaje ćwiczeń");
+  const scArch = await motoryczny.from("exercises").update({ archived_at: new Date().toISOString() }).eq("id", cw.data?.id).select("id");
+  sprawdz(scArch.data?.length === 1, "trener motoryczny archiwizuje ćwiczenie");
+  const prog = await motoryczny.from("programs").insert({ athlete_id: ids.zawodnik1, name: `RLS ${sufiks}`, coach_id: ids.motoryczny }).select("id").single();
+  sprawdz(!prog.error, "trener motoryczny tworzy program przypisanemu zawodnikowi");
+  const progObcy = await motoryczny.from("programs").insert({ athlete_id: ids.zawodnik2, name: "x", coach_id: ids.motoryczny });
+  sprawdz(!!progObcy.error, "trener motoryczny nie tworzy programu nieprzypisanemu");
+  const ses = await motoryczny.from("program_sessions").insert({ program_id: prog.data?.id, label: "A" }).select("id").single();
+  const poz = await motoryczny.from("session_exercises").insert({ session_id: ses.data?.id, exercise_id: cw.data?.id, sets: 3, reps_min: 8, reps_max: 10 }).select("id").single();
+  sprawdz(!ses.error && !poz.error, "trener motoryczny układa sesję");
+  const z1Szkic = await zawodnik1.from("programs").select("id");
+  const z1CwSzkic = await zawodnik1.from("exercises").select("id");
+  sprawdz((z1Szkic.data ?? []).length === 0 && (z1CwSzkic.data ?? []).length === 0, "zawodnik nie widzi szkicu programu ani biblioteki");
+  await motoryczny.from("programs").update({ status: "aktywny", start_date: new Date().toISOString().slice(0, 10) }).eq("id", prog.data?.id);
+  const z1Prog = await zawodnik1.from("programs").select("id");
+  const z1Cw = await zawodnik1.from("exercises").select("id");
+  sprawdz(z1Prog.data?.length === 1 && z1Cw.data?.length === 1, "zawodnik widzi własny program i tylko ćwiczenia z niego");
+  const z1CwZm = await zawodnik1.from("exercises").update({ technique: "x" }).eq("id", cw.data?.id).select("id");
+  sprawdz((z1CwZm.data ?? []).length === 0, "zawodnik nie zmienia ćwiczenia");
+  const z2Prog = await zawodnik2.from("programs").select("id");
+  const z2Cw = await zawodnik2.from("exercises").select("id");
+  sprawdz((z2Prog.data ?? []).length === 0 && (z2Cw.data ?? []).length === 0, "inny zawodnik nie widzi cudzego programu");
+  const wpis = await zawodnik1.from("workout_logs").insert({ athlete_id: ids.zawodnik1, program_session_id: ses.data?.id, week_no: 1, feeling: 7, rpe: 8 }).select("id").single();
+  const seria = await zawodnik1.from("set_logs").insert({ workout_log_id: wpis.data?.id, session_exercise_id: poz.data?.id, set_no: 1, reps: 10, load_kg: 40 });
+  sprawdz(!wpis.error && !seria.error, "zawodnik zapisuje wykonanie");
+  const scWpis = await motoryczny.from("workout_logs").select("rpe");
+  const scWpisZm = await motoryczny.from("workout_logs").update({ rpe: 1 }).eq("id", wpis.data?.id).select("id");
+  sprawdz(scWpis.data?.length === 1 && (scWpisZm.data ?? []).length === 0, "trener motoryczny czyta wykonanie, ale go nie zmienia");
+  const z2Wpis = await zawodnik2.from("workout_logs").select("id");
+  sprawdz((z2Wpis.data ?? []).length === 0, "inny zawodnik nie widzi cudzego wykonania");
+  const trUsun = await trener.from("exercises").delete().eq("id", cw.data?.id);
+  sprawdz(!!trUsun.error, "użytego ćwiczenia nie da się usunąć");
+  await admin.from("workout_logs").delete().eq("athlete_id", ids.zawodnik1);
+  await admin.from("programs").delete().eq("athlete_id", ids.zawodnik1);
+  await admin.from("exercises").delete().like("name", `%${sufiks}`);
+
   // --- Anonim
   const anon = createClient(url, anonKey, { auth: { persistSession: false } });
   const anProfile = await anon.from("profiles").select("id");
