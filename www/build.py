@@ -535,6 +535,8 @@ ot = phero("Opieka trenerska", 'Trener Michał Brauliński<br><span class="grad"
               "Osoby, które szukają stałej relacji z trenerem, a nie gotowego planu z internetu.", "Sportowcy chcący połączyć trening z badaniami wydolnościowymi, bikefittingiem i treningiem motorycznym."], "studio-trenazery", "Trening grupowy na trenażerach w studiu") + faq(OT_FAQ) + REVIEWS + cta("Zgłoś się do współpracy", "Wypełnij formularz. Trener zweryfikuje zgłoszenie i odpowie, czy i od kiedy możecie zacząć.", "alpy-grupa", "Formularz kontaktowy")
 # Na tej podstronie wszystkie przyciski zapisu prowadzą do formularza współpracy, także te ze wspólnych sekcji.
 ot = re.sub(r'href="/(?:kontakt|rezerwacja)">(?:Umów wizytę|Formularz kontaktowy)', 'href="/wspolpraca">Wypełnij formularz', ot)
+# Opieka trenerska ma numer trenera, a nie bikefittingu, także we wspólnych sekcjach (FAQ, wezwanie na dole).
+ot = ot.replace(TEL_FIT, TEL).replace(TEL_FIT.replace(" ", ""), TEL.replace(" ", ""))
 page("/opiekatrenerska", "Michał Brauliński: trener kolarski i triathlonowy | Power of Science",
      "Opieka trenerska dla kolarzy i triathlonistów: Michał Brauliński, plan na TrainingPeaks, analiza WKO5, kontakt bez ograniczeń. Pakiety od 600 zł/mies., online w całej Polsce.", ot, OT_FAQ)
 
