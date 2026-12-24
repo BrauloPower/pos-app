@@ -14,6 +14,7 @@ TEL_FIT = "+48 608 223 379"
 # Ogólny adres e-mail ustawia właściciel strony w zmiennej środowiskowej POS_MAIL (pusty = pomijamy go).
 MAIL = os.environ.get("POS_MAIL", "")
 MAIL_FIT = "fitting@powerofscience.pl"
+MAIL_OT = "kontakt@powerofscience.pl"  # zgłoszenia z formularza współpracy
 ADR = "ul. Kustronia 12, 43-300 Bielsko-Biała"
 FB = "https://www.facebook.com/postrainingcentre/"
 IG = "https://www.instagram.com/powerofscience.pl/"
@@ -549,7 +550,7 @@ wp = f'''<link rel="stylesheet" href="/assets/wspolpraca.css">
 <section class="wp-top"><div class="wrap"><div class="crumbs"><a href="/">Strona główna</a> / <a href="/opiekatrenerska">Opieka trenerska</a> / Formularz</div>
 <h1>Zgłoś się do współpracy</h1><p class="lead">Opowiedz o swoich celach i dotychczasowym treningu. Trener zweryfikuje zgłoszenie i odpowie, czy i od kiedy możecie zacząć. Jeśli nie ma teraz miejsca, możesz trafić na listę rezerwową.</p></div></section>
 <section class="wp-sec"><div class="wrap"><div id="wp"><ol class="wp-s">{wp_kroki}</ol>
-<form novalidate{WP_API} data-mail="{MAIL or MAIL_FIT}"><input class="hp" name="www" tabindex="-1" autocomplete="off" aria-hidden="true">
+<form novalidate{WP_API} data-mail="{MAIL_OT}"><input class="hp" name="www" tabindex="-1" autocomplete="off" aria-hidden="true">
 <section class="wp-k" hidden><h2 tabindex="-1" id="wp-h1">Co chcesz trenować?</h2><p class="in">Wybierz główną dyscyplinę.</p><div class="wp-dys" role="radiogroup" aria-labelledby="wp-h1"></div></section>
 <section class="wp-k" hidden><h2 tabindex="-1">Twoje cele: <span data-d="nazwa"></span></h2><p class="in">Pola bez dopisku „opcjonalnie” są potrzebne. W pytaniach z przyciskami zaznacz to, co pasuje.</p>
 <div class="wp-g"><label class="full">Jaki jest Twój główny cel?<textarea name="cel" required maxlength="1500"></textarea></label></div>
@@ -578,10 +579,10 @@ wp = f'''<link rel="stylesheet" href="/assets/wspolpraca.css">
 <p class="wp-err" role="alert"></p>
 <div class="wp-b"><button type="button" class="wp-w">← Wstecz</button><button class="btn btn-p wp-d"><span>Dalej</span> {AR}</button></div></form>
 <div class="wp-ok" hidden><h2 tabindex="-1">Zgłoszenie wysłane</h2><p class="lead">Dziękujemy. Trener zweryfikuje zgłoszenie i odpowie, czy podejmie się współpracy i od kiedy możecie zacząć. Wysłanie formularza nie jest jeszcze rozpoczęciem współpracy.</p><div class="hero-cta" style="margin-top:28px"><a class="btn btn-g" href="/opiekatrenerska">Wróć do opieki trenerskiej</a></div></div>
-<div class="wp-got" hidden><h2 tabindex="-1">Zostało tylko wysłać</h2><p class="lead">Otwórz gotowy e-mail i kliknij w nim „Wyślij”. Jeśli się nie otwiera, skopiuj treść i wyślij ją na {MAIL or MAIL_FIT}.</p>
-<div class="hero-cta"><a class="btn btn-p" href="mailto:{MAIL or MAIL_FIT}">Otwórz e-mail {AR}</a><button type="button" class="btn btn-g kop">Kopiuj treść</button></div>
+<div class="wp-got" hidden><h2 tabindex="-1">Zostało tylko wysłać</h2><p class="lead">Otwórz gotowy e-mail i kliknij w nim „Wyślij”. Jeśli się nie otwiera, skopiuj treść i wyślij ją na {MAIL_OT}.</p>
+<div class="hero-cta"><a class="btn btn-p" href="mailto:{MAIL_OT}">Otwórz e-mail {AR}</a><button type="button" class="btn btn-g kop">Kopiuj treść</button></div>
 <textarea readonly aria-label="Treść zgłoszenia"></textarea><button type="button" class="wp-w pop">← Popraw odpowiedzi</button></div></div>
-<noscript><p>Formularz wymaga JavaScript. Zadzwoń: {TEL} albo napisz: {MAIL or MAIL_FIT}</p></noscript>
+<noscript><p>Formularz wymaga JavaScript. Zadzwoń: {TEL} albo napisz: {MAIL_OT}</p></noscript>
 <aside class="wp-help"><div><b>Wolisz porozmawiać?</b><span>Zadzwoń, a omówimy Twoje cele przez telefon.</span></div><a class="btn btn-g" href="tel:{TEL.replace(" ", "")}">Zadzwoń {TEL}</a></aside></div></section>
 <script src="/assets/wspolpraca.js" defer></script>'''
 page("/wspolpraca", "Formularz współpracy z trenerem | Power of Science",
