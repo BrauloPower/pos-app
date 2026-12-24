@@ -37,7 +37,7 @@ export default async function KalendarzMotoryczny({ searchParams }: { searchPara
     supabase.rpc("sc_forma", { p_from: dodajDni(odDanych, -7), p_to: dzis }),
     supabase
       .from("plan_items")
-      .select("id, day, sport, name, description, steps, exercises, duration_secs, tss_est, sent_at, sent_hash")
+      .select("id, day, sport, name, description, steps, exercises, duration_secs, tss_est, sent_at, sent_hash, program_sessions(program_id)")
       .eq("athlete_id", zawodnik.id)
       .eq("motor", true)
       .gte("day", pon)
@@ -58,6 +58,7 @@ export default async function KalendarzMotoryczny({ searchParams }: { searchPara
     description: p.description as string | null,
     steps: p.steps,
     exercises: p.exercises,
+    program: (p.program_sessions as { program_id?: string } | null)?.program_id ?? null,
     duration_secs: p.duration_secs as number | null,
     tss_est: p.tss_est as number | null,
     wysylka: !p.sent_at ? "niewysłany" : p.sent_hash === skrot(p as Parameters<typeof skrot>[0]) ? "wysłany" : "zmieniony",

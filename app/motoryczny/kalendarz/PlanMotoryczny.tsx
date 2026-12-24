@@ -59,6 +59,7 @@ export function PlanMotoryczny({
     description: t.description,
     steps: t.steps,
     exercises: t.exercises,
+    program: t.program && `/motoryczny/silownia?p=${t.program}`,
     duration_secs: t.duration_secs,
     tss_est: t.tss_est,
     day: t.day,
@@ -169,7 +170,7 @@ export function PlanMotoryczny({
                           otworz={() => otworz(doEdytora(x), "Edytuj trening motoryczny")}
                           kopiuj={() => {
                             const za = dodajDni(x.day, 7);
-                            otworz({ ...doEdytora(x), id: null, day: za <= dodajDni(pon, 20) ? za : x.day }, "Kopia treningu");
+                            otworz({ ...doEdytora(x), id: null, program: null, day: za <= dodajDni(pon, 20) ? za : x.day }, "Kopia treningu");
                           }}
                           usun={() => confirm(`Usunąć „${x.name}”?`) && akcja(() => usunMotoryczny(x.id))}
                         />
@@ -242,7 +243,8 @@ function KartaMotoryczna({ t, otworz, kopiuj, usun }: { t: TreningMotoryczny; ot
             </b>
           )}
         </span>
-        <span className="block text-[12px] text-szary">{zrobiony ? "zrobiony" : w === "pominięty" ? "brak wykonania" : ile ? `ćwiczenia: ${ile}` : "bez rozpisanych ćwiczeń"}</span>
+        <span className="block text-[12px] text-szary">{t.program ? "program · " : ""}
+          {zrobiony ? "zrobiony" : w === "pominięty" ? "brak wykonania" : ile ? `ćwiczenia: ${ile}` : "bez rozpisanych ćwiczeń"}</span>
       </button>
       <span className="flex gap-3 text-[12px] font-bold">
         <button type="button" className="min-h-6 text-glowny" onClick={kopiuj}>
