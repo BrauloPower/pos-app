@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { czytajLiczbe } from "@/lib/silownia/programy";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { MODULY } from "@/lib/moduly";
@@ -8,7 +9,7 @@ import type { DaneFirmy } from "@/lib/types";
 
 export type StanUstawien = { blad?: string; ok?: string };
 
-const POLA_FIRMY: Exclude<keyof DaneFirmy, "weekly_note_tags" | "file_categories" | "platnosci">[] = [
+const POLA_FIRMY: Exclude<keyof DaneFirmy, "weekly_note_tags" | "file_categories" | "platnosci" | "silownia">[] = [
   "name",
   "short_name",
   "app_description",
@@ -112,6 +113,22 @@ export async function zapiszTagiNotatki(_: StanUstawien, fd: FormData): Promise<
         .filter(Boolean)
     )
   ).slice(0, 20);
+  const { error } = await supabase.from("app_settings").update({ company: firma, updated_by: trener.id }).eq("id", 1);
+  if (error) return { blad: "Nie udało się zapisać." };
+  odswiez();
+  return { ok: "Zapisano." };
+}
+
+/** Zasady podpowiedzi ciężaru dla zawodnika. */
+export async function zapiszZasadySilowni(_: StanUstawien, fd: FormData): Promise<StanUstawien> {
+  const trener = await requireRole("head_coach");
+  const pole = (nazwa: string, min: number, maks: number) => czytajLiczbe(String(fd.get(nazwa) ?? ""), min, maks);
+  const [krok_gorna, krok_dolna, zapas] = [pole("krok_gorna", 0.25, 20), pole("krok_dolna", 0.25, 20), pole("zapas", 0, 10)];
+  if (krok_gorna == null || krok_dolna == null) return { blad: "Wzrost ciężaru wpisz w kilogramach, od 0,25 do 20." };
+  if (zapas == null || zapas % 1) return { blad: "Zapas wpisz jako liczbę powtórzeń od 0 do 10." };
+  const supabase = await createClient();
+  const firma = await aktualnaFirma(supabase);
+  firma.silownia = { krok_gorna, krok_dolna, zapas };
   const { error } = await supabase.from("app_settings").update({ company: firma, updated_by: trener.id }).eq("id", 1);
   if (error) return { blad: "Nie udało się zapisać." };
   odswiez();

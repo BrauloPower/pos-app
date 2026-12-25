@@ -10,11 +10,13 @@ import { FormularzAkcji } from "@/components/FormularzAkcji";
 import type { DaneFirmy } from "@/lib/types";
 import { PowiadomieniaPush } from "@/components/PowiadomieniaPush";
 import { preferencje } from "@/lib/push";
-import { wgrajLogo, zapiszFirme, zapiszModuly, zapiszMojProfil, zapiszTagiNotatki, zapiszKategoriePlikow } from "./actions";
+import { wgrajLogo, zapiszFirme, zapiszModuly, zapiszMojProfil, zapiszTagiNotatki, zapiszKategoriePlikow, zapiszZasadySilowni } from "./actions";
+import { zasadyProgresji } from "@/lib/silownia/trening";
+import { liczba } from "@/lib/silownia/programy";
 
 export const metadata = { title: "Ustawienia" };
 
-const POLA: { k: Exclude<keyof DaneFirmy, "weekly_note_tags" | "file_categories" | "platnosci" | "ai">; l: string; typ?: string; podp?: string }[] = [
+const POLA: { k: Exclude<keyof DaneFirmy, "weekly_note_tags" | "file_categories" | "platnosci" | "ai" | "silownia">; l: string; typ?: string; podp?: string }[] = [
   { k: "name", l: "Pełna nazwa (w aplikacji)" },
   { k: "short_name", l: "Krótka nazwa", podp: "Pod ikoną na telefonie i w menu" },
   { k: "app_description", l: "Opis na ekranie logowania" },
@@ -31,6 +33,7 @@ const POLA: { k: Exclude<keyof DaneFirmy, "weekly_note_tags" | "file_categories"
 export default async function Ustawienia() {
   const ja = await requireOnboarded("head_coach");
   const { company, modules } = await getAppSettings();
+  const zasady = zasadyProgresji(company.silownia);
   const supabase = await createClient();
   const [{ data: zaw }, { data: ostatni }] = await Promise.all([
     supabase
@@ -145,6 +148,29 @@ export default async function Ustawienia() {
         <h2 className="naglowek">Kategorie badań i plików</h2>
         <FormularzAkcji akcja={zapiszKategoriePlikow} przycisk="Zapisz kategorie">
           <textarea name="kategorie" className="pole min-h-28" defaultValue={(company.file_categories ?? []).join("\n")} />
+        </FormularzAkcji>
+      </section>
+
+      <section className="karta flex flex-col gap-3">
+        <h2 className="naglowek">Trening siłowy: podpowiedź ciężaru</h2>
+        <p className="m-0 text-sm text-szary">
+          Zawodnik dodaje co trening jedno powtórzenie, a po dojściu do górnej granicy wraca do dolnej z większym ciężarem. Ciężar wpisany w programie ma pierwszeństwo.
+        </p>
+        <FormularzAkcji akcja={zapiszZasadySilowni} przycisk="Zapisz zasady">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {(
+              [
+                ["krok_gorna", "Górna część ciała, wzrost (kg)", zasady.gorna],
+                ["krok_dolna", "Dolna część ciała, wzrost (kg)", zasady.dolna],
+                ["zapas", "Pierwszy raz: powtórzenia w zapasie", zasady.zapas],
+              ] as const
+            ).map(([nazwa, etykieta, wartosc]) => (
+              <label key={nazwa} className="flex flex-col justify-between gap-1.5 text-sm font-semibold">
+                {etykieta}
+                <input name={nazwa} inputMode="decimal" className="pole" defaultValue={liczba(wartosc)} />
+              </label>
+            ))}
+          </div>
         </FormularzAkcji>
       </section>
 
