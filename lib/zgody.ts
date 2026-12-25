@@ -3,7 +3,7 @@ import type { TypZgody } from "@/lib/types";
 // Treść zgód – wersja zapisywana razem ze zgodą. Po zmianie treści podnieś wersję tej zgody.
 // Wersję zgody „ai” sprawdza też baza (funkcja ma_zgode_ai) – zmieniaj ją razem z migracją.
 // Ostateczne brzmienie warto skonsultować ze specjalistą od RODO.
-const WERSJE: Record<TypZgody, string> = { terms: "1", privacy: "1", health_data: "1", cycle_phase: "1", ai: "5" };
+const WERSJE: Record<TypZgody, string> = { terms: "1", privacy: "1", health_data: "2", cycle_phase: "1", ai: "5" };
 export const wersjaZgody = (typ: TypZgody): string => WERSJE[typ];
 
 /** Zgoda liczy się tylko na obecną treść. */
@@ -23,7 +23,7 @@ export const ZGODY: Record<TypZgody, { tytul: string; korzysci?: string[]; tresc
   health_data: {
     tytul: "Dane o zdrowiu",
     tresc:
-      "Wyrażam wyraźną zgodę na przetwarzanie moich danych o zdrowiu (m.in. tętno, HRV, sen, samopoczucie, wyniki badań) w celu planowania i analizy treningu. Zgodę mogę wycofać w każdej chwili w zakładce Konto.",
+      "Wyrażam wyraźną zgodę na przetwarzanie moich danych o zdrowiu (m.in. tętno, HRV, sen, samopoczucie, wyniki badań) w celu planowania i analizy treningu. Oceny i uwagi z siłowni (samopoczucie, wysiłek, dolegliwości) widzi też mój trener motoryczny. Zgodę mogę wycofać w każdej chwili w zakładce Konto.",
     wymagana: (rola) => rola === "athlete",
   },
   cycle_phase: {
