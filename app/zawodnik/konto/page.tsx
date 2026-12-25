@@ -18,6 +18,8 @@ export default async function KontoZawodnika() {
   const supabase = await createClient();
   const { data } = await supabase.from("current_consents").select("*").eq("user_id", ja.id);
   const zgody = new Map(((data ?? []) as AktualnaZgoda[]).map((z) => [z.type, zgodaWazna(z)]));
+  // poprzednia treść zgody na dane o zdrowiu obowiązuje dalej, prosimy tylko o potwierdzenie nowej
+  const doPotwierdzenia = (data ?? []).some((z) => z.type === "health_data" && z.granted) && !zgody.get("health_data");
   const { data: ap } = await supabase.from("athlete_profiles").select("intervals_athlete_id, last_sync_at, sync_error").eq("athlete_id", ja.id).maybeSingle();
   const trenerIntervals = process.env.INTERVALS_COACH_ID || ustawienia.company.intervals_coach_id || null;
 
@@ -109,30 +111,35 @@ export default async function KontoZawodnika() {
       <section id="zgody" className="karta flex scroll-mt-6 flex-col gap-3">
         <h2 className="naglowek text-lg">Prywatność i zgody</h2>
         {(["health_data", "cycle_phase", "ai"] as const).map((typ) => {
+          const stara = typ === "health_data" && doPotwierdzenia;
           const udzielona = zgody.get(typ) === true;
           return (
             <div key={typ} className="flex flex-col gap-2 rounded-2xl bg-tlo-pole p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-bold">{ZGODY[typ].tytul}</span>
                 <span className={`znaczek ${udzielona ? "bg-ok-tlo text-ok" : "bg-tlo text-szary"}`}>
-                  {udzielona ? "udzielona" : "brak"}
+                  {udzielona ? "udzielona" : stara ? "potwierdź nową treść" : "brak"}
                 </span>
               </div>
               <KorzysciZgody typ={typ} />
               <p className="m-0 text-xs text-szary">{ZGODY[typ].tresc}</p>
               <SzczegolyZgody typ={typ} />
-              {typ === "health_data" && udzielona ? (
+              {typ === "health_data" && (udzielona || stara) ? (
                 <p className="m-0 text-xs font-semibold text-ostrzezenie">
                   Bez tej zgody trener nie będzie widział Twoich danych treningowych i wellness.
                 </p>
               ) : null}
-              <form action={zmienZgode}>
-                <input type="hidden" name="typ" value={typ} />
-                <input type="hidden" name="udziel" value={udzielona ? "false" : "true"} />
-                <button type="submit" className={udzielona ? "przycisk-jasny" : "przycisk"}>
-                  {udzielona ? "Wycofaj zgodę" : "Udziel zgody"}
-                </button>
-              </form>
+              <div className="flex flex-wrap gap-2">
+                {(stara ? [true, false] : [!udzielona]).map((udziel) => (
+                  <form key={String(udziel)} action={zmienZgode}>
+                    <input type="hidden" name="typ" value={typ} />
+                    <input type="hidden" name="udziel" value={String(udziel)} />
+                    <button type="submit" className={udziel ? "przycisk" : "przycisk-jasny"}>
+                      {!udziel ? "Wycofaj zgodę" : stara ? "Potwierdzam zgodę" : "Udziel zgody"}
+                    </button>
+                  </form>
+                ))}
+              </div>
             </div>
           );
         })}
