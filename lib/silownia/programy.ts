@@ -116,13 +116,14 @@ const sekundy = (t: string): number | null => {
   const m = /^(\d{1,2}):([0-5]\d)$/.exec(t);
   return m ? Number(m[1]) * 60 + Number(m[2]) : /^\d{1,4}$/.test(t) ? Number(t) : null;
 };
-/** „90”, „90-120”, „2:00-2:30” → sekundy; puste → [null, null]; błędne → null */
+/** „90”, „90-120”, „2:00-2:30”, „2-3 min” → sekundy; puste → [null, null]; błędne → null */
 export function czytajPrzerwe(t: string): [number | null, number | null] | null {
-  const s = t.trim().replace(/\s*(s|sek\.?|min)$/i, "");
+  const minuty = /min\.?$/i.test(t.trim());
+  const s = t.trim().replace(/\s*(s|sek\.?|min\.?)$/i, "");
   if (!s) return [null, null];
   const cz = s.split(/\s*[-–—]\s*/);
   if (cz.length > 2) return null;
-  const w = cz.map(sekundy);
+  const w = cz.map((x) => (minuty && /^\d{1,2}([.,]\d)?$/.test(x) ? Math.round(Number(x.replace(",", ".")) * 60) : sekundy(x)));
   if (w.some((x) => x === null || x > 1800)) return null;
   const [a, b] = w as number[];
   return b === undefined || b === a ? [a, null] : b > a ? [a, b] : null;
