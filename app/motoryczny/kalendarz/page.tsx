@@ -4,6 +4,8 @@ import { dataPL, dodajDni, dzisiaj, poniedzialek } from "@/lib/daty";
 import { tygodnieObciazenia, type FormaDnia, type ObciazenieDnia } from "@/lib/plan/forma";
 import { skrot } from "@/lib/plan/kroki";
 import type { TreningMotoryczny } from "@/lib/plan/motoryczny";
+import { doliczSesje } from "@/lib/silownia/wyniki";
+import { wykonaniaSilowe } from "@/lib/silownia/wyniki-serwer";
 import type { Profil } from "@/lib/types";
 import { PlanMotoryczny, type Start } from "./PlanMotoryczny";
 
@@ -32,7 +34,7 @@ export default async function KalendarzMotoryczny({ searchParams }: { searchPara
 
   // Forma i plan także od dziś do początku widoku – potrzebne do prognozy TSB w dalszych tygodniach
   const odDanych = pon < dzis ? pon : dzis;
-  const [{ data: obc }, { data: forma }, { data: plan }, { data: wyk }, { data: zawody }] = await Promise.all([
+  const [{ data: obc }, { data: forma }, { data: plan }, { data: wyk }, { data: zawody }, silownia] = await Promise.all([
     supabase.rpc("load_by_day", { p_from: odDanych, p_to: nd }),
     supabase.rpc("sc_forma", { p_from: dodajDni(odDanych, -7), p_to: dzis }),
     supabase
@@ -46,10 +48,15 @@ export default async function KalendarzMotoryczny({ searchParams }: { searchPara
       .order("sort"),
     supabase.rpc("sc_wykonanie", { p_from: pon, p_to: nd }),
     supabase.from("races").select("id, athlete_id, name, day, distance, priority").gte("day", pon).order("day").limit(80),
+    wykonaniaSilowe(supabase, { zawodnik: zawodnik.id, od: odDanych, do: nd, zSeriami: true }),
   ]);
   const jego = <T extends { athlete_id: string }>(l: unknown) => ((l ?? []) as T[]).filter((x) => x.athlete_id === zawodnik.id);
-  const tygodnie = tygodnieObciazenia(jego<ObciazenieDnia>(obc), jego<FormaDnia>(forma), Array.from({ length: TYGODNI }, (_, i) => dodajDni(pon, 7 * i)), dzis);
+  const tygodnie = tygodnieObciazenia(doliczSesje(jego<ObciazenieDnia>(obc), silownia.values()), jego<FormaDnia>(forma), Array.from({ length: TYGODNI }, (_, i) => dodajDni(pon, 7 * i)), dzis);
   const zrobione = new Map(((wyk ?? []) as { plan_id: string; secs: number | null; load: number | null }[]).map((x) => [x.plan_id, { czas: x.secs, tss: x.load }]));
+  const wykonanie = (id: string) => {
+    const s = silownia.get(id);
+    return s ? { czas: s.czas, tss: s.tss, silownia: { serie: s.serie, zPlanu: s.zPlanu, nagranie: !!s.nagranie } } : zrobione.get(id);
+  };
   const treningi: TreningMotoryczny[] = (plan ?? []).map((p) => ({
     id: p.id as string,
     day: p.day as string,
@@ -62,7 +69,7 @@ export default async function KalendarzMotoryczny({ searchParams }: { searchPara
     duration_secs: p.duration_secs as number | null,
     tss_est: p.tss_est as number | null,
     wysylka: !p.sent_at ? "niewysłany" : p.sent_hash === skrot(p as Parameters<typeof skrot>[0]) ? "wysłany" : "zmieniony",
-    wykonanie: zrobione.get(p.id as string) ?? ((p.day as string) < dzis ? "pominięty" : null),
+    wykonanie: wykonanie(p.id as string) ?? ((p.day as string) < dzis ? "pominięty" : null),
   }));
   const nadchodzace = (zawody ?? []).filter((r) => (r.day as string) >= dzis);
 
