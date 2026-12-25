@@ -1,6 +1,7 @@
 // Wyniki treningów siłowych u trenerów: co z planu jest zrobione i jakie były serie.
 import { rodzajSportu } from "@/lib/format-sport";
 import { czyNaglowek, parsujCwiczenia } from "@/lib/plan/cwiczenia";
+import type { OcenaSesji } from "./ocena";
 import { liczba, type Jednostka } from "./programy";
 import { kluczSesji } from "./trening";
 
@@ -12,6 +13,7 @@ export interface StanSesji {
   serie: number;
   /** dzień, w którym zawodnik ćwiczył */
   dzien: string;
+  ocena?: OcenaSesji;
 }
 export interface SesjaZPlanu {
   id: string;

@@ -2,6 +2,8 @@ import { dataPL, dodajDni, dzisiaj } from "@/lib/daty";
 import { liczbaPL, NAZWA_SPORTU, rodzajSportu } from "@/lib/format-sport";
 import { DNI_OKIENKA, doOceny, ocenaZ } from "@/lib/ocena";
 import { brakujacyTss } from "@/lib/plan/obciazenie";
+import { getAppSettings, modulWidoczny } from "@/lib/settings";
+import { wykonaniaSilowe } from "@/lib/silownia/wyniki-serwer";
 import { createClient } from "@/lib/supabase/server";
 import { OkienkoPoTreningu } from "./OcenaTreningu";
 
@@ -23,11 +25,14 @@ export async function PoTreningu({ athleteId }: { athleteId: string }) {
     (well ?? []).map((w) => ({ day: w.day as string, atl: w.atl as number | null })),
     dzis
   );
-  const t = doOceny(
-    akt.map((a) => ({ ...a, id: a.id as string, start: String(a.start_local ?? a.day), tss: (a.training_load as number | null) ?? brak.treningi.get(a.id as string) ?? null })),
-    new Set(akt.filter((a) => ocenaZ(a)).map((a) => a.id as string)),
-    Number(regula.threshold)
-  );
+  const treningi = akt.map((a) => ({ ...a, id: a.id as string, start: String(a.start_local ?? a.day), tss: (a.training_load as number | null) ?? brak.treningi.get(a.id as string) ?? null }));
+  const ocenione = new Set(akt.filter((a) => ocenaZ(a)).map((a) => a.id as string));
+  let t = doOceny(treningi, ocenione, Number(regula.threshold));
+  if (t && modulWidoczny(await getAppSettings(), "trening_silowy", "zawodnik")) {
+    // o siłownię z programu pytamy na ekranie treningu, więc nie drugi raz tutaj
+    for (const s of (await wykonaniaSilowe(supabase, { zawodnik: athleteId, od: dodajDni(od, -6), do: dodajDni(dzis, 6) })).values()) if (s.nagranie) ocenione.add(s.nagranie);
+    t = doOceny(treningi, ocenione, Number(regula.threshold));
+  }
   if (!t) return null;
   return (
     <OkienkoPoTreningu

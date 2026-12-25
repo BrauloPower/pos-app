@@ -4,6 +4,7 @@ import { TreningSilowy } from "@/components/silownia/TreningSilowy";
 import { requireOnboarded } from "@/lib/auth";
 import { getAppSettings, modulWidoczny } from "@/lib/settings";
 import { zasadyProgresji } from "@/lib/silownia/trening";
+import { wczytajOceneSesji } from "@/lib/silownia/ocena-serwer";
 import { wczytajTrening } from "@/lib/silownia/trening-serwer";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,7 +15,8 @@ export default async function StronaTreningu({ params }: { params: Promise<{ ses
   const { sesja, tydzien } = await params;
   const ustawienia = await getAppSettings();
   if (!modulWidoczny(ustawienia, "trening_silowy", "zawodnik")) redirect("/zawodnik/plan");
-  const paczka = await wczytajTrening(await createClient(), ja.id, sesja, Number(tydzien), zasadyProgresji(ustawienia.company.silownia));
+  const supabase = await createClient();
+  const paczka = await wczytajTrening(supabase, ja.id, sesja, Number(tydzien), zasadyProgresji(ustawienia.company.silownia));
   if (!paczka)
     return (
       <section className="karta flex flex-col gap-3">
@@ -25,5 +27,6 @@ export default async function StronaTreningu({ params }: { params: Promise<{ ses
         </Link>
       </section>
     );
-  return <TreningSilowy key={`${sesja}:${tydzien}`} paczka={paczka} />;
+  const ocena = paczka.wpis ? await wczytajOceneSesji(supabase, ja.id, sesja, paczka.tydzien) : null;
+  return <TreningSilowy key={`${sesja}:${tydzien}`} paczka={paczka} ocena={ocena} />;
 }

@@ -15,7 +15,9 @@ import { czas, liczbaPL, NAZWA_SPORTU, procent, rodzajSportu, tempoLubPredkosc }
 import { NAZWA_ASYSTENTA } from "@/lib/moduly";
 import { PrzyciskTreningu } from "@/components/silownia/PrzyciskTreningu";
 import { stanySesji } from "@/lib/silownia/wyniki-serwer";
-import { kluczSesji } from "@/lib/silownia/trening";
+import { adresTreningu, kluczSesji } from "@/lib/silownia/trening";
+import { jestOcena } from "@/lib/silownia/ocena";
+import { noweOdpowiedzi } from "@/lib/silownia/ocena-serwer";
 import { NowaZgodaZdrowie } from "@/components/NowaZgodaZdrowie";
 
 /** Barwa okna i znak sportu. */
@@ -59,9 +61,15 @@ export default async function StartZawodnika() {
 
   // Treningi siłowe z programu: dzisiejsze i zaczęte wcześniej w tym tygodniu
   const zProgramu = modulWidoczny(ustawienia, "trening_silowy", "zawodnik") ? (planTyg ?? []).filter((p) => p.program_session_id) : [];
-  const statusy = await stanySesji(supabase, zProgramu.map((p) => p.program_session_id as string));
-  const statusPlanu = (p: { program_session_id?: unknown; program_week?: unknown }) => statusy.get(kluczSesji(p.program_session_id as string, p.program_week as number))?.status;
-  const silownia = zProgramu.filter((p) => p.day === dzis || (p.day < dzis && statusPlanu(p) === "w_trakcie"));
+  const [statusy, odpowiedzi] = await Promise.all([
+    stanySesji(supabase, zProgramu.map((p) => p.program_session_id as string)),
+    modulWidoczny(ustawienia, "trening_silowy", "zawodnik") ? noweOdpowiedzi(supabase, ja.id) : new Map<string, never>(),
+  ]);
+  const stanPlanu = (p: { program_session_id?: unknown; program_week?: unknown }) => statusy.get(kluczSesji(p.program_session_id as string, p.program_week as number));
+  const statusPlanu = (p: { program_session_id?: unknown; program_week?: unknown }) => stanPlanu(p)?.status;
+  const bezOceny = (p: { program_session_id?: unknown; program_week?: unknown }) => statusPlanu(p) === "zakonczony" && !jestOcena(stanPlanu(p)?.ocena) && zgodaZdrowie?.[0]?.granted === true;
+  // ocena jest nieobowiązkowa, więc po dwóch dniach przestajemy o niej przypominać
+  const silownia = zProgramu.filter((p) => p.day === dzis || (p.day < dzis && statusPlanu(p) === "w_trakcie") || (bezOceny(p) && (stanPlanu(p)?.dzien ?? "") >= dodajDni(dzis, -2)));
 
   // siłownia ma własne okno, więc nie powtarza się na liście z intervals.icu
   const wOknie = new Set(silownia.map((p) => `pos-${p.id}`));
@@ -125,8 +133,20 @@ export default async function StartZawodnika() {
               </span>
             </span>
           </div>
-          <PrzyciskTreningu sesja={p.program_session_id as string} tydzien={p.program_week as number} status={statusPlanu(p)} dzien={p.day as string} dzis={dzis} />
+          <PrzyciskTreningu sesja={p.program_session_id as string} tydzien={p.program_week as number} status={statusPlanu(p)} dzien={p.day as string} dzis={dzis} czeka={bezOceny(p) ? "ocena" : undefined} />
         </section>
+      ))}
+
+      {[...odpowiedzi.values()].slice(0, 3).map((o) => (
+        <Link key={kluczSesji(o.sesja, o.tydzien)} href={adresTreningu(o.sesja, o.tydzien)} className="flex items-center gap-3 rounded-lg bg-blekit p-4 text-atrament no-underline">
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-[15px] font-bold">Trener odpowiedział</span>
+            <span className="truncate text-[13px] text-szary">
+              {o.nazwa} · tydzień {o.tydzien}
+            </span>
+          </span>
+          <span aria-hidden="true">→</span>
+        </Link>
       ))}
 
       {zgodaZdrowie?.[0]?.granted && zgodaZdrowie[0].document_version !== wersjaZgody("health_data") && <NowaZgodaZdrowie />}

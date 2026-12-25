@@ -5,21 +5,26 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { dataPL } from "@/lib/daty";
 import { pelnaNazwa, type Cwiczenie } from "@/lib/silownia/cwiczenia";
+import type { DaneOceny } from "@/lib/silownia/ocena";
 import { liczba } from "@/lib/silownia/programy";
 import {
-  bloki, cwiczenieTeraz, czytajSerie, dopiszSerie, doWyslania, ileCzeka, ileSerii, MAKS_SERII, moznaUsunac, nastepnaSeria, opisTempa, planSerii, podpowiedzCiezaru, podsumowanie, poleSerii, przerwaPo, pustyWpis, stanTreningu, szczegolyPlanu, tekstWyniku,
+  adresTreningu, bloki, cwiczenieTeraz, czytajSerie, dopiszSerie, doWyslania, ileCzeka, ileSerii, MAKS_SERII, moznaUsunac, nastepnaSeria, opisTempa, planSerii, podpowiedzCiezaru, podsumowanie, poleSerii, przerwaPo, pustyWpis, stanTreningu, szczegolyPlanu, tekstWyniku,
   type PaczkaTreningu, type PoleSerii, type PozycjaTreningu, type StanTreningu, type WpisTelefonu,
 } from "@/lib/silownia/trening";
 import { KartaCwiczenia } from "./KartaCwiczenia";
 import { LicznikPrzerwy, przygotujDzwiek, type Przerwa } from "./LicznikPrzerwy";
+import { OcenaSesji } from "./OcenaSesji";
 import { Okno } from "./Okno";
 import { czytajWpis, kluczWpisu, otworzWpis, useWpis, useWysylka, wyslijWpisy, zapamietajPlan, zapiszWpis, zapomnijPlan } from "./schowekTreningu";
 
 const JEDNOSTKA = { reps: "powt.", seconds: "sekundy", meters: "metry" } as const;
 const idSerii = (pozycja: string, i: number) => `seria-${pozycja}-${i}`;
 
-/** `bezSieci` = ekran otwarty z pamięci telefonu, bez serwera. */
-export function TreningSilowy({ paczka: p, bezSieci = false }: { paczka: PaczkaTreningu; bezSieci?: boolean }) {
+/**
+ * `bezSieci` = ekran otwarty z pamięci telefonu, bez serwera. Ocena jest poza `paczka`,
+ * bo paczkę zapamiętuje telefon, a danych o zdrowiu tam nie zostawiamy.
+ */
+export function TreningSilowy({ paczka: p, ocena = null, bezSieci = false }: { paczka: PaczkaTreningu; ocena?: DaneOceny | null; bezSieci?: boolean }) {
   const router = useRouter();
   const klucz = kluczWpisu(p.zawodnik, p.sesja, p.tydzien);
   const wpis = useWpis(klucz);
@@ -57,7 +62,8 @@ export function TreningSilowy({ paczka: p, bezSieci = false }: { paczka: PaczkaT
   const czeka = ileCzeka(wpis);
 
   useEffect(() => otworzWpis(klucz), [klucz]);
-  const skonczony = zamkniety || (s.zakonczony && !doWyslania(wpis ?? pustyWpis("")));
+  const niewyslane = !!doWyslania(wpis ?? pustyWpis(""));
+  const skonczony = zamkniety || (s.zakonczony && !niewyslane);
   useEffect(() => {
     if (skonczony) zapomnijPlan();
     else if (!bezSieci) zapamietajPlan(p);
@@ -67,6 +73,15 @@ export function TreningSilowy({ paczka: p, bezSieci = false }: { paczka: PaczkaT
     const w = czytajWpis(klucz);
     if (w && moznaUsunac(w) && w.zakonczony!.wyslano! < p.wczytano && Object.values(w.serie).every((x) => x.wyslano! < p.wczytano)) zapiszWpis(klucz, null);
   }, [klucz, p.wczytano]);
+
+  // trening dotarł na serwer dopiero po powrocie sieci: odśwież, żeby zapytać o ocenę
+  const odswiezony = useRef(false);
+  const bezOceny = skonczony && !ocena && !bezSieci;
+  useEffect(() => {
+    if (!bezOceny || odswiezony.current) return;
+    odswiezony.current = true;
+    router.refresh();
+  }, [bezOceny, router]);
 
   const zmienWpis = useCallback(
     (f: (w: WpisTelefonu) => WpisTelefonu, wyslij = true) => {
@@ -136,11 +151,15 @@ export function TreningSilowy({ paczka: p, bezSieci = false }: { paczka: PaczkaT
     setPoprawki(false);
     zmienWpis((k) => ({ ...k, zakonczony: { wartosc, wyslano: null } }), false);
     window.scrollTo({ top: 0 });
+    odswiezony.current = true;
     if (await wyslijWpisy(p.zawodnik)) {
       if (bezSieci) location.reload(); // sieć wróciła, więc otwórz zwykłą stronę
       else router.refresh();
     }
-    else window.dispatchEvent(new Event("pos-trening")); // kolejne próby
+    else {
+      odswiezony.current = false;
+      window.dispatchEvent(new Event("pos-trening")); // kolejne próby
+    }
   };
 
   const c = film ? cwiczenia.get(film) : undefined;
@@ -179,10 +198,15 @@ export function TreningSilowy({ paczka: p, bezSieci = false }: { paczka: PaczkaT
             <h2 className="naglowek">Trening zrobiony</h2>
             <p className="m-0 text-sm">
               Zrobione serie: <b>{suma.gotowe}</b>
-              {suma.zostalo ? `, pominięte: ${suma.zostalo}` : ""}. {doWyslania(wpis ?? pustyWpis("")) ? "Wyślą się, gdy wróci sieć." : "Trener widzi Twoje wyniki."}
+              {suma.zostalo ? `, pominięte: ${suma.zostalo}` : ""}. {niewyslane ? "Wyślą się, gdy wróci sieć. Wtedy zapytamy też o ocenę treningu." : "Trener widzi Twoje wyniki."}
             </p>
             <div className="flex flex-wrap gap-2">
-              <Link href="/zawodnik/plan" className="przycisk">
+              {bezSieci && !niewyslane && (
+                <a href={adresTreningu(p.sesja, p.tydzien)} className="przycisk">
+                  Oceń trening
+                </a>
+              )}
+              <Link href="/zawodnik/plan" className="przycisk-jasny">
                 Wróć do planu
               </Link>
               {!poprawki && (
@@ -194,6 +218,8 @@ export function TreningSilowy({ paczka: p, bezSieci = false }: { paczka: PaczkaT
           </section>
         )
       )}
+
+      {ocena && skonczony && !poprawki && <OcenaSesji key={`${ocena.wpis}:${ocena.zgoda}`} dane={ocena} />}
 
       {!!p.rozgrzewka.length && !s.zakonczony && !zamkniety && <Rozgrzewka p={p} s={s} cwiczenia={cwiczenia} otworz={setFilm} zmien={(rozgrzewka) => zmienWpis((k) => ({ ...k, rozgrzewka }), false)} />}
 

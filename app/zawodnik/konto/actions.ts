@@ -17,6 +17,5 @@ export async function zmienZgode(fd: FormData): Promise<void> {
     granted: fd.get("udziel") === "true",
     document_version: wersjaZgody(typ),
   });
-  revalidatePath("/zawodnik/konto");
-  revalidatePath("/zawodnik");
+  revalidatePath("/zawodnik", "layout");
 }
