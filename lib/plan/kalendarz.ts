@@ -6,6 +6,7 @@ import { parsujKroki, skrot } from "@/lib/plan/kroki";
 import { brakujacyTss } from "@/lib/plan/obciazenie";
 import { ILE_STREF, slupkiPlanu, slupkiWykonania, strefyPlanu, sumaStref, type Slupek, type SumaStref } from "@/lib/plan/strefy-czas";
 import { pobierzWskazniki } from "@/lib/wskazniki";
+import type { UwagiSesji } from "@/lib/silownia/ocena";
 import { wykonaniaSilowe } from "@/lib/silownia/wyniki-serwer";
 import type { Notatka } from "@/components/plan/NotatkaPodglad";
 
@@ -14,7 +15,7 @@ import type { Notatka } from "@/components/plan/NotatkaPodglad";
 /** Co zawodnik zrobił i napisał – widoczne pod treningiem bez otwierania raportu. */
 export interface Wykonanie {
   id: string | null; // null = siłownia bez nagrania z zegarka (czas i TSS z planu)
-  silownia: { serie: number; zPlanu: number | null; nagranie: boolean } | null;
+  silownia: { serie: number; zPlanu: number | null; nagranie: boolean; uwagi?: UwagiSesji } | null;
   realizacja: number | null;
   interwaly: number | null; // % czasu interwałów w zakresie planu
   tss: number | null;
@@ -142,6 +143,12 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
     const skale = widoczny("feel", "coach");
     return { samopoczucie: skale ? o.feel : null, zmeczenie: skale ? o.fatigue : null, komentarz: widoczny("description", "coach") ? o.comment : null };
   };
+  // te same przełączniki widoczności co przy ocenach pozostałych treningów
+  const uwagiSesji = (u?: UwagiSesji): UwagiSesji | undefined =>
+    u && {
+      ...u,
+      ocena: { samopoczucie: widoczny("feel", "coach") ? u.ocena.samopoczucie : null, rpe: widoczny("rpe", "coach") ? u.ocena.rpe : null, uwaga: widoczny("description", "coach") ? u.ocena.uwaga : null },
+    };
   const wykonanieZ = (a: (typeof aktywnosci)[number]): Wykonanie => ({
     id: a.id as string,
     silownia: null,
@@ -184,7 +191,7 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
         const hash = skrot(p as Parameters<typeof skrot>[0]);
         const sil = silownia.get(p.id as string);
         const wyk = aktywnosci.find((a) => a.app_plan_id === p.id || a.id === sil?.nagranie);
-        const serie = sil ? { serie: sil.serie, zPlanu: sil.zPlanu, nagranie: !!wyk } : null;
+        const serie = sil ? { serie: sil.serie, zPlanu: sil.zPlanu, nagranie: !!wyk, uwagi: uwagiSesji(sil.uwagi) } : null;
         return {
           id: p.id as string,
           day: p.day as string,
