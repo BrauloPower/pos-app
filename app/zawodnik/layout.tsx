@@ -10,6 +10,7 @@ import { sumaNieprzeczytanych } from "@/lib/czat";
 import { kwotaPL, zaleglosc } from "@/lib/platnosci";
 import { OknoZaleglosci } from "@/components/platnosci/OknoZaleglosci";
 import { PoTreningu } from "@/components/ocena/PoTreningu";
+import { WysylkaTreningow } from "@/components/silownia/WysylkaTreningow";
 import Pakiet from "./pakiet/page";
 
 export default async function UkladZawodnika({ children }: { children: React.ReactNode }) {
@@ -47,6 +48,7 @@ export default async function UkladZawodnika({ children }: { children: React.Rea
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-3 pt-[max(12px,env(safe-area-inset-top))] pb-28">
+      <WysylkaTreningow zawodnik={ja.id} />
       <NoweKomunikaty athleteId={ja.id} />
       {zal.od && <OknoZaleglosci kwota={kwotaPL(zal.kwota)} od={zal.od.split("-").reverse().join(".")} />}
       <PoTreningu athleteId={ja.id} />

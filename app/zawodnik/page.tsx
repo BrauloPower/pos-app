@@ -13,6 +13,10 @@ import { Pierscien } from "@/components/Pierscien";
 import { dataPL, dniTygodnia, dodajDni, dzisiaj, krotkiDzien, poniedzialek } from "@/lib/daty";
 import { czas, liczbaPL, NAZWA_SPORTU, procent, rodzajSportu, tempoLubPredkosc } from "@/lib/format-sport";
 import { NAZWA_ASYSTENTA } from "@/lib/moduly";
+import { PrzyciskTreningu } from "@/components/silownia/PrzyciskTreningu";
+import { statusySesji } from "@/lib/silownia/trening-serwer";
+import { kluczSesji } from "@/lib/silownia/trening";
+import { NowaZgodaZdrowie } from "@/components/NowaZgodaZdrowie";
 
 /** Barwa okna i znak sportu. */
 const SPORT: Record<string, { kolor: string; znak: string }> = {
@@ -35,27 +39,37 @@ export default async function StartZawodnika() {
   const tydzien = dniTygodnia(poniedzialek(dzis));
   const [pon, nd] = [tydzien[0], tydzien[6]];
 
-  const [{ data: ostatni }, { data: plan }, { data: forma }, { data: ap }, { data: planTyg }, { data: zIntervals }, { data: wykTyg }, { data: zgodaAi }] = await Promise.all([
+  const [{ data: ostatni }, { data: plan }, { data: forma }, { data: ap }, { data: planTyg }, { data: zIntervals }, { data: wykTyg }, { data: zgodaAi }, { data: zgodaZdrowie }] = await Promise.all([
     supabase.from("activities").select("*, activity_feedback(feel, fatigue, comment)").eq("athlete_id", ja.id).order("start_local", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("planned_workouts").select("id, day, name, sport, moving_time, training_load").eq("athlete_id", ja.id).in("day", [dzis, jutro]).order("day"),
+    supabase.from("planned_workouts").select("id, day, name, sport, moving_time, training_load, external_id").eq("athlete_id", ja.id).in("day", [dzis, jutro]).order("day"),
     supabase.from("wellness").select("day, ctl").eq("athlete_id", ja.id).gte("day", dodajDni(dzis, -42)).order("day"),
     supabase.from("athlete_profiles").select("intervals_athlete_id").eq("athlete_id", ja.id).maybeSingle(),
-    supabase.from("plan_items").select("id, day, name").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd).order("sort"),
+    supabase.from("plan_items").select("id, day, name, duration_secs, program_session_id, program_week").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd).order("sort"),
     supabase.from("planned_workouts").select("id, day, name").eq("athlete_id", ja.id).is("external_id", null).gte("day", pon).lte("day", nd),
     supabase.from("activities").select("day, plan_id, app_plan_id").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd),
     company.ai?.polaczony ? supabase.from("current_consents").select("granted").eq("user_id", ja.id).eq("type", "ai").eq("document_version", wersjaZgody("ai")).limit(1) : { data: null },
+    supabase.from("current_consents").select("granted, document_version").eq("user_id", ja.id).eq("type", "health_data").limit(1),
   ]);
 
   const nazwaDnia = new Date().toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Warsaw" });
   const ctl = (forma ?? []).map((f) => f.ctl as number | null).filter((v): v is number => v !== null);
   const ctlTeraz = ctl.at(-1) ?? null;
   const ctlZmiana = ctl.length > 1 && ctlTeraz !== null ? ctlTeraz - ctl[0] : null;
-  const dzisPlan = (plan ?? []).filter((p) => p.day === dzis);
   const jutroPlan = (plan ?? []).filter((p) => p.day === jutro);
+
+  // Treningi siłowe z programu: dzisiejsze i zaczęte wcześniej w tym tygodniu
+  const zProgramu = modulWidoczny(ustawienia, "trening_silowy", "zawodnik") ? (planTyg ?? []).filter((p) => p.program_session_id) : [];
+  const statusy = await statusySesji(supabase, ja.id, zProgramu.map((p) => p.program_session_id as string));
+  const statusPlanu = (p: { program_session_id?: unknown; program_week?: unknown }) => statusy.get(kluczSesji(p.program_session_id as string, p.program_week as number));
+  const silownia = zProgramu.filter((p) => p.day === dzis || (p.day < dzis && statusPlanu(p) === "w_trakcie"));
+
+  // siłownia ma własne okno, więc nie powtarza się na liście z intervals.icu
+  const wOknie = new Set(silownia.map((p) => `pos-${p.id}`));
+  const dzisPlan = (plan ?? []).filter((p) => p.day === dzis && !wOknie.has(p.external_id as string));
 
   // Tydzień: ile zaplanowanych treningów jest wykonanych (jak w zakładce Plan)
   const wykonane = new Set((wykTyg ?? []).flatMap((a) => [a.plan_id, a.app_plan_id]).filter(Boolean) as string[]);
-  const zaplanowane = [...(planTyg ?? []), ...(zIntervals ?? [])].map((p) => ({ dzien: p.day as string, nazwa: p.name as string | null, zrobiony: wykonane.has(p.id as string) }));
+  const zaplanowane = [...(planTyg ?? []), ...(zIntervals ?? [])].map((p) => ({ dzien: p.day as string, nazwa: p.name as string | null, zrobiony: wykonane.has(p.id as string) || ("program_session_id" in p && statusPlanu(p) === "zakonczony") }));
   const zrobione = zaplanowane.filter((p) => p.zrobiony).length;
   const zostalo = zaplanowane.filter((p) => !p.zrobiony && p.dzien >= dzis);
   const dni = tydzien.map((d) => {
@@ -98,6 +112,24 @@ export default async function StartZawodnika() {
         </Link>
       ) : null}
 
+      {silownia.map((p) => (
+        <section key={p.id as string} className="flex flex-col gap-3 rounded-lg p-4 shadow-karta" style={{ background: "linear-gradient(135deg, color-mix(in srgb, #A77BF3 42%, transparent), color-mix(in srgb, #A77BF3 18%, transparent)), var(--color-okno)" }} aria-label="Trening siłowy">
+          <div className="flex items-center gap-3.5">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 text-[22px]" aria-hidden="true">
+              💪
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-[15px] font-bold">{p.name as string}</span>
+              <span className="text-[13px] text-blekit-jasny">
+                {p.day === dzis ? "Dziś" : dataPL(p.day as string, { weekday: "long" })} · {czas(p.duration_secs as number | null)}
+              </span>
+            </span>
+          </div>
+          <PrzyciskTreningu sesja={p.program_session_id as string} tydzien={p.program_week as number} status={statusPlanu(p)} dzien={p.day as string} dzis={dzis} />
+        </section>
+      ))}
+
+      {zgodaZdrowie?.[0]?.granted && zgodaZdrowie[0].document_version !== wersjaZgody("health_data") && <NowaZgodaZdrowie />}
       {zgodaAi?.length === 0 && <PytanieOZgode />}
       {zgodaAi?.[0]?.granted && modulWidoczny(ustawienia, "asystent", "zawodnik") && (
         <section className="karta flex flex-col gap-2.5" aria-label="Asystent">
