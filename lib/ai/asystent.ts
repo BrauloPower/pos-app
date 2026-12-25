@@ -1,6 +1,7 @@
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { jestOcena, skrotOceny } from "@/lib/silownia/ocena";
 import { wykonaniaSilowe } from "@/lib/silownia/wyniki-serwer";
 import { dodajDni, dzisiaj, krotkiDzien, poniedzialek } from "@/lib/daty";
 import { czas, type RodzajSportu } from "@/lib/format-sport";
@@ -98,7 +99,11 @@ async function kontekstDlaZawodnika(q: PytanieZawodnika, dzis: string): Promise<
   const treningi = (akt.data ?? []) as unknown as (TreningR & { plan_id: string | null; app_plan_id: string | null; activity_feedback?: unknown })[];
   const zrobione = new Set([...treningi.flatMap((t) => [t.plan_id, t.app_plan_id]).filter(Boolean), ...silownia.keys()]);
   const tss = (x: unknown) => (widoczny("training_load") && x ? `, TSS ${Math.round(Number(x))}` : "");
-  const stan = (x: Record<string, unknown>) => (zrobione.has(x.id as string) ? " — WYKONANY" : (x.day as string) < dzis ? " — brak wykonania w danych" : "");
+  const ocenaSilowni = (id: string) => {
+    const o = silownia.get(id)?.uwagi?.ocena;
+    return jestOcena(o) ? ` (${[skrotOceny(o), o.uwaga ? `uwaga: „${jednaLinia(o.uwaga, 300)}”` : ""].filter(Boolean).join(", ")})` : "";
+  };
+  const stan = (x: Record<string, unknown>) => (zrobione.has(x.id as string) ? ` — WYKONANY${ocenaSilowni(x.id as string)}` : (x.day as string) < dzis ? " — brak wykonania w danych" : "");
   const wiersze = [
     ...((plan.data ?? []) as Record<string, unknown>[]).map((x) => ({ d: x.day as string, t: `${x.sport}: ${jednaLinia(x.name, 80)}, ${czas(x.duration_secs as number)}${tss(x.tss_est)}${krokiSkrotem(x.steps) ? ` | ${krokiSkrotem(x.steps)}` : ""}${x.description ? ` | opis trenera: „${jednaLinia(x.description, 500)}”` : ""}${stan(x)}` })),
     ...((planIcu.data ?? []) as Record<string, unknown>[]).map((x) => ({ d: x.day as string, t: `${x.sport}: ${jednaLinia(x.name, 80)}, ${czas(x.moving_time as number)}${tss(x.training_load)}${stan(x)}` })),
