@@ -11,6 +11,10 @@ import { PrzyciskOceny } from "@/components/ocena/OcenaTreningu";
 import { ocenaZ } from "@/lib/ocena";
 import { CwiczeniaZFilmem } from "@/components/silownia/CwiczeniaZFilmem";
 import { POLA_CWICZENIA, type Cwiczenie } from "@/lib/silownia/cwiczenia";
+import { PrzyciskTreningu } from "@/components/silownia/PrzyciskTreningu";
+import { statusySesji } from "@/lib/silownia/trening-serwer";
+import { kluczSesji } from "@/lib/silownia/trening";
+import { getAppSettings, modulWidoczny } from "@/lib/settings";
 import { parsujCwiczenia } from "@/lib/plan/cwiczenia";
 import { Schodki } from "@/components/plan/Schodki";
 
@@ -24,7 +28,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
   const nd = dodajDni(pon, 6);
   const supabase = await createClient();
   const [{ data: plan }, { data: zIntervals }, { data: akt }, { data: zawody }, progi, { data: komentarze }] = await Promise.all([
-    supabase.from("plan_items").select("id, day, sport, name, description, steps, exercises, motor, duration_secs, distance_m, tss_est").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd).order("sort"),
+    supabase.from("plan_items").select("id, day, sport, name, description, steps, exercises, motor, duration_secs, distance_m, tss_est, program_session_id, program_week").eq("athlete_id", ja.id).gte("day", pon).lte("day", nd).order("sort"),
     supabase
       .from("planned_workouts")
       .select("id, day, name, sport, moving_time, training_load, description")
@@ -41,7 +45,12 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
 
   // Filmy i opisy ćwiczeń z programu siłowego; RLS pokazuje zawodnikowi tylko ćwiczenia z jego programów
   const zBiblioteki = (plan ?? []).some((x) => parsujCwiczenia(x.exercises).some((c) => c.cw));
-  const { data: cw } = zBiblioteki ? await supabase.from("exercises").select(POLA_CWICZENIA) : { data: [] };
+  const [{ data: cw }, statusy, ustawienia] = await Promise.all([
+    zBiblioteki ? supabase.from("exercises").select(POLA_CWICZENIA) : { data: [] },
+    statusySesji(supabase, ja.id, (plan ?? []).map((x) => x.program_session_id as string | null)),
+    getAppSettings(),
+  ]);
+  const silownia = modulWidoczny(ustawienia, "trening_silowy", "zawodnik");
   const biblioteka = (cw ?? []) as unknown as Cwiczenie[];
 
   const ocena = (y: NonNullable<typeof akt>[number]) => (
@@ -77,12 +86,16 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
           const a = (akt ?? []).filter((x) => x.day === dz);
           const kom = (komentarze ?? []).filter((x) => x.day === dz);
           const powiazane = new Set<string>();
-          const wykonanie = (wyk: (typeof a)[number] | undefined, przeszly: boolean) => {
+          const wykonanie = (wyk: (typeof a)[number] | undefined, przeszly: boolean, sesja?: string) => {
             if (wyk) powiazane.add(wyk.id as string);
             return wyk ? (
               <Link href={`/zawodnik/raport?a=${wyk.id}`} className="znaczek shrink-0 bg-ok-tlo text-ok no-underline">
                 {wyk.realization_pct !== null ? procent(wyk.realization_pct as number) : "wykonany"}
               </Link>
+            ) : sesja === "zakonczony" ? (
+              <span className="znaczek shrink-0 bg-ok-tlo text-ok">zrobiony</span>
+            ) : sesja === "w_trakcie" ? (
+              <span className="znaczek shrink-0 bg-blekit text-glowny">zaczęty</span>
             ) : (
               <span className={`znaczek shrink-0 ${przeszly ? "bg-ostrzezenie-tlo text-ostrzezenie" : "bg-tlo text-szary"}`}>
                 {przeszly ? "pominięty" : "zaplanowany"}
@@ -93,6 +106,8 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
             const struktura = parsujKroki(x.steps);
             const kroki = rozwin(struktura);
             const wyk = a.find((y) => y.app_plan_id === x.id);
+            const sesja = x.program_session_id ? { id: x.program_session_id as string, tydzien: x.program_week as number } : null;
+            const status = sesja ? statusy.get(kluczSesji(sesja.id, sesja.tydzien)) : undefined;
             return (
               <div key={x.id as string} className="flex flex-col gap-2">
               <details className="group">
@@ -106,7 +121,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
                       <span className="text-glowny group-open:hidden"> · szczegóły</span>
                     </span>
                   </span>
-                  {wykonanie(wyk, dz < dzis)}
+                  {wykonanie(wyk, dz < dzis, status)}
                   {struktura.length > 0 && <Schodki kroki={struktura} sport={x.sport as string} className="h-5 w-full group-open:hidden" />}
                 </summary>
                 <div className="mt-2 flex flex-col gap-1.5 rounded-2xl bg-tlo p-3 text-sm">
@@ -122,6 +137,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
                   )}
                 </div>
               </details>
+              {sesja && silownia && <PrzyciskTreningu sesja={sesja.id} tydzien={sesja.tydzien} status={status} dzien={dz} dzis={dzis} />}
               {wyk && ocena(wyk)}
               </div>
             );
