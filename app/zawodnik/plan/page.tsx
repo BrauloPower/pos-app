@@ -14,6 +14,8 @@ import { POLA_CWICZENIA, type Cwiczenie } from "@/lib/silownia/cwiczenia";
 import { PrzyciskTreningu } from "@/components/silownia/PrzyciskTreningu";
 import { stanySesji } from "@/lib/silownia/wyniki-serwer";
 import { kluczSesji } from "@/lib/silownia/trening";
+import { jestOcena } from "@/lib/silownia/ocena";
+import { noweOdpowiedzi, zgodaOceny } from "@/lib/silownia/ocena-serwer";
 import { getAppSettings, modulWidoczny } from "@/lib/settings";
 import { parsujCwiczenia } from "@/lib/plan/cwiczenia";
 import { Schodki } from "@/components/plan/Schodki";
@@ -45,10 +47,13 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
 
   // Filmy i opisy ćwiczeń z programu siłowego; RLS pokazuje zawodnikowi tylko ćwiczenia z jego programów
   const zBiblioteki = (plan ?? []).some((x) => parsujCwiczenia(x.exercises).some((c) => c.cw));
-  const [{ data: cw }, statusy, ustawienia] = await Promise.all([
+  const zSilowni = (plan ?? []).some((x) => x.program_session_id);
+  const [{ data: cw }, statusy, ustawienia, odpowiedzi, zgoda] = await Promise.all([
     zBiblioteki ? supabase.from("exercises").select(POLA_CWICZENIA) : { data: [] },
     stanySesji(supabase, (plan ?? []).map((x) => x.program_session_id as string | null)),
     getAppSettings(),
+    zSilowni ? noweOdpowiedzi(supabase, ja.id) : null,
+    zSilowni ? zgodaOceny(supabase, ja.id) : null,
   ]);
   const silownia = modulWidoczny(ustawienia, "trening_silowy", "zawodnik");
   const biblioteka = (cw ?? []) as unknown as Cwiczenie[];
@@ -107,7 +112,9 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
             const kroki = rozwin(struktura);
             const wyk = a.find((y) => y.app_plan_id === x.id);
             const sesja = x.program_session_id ? { id: x.program_session_id as string, tydzien: x.program_week as number } : null;
-            const status = sesja ? statusy.get(kluczSesji(sesja.id, sesja.tydzien))?.status : undefined;
+            const stan = sesja ? statusy.get(kluczSesji(sesja.id, sesja.tydzien)) : undefined;
+            const status = stan?.status;
+            const czeka = !sesja ? undefined : odpowiedzi?.has(kluczSesji(sesja.id, sesja.tydzien)) ? "odpowiedz" : zgoda !== "brak" && !jestOcena(stan?.ocena) ? "ocena" : undefined;
             return (
               <div key={x.id as string} className="flex flex-col gap-2">
               <details className="group">
@@ -137,8 +144,9 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
                   )}
                 </div>
               </details>
-              {sesja && silownia && <PrzyciskTreningu sesja={sesja.id} tydzien={sesja.tydzien} status={status} dzien={dz} dzis={dzis} />}
-              {wyk && ocena(wyk)}
+              {sesja && silownia && <PrzyciskTreningu sesja={sesja.id} tydzien={sesja.tydzien} status={status} dzien={dz} dzis={dzis} czeka={czeka} />}
+              {/* trening z programu ocenia się na jego ekranie */}
+              {wyk && (!(sesja && silownia && status) || ocenaZ(wyk)) && ocena(wyk)}
               </div>
             );
           });
