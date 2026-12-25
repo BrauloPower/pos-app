@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { TreningSilowy } from "@/components/silownia/TreningSilowy";
 import { requireOnboarded } from "@/lib/auth";
 import { getAppSettings, modulWidoczny } from "@/lib/settings";
+import { zasadyProgresji } from "@/lib/silownia/trening";
 import { wczytajTrening } from "@/lib/silownia/trening-serwer";
 import { createClient } from "@/lib/supabase/server";
 
@@ -11,8 +12,9 @@ export const metadata = { title: "Trening siłowy" };
 export default async function StronaTreningu({ params }: { params: Promise<{ sesja: string; tydzien: string }> }) {
   const ja = await requireOnboarded("athlete");
   const { sesja, tydzien } = await params;
-  if (!modulWidoczny(await getAppSettings(), "trening_silowy", "zawodnik")) redirect("/zawodnik/plan");
-  const paczka = await wczytajTrening(await createClient(), ja.id, sesja, Number(tydzien));
+  const ustawienia = await getAppSettings();
+  if (!modulWidoczny(ustawienia, "trening_silowy", "zawodnik")) redirect("/zawodnik/plan");
+  const paczka = await wczytajTrening(await createClient(), ja.id, sesja, Number(tydzien), zasadyProgresji(ustawienia.company.silownia));
   if (!paczka)
     return (
       <section className="karta flex flex-col gap-3">
