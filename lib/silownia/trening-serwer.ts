@@ -1,9 +1,9 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { STREFA } from "@/lib/daty";
 import { POLA_CWICZENIA, poprawneId, type Cwiczenie } from "./cwiczenia";
 import { aktualneMaksima, etykiety, kilogramy, MAKS_TYGODNI, type Cel, type Jednostka, type JednostkaCiezaru, type Maksimum } from "./programy";
-import { kluczSesji, MAKS_SERII, wierszeTreningu, type DaneZapisu, type OdpowiedzZapisu, type PaczkaTreningu, type Wynik, type ZmianaSerii } from "./trening";
+import { MAKS_SERII, wierszeTreningu, type DaneZapisu, type OdpowiedzZapisu, type PaczkaTreningu, type Wynik, type ZasadyProgresji, type ZmianaSerii } from "./trening";
+import { dzienWPolsce } from "./wyniki-serwer";
 
 // `supabase` to klient zalogowanego zawodnika: o tym, co widzi i co może poprawić, decyduje RLS.
 
@@ -37,9 +37,8 @@ interface Seria {
 }
 const num = (x: unknown) => (x === null || x === undefined ? null : Number(x));
 const wynik = (s: Seria): Wynik => ({ nr: s.set_no, cw: s.exercise_id, ciezar: num(s.load_kg), ile: num(s.reps ?? s.seconds ?? s.meters) });
-const dzienWPolsce = (t: string) => new Intl.DateTimeFormat("en-CA", { timeZone: STREFA }).format(new Date(t));
 
-export async function wczytajTrening(supabase: SupabaseClient, zawodnik: string, sesja: string, tydzien: number): Promise<PaczkaTreningu | null> {
+export async function wczytajTrening(supabase: SupabaseClient, zawodnik: string, sesja: string, tydzien: number, zasady: ZasadyProgresji): Promise<PaczkaTreningu | null> {
   if (!poprawneId(sesja) || !Number.isInteger(tydzien) || tydzien < 1 || tydzien > MAKS_TYGODNI) return null;
   const wczytano = new Date().toISOString(); // przed odczytem, żeby nie uznać za wczytane wpisu, który dopiero dochodzi
   const [{ data: s }, { data: log }] = await Promise.all([
@@ -134,18 +133,10 @@ export async function wczytajTrening(supabase: SupabaseClient, zawodnik: string,
     rozgrzewka,
     cwiczenia: biblioteka.filter((c) => potrzebne.has(c.id)),
     poprzednie,
+    zasady,
     wczytano,
     wpis: log ? { zakonczony: log.status === "zakonczony", otwarty: otwarty === true, start: log.performed_at as string, serie: wpisane } : null,
   };
-}
-
-export type StatusSesji = "w_trakcie" | "zakonczony" | "pominiety";
-/** Statusy sesji z programu, które zawodnik już zaczął; klucz z `kluczSesji`. */
-export async function statusySesji(supabase: SupabaseClient, zawodnik: string, sesje: (string | null)[]): Promise<Map<string, StatusSesji>> {
-  const id = [...new Set(sesje.filter((x): x is string => !!x))];
-  if (!id.length) return new Map();
-  const { data } = await supabase.from("workout_logs").select("program_session_id, week_no, status").eq("athlete_id", zawodnik).in("program_session_id", id);
-  return new Map((data ?? []).map((l) => [kluczSesji(l.program_session_id as string, l.week_no as number), l.status as StatusSesji]));
 }
 
 /* ------------------------------ Zapis ------------------------------ */

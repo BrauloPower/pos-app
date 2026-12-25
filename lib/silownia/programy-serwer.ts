@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dzisiaj } from "@/lib/daty";
 import { usunZIntervals } from "@/lib/plan/wysylka";
+import { kluczSesji } from "./trening";
+import { stanySesji } from "./wyniki-serwer";
 import { aktualneMaksima, listaSesji, type DaneWidoku, type Maksimum, type Program, type Sesja, type StatusProgramu } from "./programy";
 
 // Odczyt programów i ich sesji w kalendarzu. `supabase` to klient zalogowanej osoby,
@@ -105,7 +107,7 @@ export interface SesjaWPlanie {
   program_week: number;
   intervals_event_id: string | null;
 }
-/** Sesje z kalendarza od podanego dnia, które nie zostały jeszcze wykonane. */
+/** Sesje z kalendarza od podanego dnia, których zawodnik jeszcze nie zaczął. */
 export async function przyszleSesje(supabase: SupabaseClient, sesje: string[], od = dzisiaj()): Promise<SesjaWPlanie[]> {
   if (!sesje.length) return [];
   // Porcjami, bo jedno zapytanie zwraca najwyżej 1000 wierszy (30 sesji × 26 tygodni)
@@ -114,7 +116,9 @@ export async function przyszleSesje(supabase: SupabaseClient, sesje: string[], o
     porcje.map((p) => supabase.from("plan_items").select("id, athlete_id, day, program_session_id, program_week, intervals_event_id").in("program_session_id", p).gte("day", od))
   );
   if (wyniki.some((w) => w.error)) throw new Error("Nie udało się wczytać sesji z kalendarza.");
-  const lista = wyniki.flatMap((w) => (w.data ?? []) as SesjaWPlanie[]);
+  const wszystkie = wyniki.flatMap((w) => (w.data ?? []) as SesjaWPlanie[]);
+  const zaczete = await stanySesji(supabase, wszystkie.map((x) => x.program_session_id));
+  const lista = wszystkie.filter((x) => !zaczete.has(kluczSesji(x.program_session_id, x.program_week)));
   const dzis = lista.filter((x) => x.day <= dzisiaj()).map((x) => x.id);
   if (!dzis.length) return lista;
   // tylko sprawdzenie, czy trening jest zrobiony – trener motoryczny nie ma wglądu w aktywności
