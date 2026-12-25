@@ -3,6 +3,8 @@
 export interface Arkusz {
   nazwa: string;
   wiersze: string[][];
+  /** adresy z komórek: hiperłącza i formuły HIPERŁĄCZE, w tym samym układzie co `wiersze` */
+  linki: string[][];
 }
 
 const MAKS_PLIK = 5 * 1024 * 1024;
@@ -117,10 +119,25 @@ export function liczbaZKomorki(x: number, f: Format): string {
 
 const nrKolumny = (adres: string) => [...adres.replace(/\d/g, "")].reduce((s, z) => s * 26 + z.charCodeAt(0) - 64, 0) - 1;
 
-function wierszeArkusza(xml: string, wspolne: string[], style: Format[]): string[][] {
-  const wynik: string[][] = [];
+/** Hiperłącza arkusza: adres komórki → adres strony. */
+function hiperlacza(xml: string, powiazania: string): Map<string, string> {
+  const cele = new Map([...powiazania.matchAll(/<Relationship\s([^>]*?)\/?>/g)].map((m) => [atrybut(m[1], "Id"), atrybut(m[1], "Target") ?? ""]));
+  const wynik = new Map<string, string>();
+  for (const m of xml.matchAll(/<hyperlink\s([^>]*?)\/?>/g)) {
+    const cel = cele.get(atrybut(m[1], "r:id")) ?? "";
+    const komorka = (atrybut(m[1], "ref") ?? "").split(":")[0];
+    if (komorka && /^https?:\/\//i.test(cel)) wynik.set(komorka, cel);
+  }
+  return wynik;
+}
+
+/** `wielolinijkowe` zachowuje podział na wiersze wewnątrz komórki, np. w dłuższych uwagach. */
+function wierszeArkusza(xml: string, wspolne: string[], style: Format[], lacza: Map<string, string>, wielolinijkowe: boolean): Pick<Arkusz, "wiersze" | "linki"> {
+  const wiersze: string[][] = [];
+  const linki: string[][] = [];
   for (const w of xml.matchAll(/<row(?:\s[^>]*)?>([\s\S]*?)<\/row>/g)) {
     const wiersz: string[] = [];
+    const adresy: string[] = [];
     let nast = 0;
     for (const k of w[1].matchAll(/<c((?:\s[^>]*?)?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
       const adres = atrybut(k[1], "r");
@@ -138,15 +155,21 @@ function wierszeArkusza(xml: string, wspolne: string[], style: Format[]): string
       else if (typ === "str" || !Number.isFinite(Number(v))) t = odkoduj(v);
       else t = liczbaZKomorki(Number(v), style[Number(atrybut(k[1], "s") ?? 0)] ?? null);
       while (wiersz.length < i) wiersz.push("");
-      wiersz[i] = t.replace(/\s+/g, " ").trim();
+      wiersz[i] = (wielolinijkowe ? t.replace(/\r\n?/g, "\n").replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n") : t.replace(/\s+/g, " ")).trim();
+      const formula = k[2].match(/<f(?:\s[^>]*)?>\s*HYPERLINK\(\s*(?:"|&quot;)(.*?)(?:"|&quot;)/i)?.[1];
+      const link = (adres && lacza.get(adres)) || (formula && odkoduj(formula));
+      if (link && /^https?:\/\//i.test(link)) adresy[i] = link;
     }
-    if (wiersz.some(Boolean)) wynik.push(wiersz);
-    if (wynik.length >= MAKS_WIERSZY) break;
+    if (wiersz.some(Boolean)) {
+      wiersze.push(wiersz);
+      linki.push(Array.from(adresy, (x) => x ?? ""));
+    }
+    if (wiersze.length >= MAKS_WIERSZY) break;
   }
-  return wynik;
+  return { wiersze, linki };
 }
 
-export async function czytajXlsx(buf: ArrayBuffer): Promise<Arkusz[]> {
+export async function czytajXlsx(buf: ArrayBuffer, wielolinijkowe = false): Promise<Arkusz[]> {
   if (buf.byteLength > MAKS_PLIK) throw new BladPliku("Plik jest za duży (limit 5 MB).");
   const pliki = archiwum(buf);
   const czytaj = async (n: string) => (await pliki.get(n)?.()) ?? "";
@@ -164,9 +187,10 @@ export async function czytajXlsx(buf: ArrayBuffer): Promise<Arkusz[]> {
   for (const m of [...ksiega.matchAll(/<sheet\s([^>]*?)\/?>/g)].slice(0, 30)) {
     if ((atrybut(m[1], "state") ?? "visible") !== "visible") continue;
     const cel = cele.get(atrybut(m[1], "r:id")) ?? "";
-    const xml = await czytaj(cel.startsWith("/") ? cel.slice(1) : `xl/${cel}`);
-    const wiersze = wierszeArkusza(xml, wspolne, f);
-    if (wiersze.length) arkusze.push({ nazwa: atrybut(m[1], "name") ?? "Arkusz", wiersze });
+    const sciezka = cel.startsWith("/") ? cel.slice(1) : `xl/${cel}`;
+    const [xml, rel] = await Promise.all([czytaj(sciezka), czytaj(sciezka.replace(/([^/]+)$/, "_rels/$1.rels"))]);
+    const tresc = wierszeArkusza(xml, wspolne, f, hiperlacza(xml, rel), wielolinijkowe);
+    if (tresc.wiersze.length) arkusze.push({ nazwa: atrybut(m[1], "name") ?? "Arkusz", ...tresc });
   }
   if (!arkusze.length) throw new BladPliku("W pliku nie ma danych.");
   return arkusze;

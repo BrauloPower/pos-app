@@ -5,10 +5,11 @@ import { revalidatePath } from "next/cache";
 import { getCurrentProfile, imieNazwisko } from "@/lib/auth";
 import { dataPL, dodajDni, dzisiaj } from "@/lib/daty";
 import { powiadom } from "@/lib/push";
-import { pelnaNazwa, poprawneId } from "@/lib/silownia/cwiczenia";
+import { linkFilmu, pelnaNazwa, poprawneId, sprawdzCwiczenie, uprosc, type Cwiczenie } from "@/lib/silownia/cwiczenia";
+import { zIdentyfikatorami, type PozycjaRozgrzewkiZPliku } from "@/lib/silownia/import";
 import {
   bezId, brakujaceMaksima, dataSesji, koniecCyklu, listaSesji, MAKS_TYGODNI, nazwaTreningu, opisTreningu, porzadkujTempo, szacujMaks, zFormularza,
-  type BladPola, type DaneWidoku, type Program, type ProgramForm, type Sesja,
+  type BladPola, type DaneWidoku, type PozycjaRozgrzewki, type Program, type ProgramForm, type Rozgrzewka, type Sesja,
 } from "@/lib/silownia/programy";
 import { daneWidoku, odswiezSesje, przyszleSesje, usunZPlanu, wczytajProgram } from "@/lib/silownia/programy-serwer";
 import { createClient } from "@/lib/supabase/server";
@@ -104,6 +105,114 @@ export async function zapiszProgram(f: ProgramForm): Promise<Wynik & { bledy?: B
     id: f.id,
     ok: ["Zapisano.", plan.length ? `Zaktualizowane sesje w kalendarzu: ${plan.length}.` : "", noweSesje || dluzszy ? "Nowe sesje dodasz do kalendarza w „Terminy”." : "", u.uwaga ?? ""].filter(Boolean).join(" "),
   };
+}
+
+/* ------------------------------ Import z Excela ------------------------------ */
+
+export type CwiczenieDoImportu = Pick<Cwiczenie, "id" | "name" | "name_pl" | "video_url" | "archived_at">;
+
+/** Biblioteka i rozgrzewki do porównania z plikiem. Sam plik czyta przeglądarka, więc nie trafia na serwer. */
+export async function daneDoImportu(): Promise<{ cwiczenia: CwiczenieDoImportu[]; rozgrzewki: Rozgrzewka[] } | null> {
+  const k = await kadra();
+  if (!k) return null;
+  const [{ data: cw, error }, { data: roz }] = await Promise.all([
+    k.supabase.from("exercises").select("id, name, name_pl, video_url, archived_at").order("name"),
+    k.supabase.from("warmup_templates").select("id, name, warmup_items(position, exercise_id, quantity, tempo, note)").order("name"),
+  ]);
+  if (error) return null;
+  return {
+    cwiczenia: (cw ?? []) as CwiczenieDoImportu[],
+    rozgrzewki: (roz ?? []).map((r) => ({ id: r.id as string, name: r.name as string, moja: false, uzycia: 0, pozycje: (r.warmup_items ?? []) as unknown as PozycjaRozgrzewki[] })),
+  };
+}
+
+export interface DaneImportu {
+  /** w miejscu identyfikatora ćwiczenia stoi klucz z pliku */
+  form: ProgramForm;
+  /** `video_url` wypełniony tylko wtedy, gdy film ma trafić do biblioteki */
+  cwiczenia: { klucz: string; id: string | null; name: string; name_pl: string; video_url: string }[];
+  rozgrzewka: { id: string } | { name: string; pozycje: PozycjaRozgrzewkiZPliku[] } | null;
+}
+const NOWE = "00000000-0000-4000-8000-000000000000";
+const PUSTE = { name_pl: "", muscle_group: "", equipment: "", technique: "", mistakes: "", primary_muscles: [], secondary_muscles: [], progression_group: "brak", easier_exercise_id: "", harder_exercise_id: "" };
+
+type NowyWiersz = NonNullable<ReturnType<typeof sprawdzCwiczenie>["wiersz"]>;
+
+/** Zapisuje zatwierdzony podgląd: brakujące ćwiczenia, rozgrzewkę i nowy program (szkic albo szablon). */
+export async function importujProgram(d: DaneImportu): Promise<Wynik & { bledy?: BladPola[] }> {
+  const k = await kadra();
+  if (!k || d.form.id || (d.form.athlete_id && !poprawneId(d.form.athlete_id))) return BRAK;
+  const { supabase, ja } = k;
+
+  // Najpierw sprawdzamy wszystko, żeby nie zostawić w bazie połowy importu
+  const tygodni = Math.round(Number(d.form.tygodni));
+  if (!(tygodni >= 1 && tygodni <= MAKS_TYGODNI)) return { blad: `Cykl może mieć od 1 do ${MAKS_TYGODNI} tygodni.` };
+  if (!d.form.sesje.length || d.form.sesje.some((s) => !s.pozycje.length)) return { blad: "Każda sesja musi mieć co najmniej jedno ćwiczenie." };
+  if (d.cwiczenia.length > 400) return { blad: "W pliku jest za dużo ćwiczeń." };
+  const nowe = new Map<string, NowyWiersz>();
+  for (const c of d.cwiczenia) {
+    if (c.id !== null) {
+      if (!poprawneId(c.id)) return BRAK;
+      continue;
+    }
+    const { wiersz, blad } = sprawdzCwiczenie({ ...PUSTE, name: c.name, name_pl: c.name_pl, video_url: c.video_url });
+    if (!wiersz) return { blad: `Nowe ćwiczenie${c.name.trim() ? ` „${c.name.trim()}”` : ""}: ${blad}` };
+    nowe.set(c.klucz, wiersz);
+  }
+  const proba = new Map(d.cwiczenia.map((c) => [c.klucz, c.id ?? NOWE]));
+  const { bledy } = zFormularza(zIdentyfikatorami({ ...d.form, tygodni }, (x) => proba.get(x) ?? ""));
+  if (bledy.length) return { blad: bledy[0].tekst, bledy };
+  const roz = d.rozgrzewka;
+  if (roz && "id" in roz && !poprawneId(roz.id)) return BRAK;
+  if (roz && !("id" in roz) && (!roz.name.trim() || !roz.pozycje.length || roz.pozycje.some((p) => !proba.has(p.klucz)))) return { blad: "Wpisz nazwę rozgrzewki." };
+  const [{ data: biblioteka, error: bladBiblioteki }, { data: osoba }] = await Promise.all([
+    supabase.from("exercises").select("id, name, video_url, archived_at"),
+    d.form.athlete_id ? supabase.from("profiles").select("id").eq("id", d.form.athlete_id).eq("role", "athlete").maybeSingle() : { data: null },
+  ]);
+  if (bladBiblioteki) return { blad: "Nie udało się wczytać biblioteki ćwiczeń. Spróbuj ponownie." };
+  if (d.form.athlete_id && !osoba) return { blad: "Nie masz dostępu do tego zawodnika." };
+
+  // Ćwiczenia: po nazwie, więc powtórzony import niczego nie dubluje
+  const id = new Map<string, string>();
+  const poNazwie = new Map((biblioteka ?? []).map((c) => [uprosc(c.name as string), c.id as string]));
+  const doDodania = new Map<string, NowyWiersz>();
+  for (const [klucz, w] of nowe) {
+    const jest = poNazwie.get(uprosc(w.name));
+    if (jest) id.set(klucz, jest);
+    else doDodania.set(uprosc(w.name), w);
+  }
+  if (doDodania.size) {
+    const { data, error } = await supabase.from("exercises").insert([...doDodania.values()].map((w) => ({ ...w, created_by: ja.id }))).select("id, name");
+    if (error || !data) return { blad: opis(error ?? {}, "Nie udało się dodać nowych ćwiczeń. Nic nie zostało zapisane.") };
+    for (const c of data) poNazwie.set(uprosc(c.name as string), c.id as string);
+    for (const [klucz, w] of nowe) if (!id.has(klucz)) id.set(klucz, poNazwie.get(uprosc(w.name)) ?? "");
+  }
+  for (const c of d.cwiczenia) if (c.id) id.set(c.klucz, c.id);
+  // Znane ćwiczenia: brakujący film z pliku i powrót z archiwum
+  await Promise.all(
+    d.cwiczenia.map(async (c) => {
+      const b = (biblioteka ?? []).find((x) => x.id === id.get(c.klucz));
+      const film = b && !b.video_url ? linkFilmu(c.video_url).url : null;
+      if (b && (film || b.archived_at)) await supabase.from("exercises").update({ ...(film ? { video_url: film } : {}), ...(b.archived_at ? { archived_at: null } : {}) }).eq("id", b.id as string);
+    })
+  );
+
+  let rozgrzewka = roz && "id" in roz ? roz.id : "";
+  if (roz && !("id" in roz)) {
+    const { data, error } = await supabase.rpc("zapisz_rozgrzewke", {
+      p: {
+        id: null,
+        name: roz.name.trim().slice(0, 120),
+        pozycje: roz.pozycje.slice(0, MAKS_POZYCJI).map((p) => ({ exercise_id: id.get(p.klucz), quantity: p.quantity.trim().slice(0, 30) || null, tempo: /^[0-9X]{4}$/.test(p.tempo) ? p.tempo : null, note: p.note.trim().slice(0, 500) || null })),
+      },
+    });
+    if (error) return { blad: opis(error, "Nie udało się zapisać rozgrzewki. Program nie został utworzony.") };
+    rozgrzewka = data as string;
+  }
+  const gotowy = zIdentyfikatorami({ ...d.form, tygodni, sesje: d.form.sesje.map((s) => ({ ...s, id: null, warmup_template_id: rozgrzewka })) }, (x) => id.get(x) ?? "");
+  const w = await zapiszProgram(gotowy);
+  if (!w.id && roz && !("id" in roz)) await supabase.from("warmup_templates").delete().eq("id", rozgrzewka);
+  return w;
 }
 
 /** Kopia jako szablon (bez zawodnika) albo jako szkic dla zawodnika. */
