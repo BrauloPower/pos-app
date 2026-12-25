@@ -3,6 +3,8 @@ import { requireOnboarded, imieNazwisko, inicjaly } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { dataPL, dodajDni, dzisiaj, numerTygodnia, poniedzialek } from "@/lib/daty";
 import { czasGodz, liczbaPL } from "@/lib/format-sport";
+import { doliczSesje } from "@/lib/silownia/wyniki";
+import { wykonaniaSilowe } from "@/lib/silownia/wyniki-serwer";
 import { formaTeraz, stanFormy, tygodnieObciazenia, type FormaDnia, type ObciazenieDnia } from "@/lib/plan/forma";
 import type { Profil } from "@/lib/types";
 
@@ -20,12 +22,14 @@ export default async function MoiZawodnicy() {
   const od = dodajDni(pon, -7 * (TYGODNI - 1));
   const pony = Array.from({ length: TYGODNI }, (_, i) => dodajDni(od, 7 * i));
 
-  const [{ data }, { data: obc }, { data: forma }, { data: alerty }] = await Promise.all([
+  const [{ data }, { data: obc }, { data: forma }, { data: alerty }, silownia] = await Promise.all([
     supabase.from("profiles").select("id, first_name, last_name, email").eq("role", "athlete").eq("is_active", true).order("last_name"),
     supabase.rpc("load_by_day", { p_from: od, p_to: dodajDni(pon, 6) }),
     supabase.rpc("sc_forma", { p_from: dodajDni(od, -1), p_to: dzis }),
     supabase.from("alerts").select("id, athlete_id, day, title, detail, severity").is("resolved_at", null).gte("day", dodajDni(dzis, -14)).order("day", { ascending: false }),
+    wykonaniaSilowe(supabase, { od, do: dodajDni(pon, 6) }),
   ]);
+  const obciazenie = doliczSesje((obc ?? []) as ObciazenieDnia[], silownia.values());
   const zawodnicy = (data ?? []) as Pick<Profil, "id" | "first_name" | "last_name" | "email">[];
 
   return (
@@ -38,7 +42,7 @@ export default async function MoiZawodnicy() {
       <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
         {zawodnicy.map((z) => {
           const f = ((forma ?? []) as FormaDnia[]).filter((x) => x.athlete_id === z.id);
-          const tygodnie = tygodnieObciazenia(((obc ?? []) as ObciazenieDnia[]).filter((x) => x.athlete_id === z.id), f, pony, dzis);
+          const tygodnie = tygodnieObciazenia(obciazenie.filter((x) => x.athlete_id === z.id), f, pony, dzis);
           const teraz = formaTeraz(f, dzis);
           const stan = teraz ? stanFormy(Math.round(teraz.tsb)) : null;
           return (
