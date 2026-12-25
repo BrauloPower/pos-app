@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { POLA_CWICZENIA, poprawneId, type Cwiczenie } from "@/lib/silownia/cwiczenia";
 import type { PozycjaRozgrzewki, Rozgrzewka } from "@/lib/silownia/programy";
 import { wczytajMaksima, wczytajProgram, wczytajSkroty } from "@/lib/silownia/programy-serwer";
+import { wczytajWyniki } from "@/lib/silownia/wyniki-serwer";
 import type { Profil } from "@/lib/types";
 import { BibliotekaCwiczen } from "./BibliotekaCwiczen";
 import { EdytorProgramu } from "./EdytorProgramu";
@@ -62,13 +63,14 @@ export async function StronaSilowni({ rola, parametry }: { rola: "head_coach" | 
     if (!program) {
       tresc = <Komunikat rodzaj="blad">Nie znaleziono tego programu. Mógł zostać usunięty albo nie masz do niego dostępu.</Komunikat>;
     } else {
-      const [zawodnicy, cw, roz, maksima, { data: grupy }, { data: trwajace }] = await Promise.all([
+      const [zawodnicy, cw, roz, maksima, { data: grupy }, { data: trwajace }, wyniki] = await Promise.all([
         osoby(),
         cwiczenia(),
         rozgrzewki(),
         wczytajMaksima(supabase, program.athlete_id ? [program.athlete_id] : []),
         program.athlete_id ? { data: [] } : supabase.from("chat_groups").select("id, name").order("name"),
         supabase.from("programs").select("id, athlete_id, name, start_date, cycle_weeks").eq("status", "aktywny").eq("is_template", false),
+        program.athlete_id && program.id ? wczytajWyniki(supabase, program.id, program.athlete_id) : null,
       ]);
       // Grupy widoczne dla trenera; ze składu pokazujemy tylko zawodników, do których ma dostęp
       const idGrup = (grupy ?? []).map((g) => g.id as string);
@@ -88,6 +90,7 @@ export async function StronaSilowni({ rola, parametry }: { rola: "head_coach" | 
           cwiczenia={cw.lista}
           rozgrzewki={roz}
           maksima={maksima}
+          wyniki={wyniki}
           dzis={dzis}
         />
       );

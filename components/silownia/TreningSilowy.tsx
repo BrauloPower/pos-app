@@ -5,19 +5,21 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { dataPL } from "@/lib/daty";
 import { pelnaNazwa, type Cwiczenie } from "@/lib/silownia/cwiczenia";
+import { liczba } from "@/lib/silownia/programy";
 import {
-  bloki, cwiczenieTeraz, czytajSerie, dopiszSerie, doWyslania, ileCzeka, ileSerii, MAKS_SERII, moznaUsunac, nastepnaSeria, opisTempa, planSerii, podsumowanie, poleSerii, przerwaPo, pustyWpis, stanTreningu, szczegolyPlanu, tekstWyniku,
+  bloki, cwiczenieTeraz, czytajSerie, dopiszSerie, doWyslania, ileCzeka, ileSerii, MAKS_SERII, moznaUsunac, nastepnaSeria, opisTempa, planSerii, podpowiedzCiezaru, podsumowanie, poleSerii, przerwaPo, pustyWpis, stanTreningu, szczegolyPlanu, tekstWyniku,
   type PaczkaTreningu, type PoleSerii, type PozycjaTreningu, type StanTreningu, type WpisTelefonu,
 } from "@/lib/silownia/trening";
 import { KartaCwiczenia } from "./KartaCwiczenia";
 import { LicznikPrzerwy, przygotujDzwiek, type Przerwa } from "./LicznikPrzerwy";
 import { Okno } from "./Okno";
-import { czytajWpis, kluczWpisu, otworzWpis, useWpis, useWysylka, wyslijWpisy, zapiszWpis } from "./schowekTreningu";
+import { czytajWpis, kluczWpisu, otworzWpis, useWpis, useWysylka, wyslijWpisy, zapamietajPlan, zapiszWpis, zapomnijPlan } from "./schowekTreningu";
 
 const JEDNOSTKA = { reps: "powt.", seconds: "sekundy", meters: "metry" } as const;
 const idSerii = (pozycja: string, i: number) => `seria-${pozycja}-${i}`;
 
-export function TreningSilowy({ paczka: p }: { paczka: PaczkaTreningu }) {
+/** `bezSieci` = ekran otwarty z pamięci telefonu, bez serwera. */
+export function TreningSilowy({ paczka: p, bezSieci = false }: { paczka: PaczkaTreningu; bezSieci?: boolean }) {
   const router = useRouter();
   const klucz = kluczWpisu(p.zawodnik, p.sesja, p.tydzien);
   const wpis = useWpis(klucz);
@@ -55,6 +57,11 @@ export function TreningSilowy({ paczka: p }: { paczka: PaczkaTreningu }) {
   const czeka = ileCzeka(wpis);
 
   useEffect(() => otworzWpis(klucz), [klucz]);
+  const skonczony = zamkniety || (s.zakonczony && !doWyslania(wpis ?? pustyWpis("")));
+  useEffect(() => {
+    if (skonczony) zapomnijPlan();
+    else if (!bezSieci) zapamietajPlan(p);
+  }, [skonczony, bezSieci, p]);
   // strona zawiera już wszystko, co wpisano w telefonie – kopia nie jest potrzebna
   useEffect(() => {
     const w = czytajWpis(klucz);
@@ -129,7 +136,10 @@ export function TreningSilowy({ paczka: p }: { paczka: PaczkaTreningu }) {
     setPoprawki(false);
     zmienWpis((k) => ({ ...k, zakonczony: { wartosc, wyslano: null } }), false);
     window.scrollTo({ top: 0 });
-    if (await wyslijWpisy(p.zawodnik)) router.refresh();
+    if (await wyslijWpisy(p.zawodnik)) {
+      if (bezSieci) location.reload(); // sieć wróciła, więc otwórz zwykłą stronę
+      else router.refresh();
+    }
     else window.dispatchEvent(new Event("pos-trening")); // kolejne próby
   };
 
@@ -169,7 +179,7 @@ export function TreningSilowy({ paczka: p }: { paczka: PaczkaTreningu }) {
             <h2 className="naglowek">Trening zrobiony</h2>
             <p className="m-0 text-sm">
               Zrobione serie: <b>{suma.gotowe}</b>
-              {suma.zostalo ? `, pominięte: ${suma.zostalo}` : ""}. {doWyslania(wpis ?? pustyWpis("")) ? "Wyślą się, gdy wróci sieć." : "Wyniki są zapisane."}
+              {suma.zostalo ? `, pominięte: ${suma.zostalo}` : ""}. {doWyslania(wpis ?? pustyWpis("")) ? "Wyślą się, gdy wróci sieć." : "Trener widzi Twoje wyniki."}
             </p>
             <div className="flex flex-wrap gap-2">
               <Link href="/zawodnik/plan" className="przycisk">
@@ -206,6 +216,8 @@ export function TreningSilowy({ paczka: p }: { paczka: PaczkaTreningu }) {
                   setRobocze((r) => ({ ...r, [w.id]: [] })); // inne ćwiczenie = inny ciężar
                 }}
                 poprzednio={p.poprzednie[cw]}
+                podpowiedz={tylkoOdczyt || s.serie[w.id]?.some((x) => x?.gotowa) ? null : podpowiedzCiezaru(p, w, cw)}
+                uzyj={(ciezar, ile) => setRobocze((r) => ({ ...r, [w.id]: Array.from({ length: ileSerii(s, w) }, () => ({ ciezar: ciezar === null ? "" : liczba(ciezar), ile: String(ile) })) }))}
                 otworz={() => setFilm(cw)}
                 tylkoOdczyt={tylkoOdczyt}
                 dodaj={ileSerii(s, w) < MAKS_SERII ? () => setDodane((d) => ({ ...d, [w.id]: (s.dodatkowe[w.id] ?? 0) + 1 })) : undefined}
@@ -284,13 +296,15 @@ export function TreningSilowy({ paczka: p }: { paczka: PaczkaTreningu }) {
   );
 }
 
-function KartaPozycji({ w, c, latwiejsze, zamienione, zamien, poprzednio, otworz, tylkoOdczyt, dodaj, children }: {
+function KartaPozycji({ w, c, latwiejsze, zamienione, zamien, poprzednio, podpowiedz, uzyj, otworz, tylkoOdczyt, dodaj, children }: {
   w: PozycjaTreningu;
   c?: Cwiczenie;
   latwiejsze?: Cwiczenie;
   zamienione: boolean;
   zamien: () => void;
   poprzednio?: PaczkaTreningu["poprzednie"][string];
+  podpowiedz: ReturnType<typeof podpowiedzCiezaru>;
+  uzyj: (ciezar: number | null, ile: number) => void;
   otworz: () => void;
   tylkoOdczyt: boolean;
   dodaj?: () => void;
@@ -332,6 +346,20 @@ function KartaPozycji({ w, c, latwiejsze, zamienione, zamien, poprzednio, otworz
           Poprzednio ({dataPL(poprzednio.dzien)}): {poprzednio.serie.map((x) => tekstWyniku(x, w.unit)).join(", ")}
         </p>
       )}
+      {podpowiedz &&
+        ("pierwszy" in podpowiedz ? (
+          <p className="m-0 rounded-md bg-blekit p-2.5 text-[13px]">{podpowiedz.opis}</p>
+        ) : (
+          <div className="flex items-center justify-between gap-3 rounded-md bg-blekit p-2 pl-2.5 text-[13px]">
+            <span>
+              Podpowiedź: <b className="font-mono">{tekstWyniku(podpowiedz, w.unit)}</b>
+              <span className="block text-szary">{podpowiedz.opis}</span>
+            </span>
+            <button type="button" className="przycisk-jasny shrink-0 px-3" aria-label={`Użyj podpowiedzi: ${tekstWyniku(podpowiedz, w.unit)}`} onClick={() => uzyj(podpowiedz.ciezar, podpowiedz.ile)}>
+              Użyj
+            </button>
+          </div>
+        ))}
       <ol className="m-0 flex list-none flex-col gap-1 p-0">
         <li className="grid grid-cols-[1.4rem_1fr_1fr_3.25rem] gap-2 px-1 text-center text-[11px] text-szary" aria-hidden="true">
           <span />
