@@ -1,0 +1,27 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { TreningSilowy } from "@/components/silownia/TreningSilowy";
+import { requireOnboarded } from "@/lib/auth";
+import { getAppSettings, modulWidoczny } from "@/lib/settings";
+import { wczytajTrening } from "@/lib/silownia/trening-serwer";
+import { createClient } from "@/lib/supabase/server";
+
+export const metadata = { title: "Trening siłowy" };
+
+export default async function StronaTreningu({ params }: { params: Promise<{ sesja: string; tydzien: string }> }) {
+  const ja = await requireOnboarded("athlete");
+  const { sesja, tydzien } = await params;
+  if (!modulWidoczny(await getAppSettings(), "trening_silowy", "zawodnik")) redirect("/zawodnik/plan");
+  const paczka = await wczytajTrening(await createClient(), ja.id, sesja, Number(tydzien));
+  if (!paczka)
+    return (
+      <section className="karta flex flex-col gap-3">
+        <h1 className="naglowek">Nie ma takiego treningu</h1>
+        <p className="m-0 text-sm text-szary">Trener mógł zmienić program. Sprawdź aktualny plan.</p>
+        <Link href="/zawodnik/plan" className="przycisk self-start">
+          Przejdź do planu
+        </Link>
+      </section>
+    );
+  return <TreningSilowy key={`${sesja}:${tydzien}`} paczka={paczka} />;
+}
