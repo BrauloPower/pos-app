@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -10,6 +11,8 @@ import { koniecCyklu, ktoryTydzien, MAKS_TYGODNI, nowaSesja } from "@/lib/silown
 import type { SkrotProgramu } from "@/lib/silownia/programy-serwer";
 import type { Osoba } from "./Maksima";
 import { Okno } from "./Okno";
+
+const ImportProgramu = dynamic(() => import("./ImportProgramu").then((m) => m.ImportProgramu));
 
 const kolejnosc = { aktywny: 0, szkic: 1, zakonczony: 2 };
 
@@ -38,6 +41,7 @@ export function ListaProgramow({ baza, programy, zawodnicy, wybrany, dzis }: { b
   const [zawodnik, setZawodnik] = useState(wybrany);
   const [zakonczone, setZakonczone] = useState(false);
   const [nowy, setNowy] = useState<{ dla: string } | null>(null);
+  const [zPliku, setZPliku] = useState(false);
   const href = (id: string) => `${baza}/silownia?p=${id}`;
   const szablony = programy.filter((p) => !p.athlete_id);
   const widoczne = programy.filter((p) => p.athlete_id && (!zawodnik || p.athlete_id === zawodnik) && (zakonczone || p.status !== "zakonczony"));
@@ -58,6 +62,9 @@ export function ListaProgramow({ baza, programy, zawodnicy, wybrany, dzis }: { b
               </option>
             ))}
           </select>
+          <button type="button" className="przycisk-jasny" onClick={() => setZPliku(true)}>
+            Wgraj z Excela
+          </button>
           <button type="button" className="przycisk" onClick={() => setNowy({ dla: zawodnik })}>
             + Nowy program
           </button>
@@ -100,6 +107,7 @@ export function ListaProgramow({ baza, programy, zawodnicy, wybrany, dzis }: { b
           <p className="m-0 text-sm text-szary">Szablon układasz raz, a potem przypisujesz wielu osobom. Każda dostaje własną kopię.</p>
         )}
       </section>
+      {zPliku && <ImportProgramu zawodnicy={zawodnicy} dla={zawodnik} zamknij={() => setZPliku(false)} gotowe={(id) => router.push(href(id))} />}
       {nowy && <NowyProgram zawodnicy={zawodnicy} dla={nowy.dla} zamknij={() => setNowy(null)} gotowe={(id) => router.push(href(id))} />}
     </>
   );

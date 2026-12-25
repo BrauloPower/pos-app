@@ -194,6 +194,10 @@ export function EdytorProgramu({
             Tygodnie
             <input className="pole" type="number" min={1} max={MAKS_TYGODNI} value={f.tygodni} onChange={(e) => zmien({ tygodni: Math.max(1, Math.min(MAKS_TYGODNI, Math.round(Number(e.target.value)) || 1)) })} />
           </label>
+          <details className="md:col-span-3">
+            <summary className="cursor-pointer text-[13px] font-semibold text-szary">Uwagi do programu{f.notes ? "" : " (brak)"}</summary>
+            <textarea className="pole mt-1.5 min-h-32 w-full text-[13px]" aria-label="Uwagi do programu" value={f.notes} maxLength={4000} placeholder="np. jak dobierać ciężar w pierwszym tygodniu" onChange={(e) => zmien({ notes: e.target.value })} />
+          </details>
         </fieldset>
         {stan.ok && <Komunikat rodzaj="ok">{stan.ok}</Komunikat>}
         {stan.blad && <Komunikat rodzaj="blad">{stan.blad}</Komunikat>}
