@@ -55,7 +55,7 @@ export default async function KalendarzMotoryczny({ searchParams }: { searchPara
   const zrobione = new Map(((wyk ?? []) as { plan_id: string; secs: number | null; load: number | null }[]).map((x) => [x.plan_id, { czas: x.secs, tss: x.load }]));
   const wykonanie = (id: string) => {
     const s = silownia.get(id);
-    return s ? { czas: s.czas, tss: s.tss, silownia: { serie: s.serie, zPlanu: s.zPlanu, nagranie: !!s.nagranie } } : zrobione.get(id);
+    return s ? { czas: s.czas, tss: s.tss, silownia: { serie: s.serie, zPlanu: s.zPlanu, nagranie: !!s.nagranie, uwagi: s.uwagi } } : zrobione.get(id);
   };
   const treningi: TreningMotoryczny[] = (plan ?? []).map((p) => ({
     id: p.id as string,
