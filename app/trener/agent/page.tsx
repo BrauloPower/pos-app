@@ -180,7 +180,7 @@ async function Polaczenie({ ust, zawodnicy }: { ust: PolaczenieAI; zawodnicy: { 
   ]);
   const suma = (l: { usage: unknown }[] | null) => (l ?? []).reduce((s, x) => s + kosztUsd(x.usage as Zuzycie), 0);
   const usd = (x: number) => x.toFixed(2).replace(".", ",");
-  const ma = (id: string, typ: string) => (zgody ?? []).some((g) => g.user_id === id && g.type === typ && zgodaWazna(g as AktualnaZgoda));
+  const ma = (id: string, typ: string) => (zgody ?? []).some((g) => g.user_id === id && g.type === typ && (typ === "health_data" ? g.granted : zgodaWazna(g as AktualnaZgoda)));
   const bez = zawodnicy.filter((o) => !(ma(o.id, "ai") && ma(o.id, "health_data")));
 
   return (
