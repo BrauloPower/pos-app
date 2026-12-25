@@ -1,4 +1,6 @@
 import "server-only";
+import type { WykonanieSilowe } from "@/lib/silownia/wyniki";
+import { wykonaniaSilowe } from "@/lib/silownia/wyniki-serwer";
 import { KOLUMNY_OCENY, type Ocena } from "@/lib/ocena";
 import { parsujKroki, workoutDoc } from "@/lib/plan/kroki";
 import { progiDla, type ProgiSportow } from "@/lib/plan/progi";
@@ -73,6 +75,8 @@ export type Plan = {
   training_load: number | null;
   workout_doc: Record<string, unknown> | null;
   paired_activity_id: string | null;
+  /** siłownia zapisana w aplikacji; bez nagrania z zegarka czas i TSS są z planu */
+  silownia?: WykonanieSilowe;
 };
 
 export type AlertRaportu = { id: number; rule_key: string; day: string; activity_id: string | null; title: string; detail: string | null; severity: string; resolved_at: string | null };
@@ -171,24 +175,26 @@ export async function daneTygodnia(athleteId: string, pon: string) {
   const supabase = await createClient();
   const nd = dodajDni(pon, 6);
   const dzis = dzisiaj();
-  const [{ data: akt }, { data: plan }, { data: planApp }, { data: well }, { data: alerty }, { data: pmc }] = await Promise.all([
+  const [{ data: akt }, { data: plan }, { data: planApp }, { data: well }, { data: alerty }, { data: pmc }, silownia] = await Promise.all([
     supabase.from("activities").select("*").eq("athlete_id", athleteId).gte("day", pon).lte("day", nd).order("start_local"),
     supabase.from("planned_workouts").select("*").eq("athlete_id", athleteId).gte("day", pon).lte("day", nd).is("external_id", null).order("day"),
     supabase.from("plan_items").select(KOLUMNY_PLANU).eq("athlete_id", athleteId).gte("day", pon).lte("day", nd).order("day").order("sort"),
     supabase.from("wellness").select("*").eq("athlete_id", athleteId).gte("day", pon).lte("day", nd).order("day"),
     supabase.from("alerts").select("*").eq("athlete_id", athleteId).gte("day", pon).lte("day", nd).order("day", { ascending: false }),
     supabase.from("wellness").select("day, ctl, atl").eq("athlete_id", athleteId).gte("day", dodajDni(nd, -90)).lte("day", nd).order("day"),
+    wykonaniaSilowe(supabase, { zawodnik: athleteId, od: pon, do: nd, zSeriami: true }),
   ]);
+  const zNagrania = new Map([...silownia.values()].flatMap((s) => (s.nagranie ? [[s.nagranie, s.plan] as const] : [])));
   return {
     pon,
     nd,
     biezacy: poniedzialek(dzis) === pon,
     doDnia: poniedzialek(dzis) === pon ? dzis : nd,
     // Trening z planu aplikacji: plan_id wskazuje na pozycję planu aplikacji.
-    aktywnosci: ((akt ?? []) as Aktywnosc[]).map((a) => (a.app_plan_id ? { ...a, plan_id: a.app_plan_id } : a)),
+    aktywnosci: ((akt ?? []) as Aktywnosc[]).map((a) => ({ ...a, plan_id: a.app_plan_id ?? zNagrania.get(a.id) ?? a.plan_id })),
     plan: [
       ...((planApp ?? []) as WierszPlanuAplikacji[]).map((p) =>
-        zPlanuAplikacji(p, ((akt ?? []) as Aktywnosc[]).find((a) => a.app_plan_id === p.id)?.id ?? null)
+        ({ ...zPlanuAplikacji(p, ((akt ?? []) as Aktywnosc[]).find((a) => a.app_plan_id === p.id)?.id ?? silownia.get(p.id)?.nagranie ?? null), silownia: silownia.get(p.id) })
       ),
       ...((plan ?? []) as Plan[]),
     ].sort((a, b) => a.day.localeCompare(b.day)),
