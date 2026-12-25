@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { jestOcena, skrotOceny, type OcenaSesji } from "@/lib/silownia/ocena";
 import { wykonaniaSilowe } from "@/lib/silownia/wyniki-serwer";
 import { dataPL, dodajDni, dzisiaj, krotkiDzien, poniedzialek } from "@/lib/daty";
 import { czas, czasGodz, rodzajSportu } from "@/lib/format-sport";
@@ -120,9 +121,10 @@ export async function kontekstZawodnika(supabase: SupabaseClient, id: string, dz
     const real = zT.map((a) => n(a.intervals_ok_pct) ?? n(a.realization_pct)).filter((x): x is number => x !== null);
     return `- tydzień od ${t}${t === pon ? " (bieżący, niepełny)" : ""}: ${zT.length} treningów, ${czasGodz(suma("moving_time"))}, TSS z treningów z danymi ${z(suma("training_load"))}, ${strefyTekst(s.sekundy)}${real.length ? `, śr. realizacja ${z(real.reduce((a, b) => a + b, 0) / real.length)}%` : ""}${s.bezDanych ? `, ${s.bezDanych} bez danych o strefach` : ""}`;
   });
+  const ocenaSilowni = (o?: OcenaSesji) => (jestOcena(o) ? ` (${[skrotOceny(o), o.uwaga ? `uwaga: „${jednaLinia(o.uwaga, 300)}”` : ""].filter(Boolean).join(", ")})` : "");
   const silowy = (idPlanu: string) => {
     const s = silownia.get(idPlanu);
-    return s ? ` — ZROBIONY, serie ${s.serie}${s.zPlanu ? ` z ${s.zPlanu}` : ""}` : "";
+    return s ? ` — ZROBIONY, serie ${s.serie}${s.zPlanu ? ` z ${s.zPlanu}` : ""}${ocenaSilowni(s.uwagi?.ocena)}` : "";
   };
   const planWiersze = [
     ...((plan.data ?? []) as Record<string, unknown>[]).map((x) => ({ d: x.day as string, t: `${x.sport}: ${jednaLinia(x.name, 80)}, ${czas(n(x.duration_secs))}, TSS ${z(n(x.tss_est))}${krokiSkrotem(x.steps) ? ` | ${krokiSkrotem(x.steps)}` : ""}${silowy(x.id as string)}` })),

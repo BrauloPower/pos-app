@@ -1,6 +1,8 @@
 import { dataPL } from "@/lib/daty";
 import { pelnaNazwa } from "@/lib/silownia/cwiczenia";
 import { skrotSerii, type WynikTreningu } from "@/lib/silownia/wyniki";
+import { skrotOceny, zlaSesja } from "@/lib/silownia/ocena";
+import { OcenaZawodnika, RozmowaTrenera } from "./UwagiZawodnikow";
 import type { CwiczenieNaLiscie } from "./WyborCwiczenia";
 
 /** Wszystkie treningi zawodnika z tego programu, od najnowszego. */
@@ -16,7 +18,7 @@ export function WynikiTreningow({ treningi, sesje, nazwy }: { treningi: WynikTre
       {treningi.map((t, i) => {
         const serie = t.pozycje.reduce((s, p) => s + p.serie.length, 0);
         return (
-          <details key={t.id} open={i === 0} className="rounded-md bg-tlo px-3 py-2">
+          <details key={t.id} open={i === 0 || t.czeka} className="rounded-md bg-tlo px-3 py-2">
             <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <b>
                 {sesje.get(t.sesja) ?? "Usunięta sesja"} · tydzień {t.tydzien}
@@ -24,6 +26,8 @@ export function WynikiTreningow({ treningi, sesje, nazwy }: { treningi: WynikTre
               <span className="text-szary">
                 {dataPL(t.dzien)} · serie: {serie}
               </span>
+              {skrotOceny(t.ocena) && <span className={zlaSesja(t.ocena) ? "font-bold text-ostrzezenie" : "text-szary"}>{skrotOceny(t.ocena)}</span>}
+              {t.czeka && <span className="znaczek bg-ostrzezenie-tlo text-ostrzezenie">uwaga bez odpowiedzi</span>}
               {t.status !== "zakonczony" && <span className="znaczek bg-panel text-szary">{t.status === "w_trakcie" ? "niezakończony" : "pominięty"}</span>}
             </summary>
             <ul className="m-0 mt-2 grid list-none gap-x-6 gap-y-1.5 p-0 text-[13px] md:grid-cols-2">
@@ -38,6 +42,10 @@ export function WynikiTreningow({ treningi, sesje, nazwy }: { treningi: WynikTre
                 );
               })}
             </ul>
+            <div className="mt-3 flex flex-col gap-2.5 border-t border-linia pt-3">
+              <OcenaZawodnika ocena={t.ocena} />
+              <RozmowaTrenera wpis={t.id} odpowiedzi={t.odpowiedzi} czeka={t.czeka} />
+            </div>
           </details>
         );
       })}

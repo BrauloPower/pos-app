@@ -1,5 +1,6 @@
 "use client";
 
+import { UwagiPodTreningiem } from "@/components/silownia/UwagiZawodnikow";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -668,7 +669,7 @@ function skrotNotatki(n: NonNullable<TydzienKalendarza["notatka"]>): string {
 }
 
 /** Zrobiony trening: czas i TSS względem planu, realizacja, RPE, samopoczucie i komentarz zawodnika. */
-function Zrobione({ w, plan, zawodnikId, program }: { w: Wykonanie; plan: { czas: number | null; tss: number | null }; zawodnikId: string; program?: string | null }) {
+function Zrobione({ w, plan, zawodnikId, program, nazwa = "Trening siłowy" }: { w: Wykonanie; plan: { czas: number | null; tss: number | null }; zawodnikId: string; program?: string | null; nazwa?: string }) {
   const [caly, setCaly] = useState(false);
   const ocena = ocenaWykonania(plan, w);
   // Ocena z aplikacji (1–10) zastępuje ogólne samopoczucie z intervals.icu
@@ -727,6 +728,7 @@ function Zrobione({ w, plan, zawodnikId, program }: { w: Wykonanie; plan: { czas
           „{komentarz}”
         </button>
       )}
+      {w.silownia?.uwagi && <UwagiPodTreningiem uwagi={w.silownia.uwagi} tytul={nazwa} />}
     </div>
   );
 }
@@ -823,7 +825,7 @@ function Karta({ e, zawodnikId, otworz, kopiuj, wytnij, usun }: { e: ElementPlan
         )}
         {kroki.length > 0 && !zrobiony?.slupki.length && <Schodki kroki={kroki} sport={e.sport} className="wykres-karty" />}
       </button>
-      {zrobiony && <Zrobione w={zrobiony} plan={plan} zawodnikId={zawodnikId} program={e.program} />}
+      {zrobiony && <Zrobione w={zrobiony} plan={plan} zawodnikId={zawodnikId} program={e.program} nazwa={e.name} />}
       <span className="absolute top-0.5 right-0.5 hidden gap-1 rounded bg-panel px-0.5 text-[11px] font-bold group-hover/karta:flex">
         <button type="button" className="text-glowny" onClick={kopiuj} title="Kopiuj">
           kop.

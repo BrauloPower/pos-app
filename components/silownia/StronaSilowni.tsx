@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { POLA_CWICZENIA, poprawneId, type Cwiczenie } from "@/lib/silownia/cwiczenia";
 import type { PozycjaRozgrzewki, Rozgrzewka } from "@/lib/silownia/programy";
 import { wczytajMaksima, wczytajProgram, wczytajSkroty } from "@/lib/silownia/programy-serwer";
+import { trenerzyMotoryczni, uwagiBezOdpowiedzi } from "@/lib/silownia/ocena-serwer";
 import { wczytajWyniki } from "@/lib/silownia/wyniki-serwer";
 import type { Profil } from "@/lib/types";
 import { BibliotekaCwiczen } from "./BibliotekaCwiczen";
@@ -17,6 +18,7 @@ import { ListaProgramow } from "./ListaProgramow";
 import { Maksima, type Osoba } from "./Maksima";
 import type { Grupa } from "./Przypisz";
 import { Rozgrzewki } from "./Rozgrzewki";
+import { UwagiBezOdpowiedzi } from "./UwagiZawodnikow";
 
 const WIDOKI = [
   ["programy", "Programy"],
@@ -58,6 +60,7 @@ export async function StronaSilowni({ rola, parametry }: { rola: "head_coach" | 
   };
 
   let tresc: React.ReactNode;
+  let listaUwag: React.ReactNode = null;
   if (q.p && poprawneId(q.p)) {
     const program = await wczytajProgram(supabase, q.p);
     if (!program) {
@@ -105,7 +108,16 @@ export async function StronaSilowni({ rola, parametry }: { rola: "head_coach" | 
     const [zawodnicy, cw] = await Promise.all([osoby(), cwiczenia()]);
     tresc = <Maksima zawodnicy={zawodnicy} maksima={await wczytajMaksima(supabase, zawodnicy.map((z) => z.id))} cwiczenia={cw.lista} wybrany={q.z} />;
   } else {
-    const [zawodnicy, programy] = await Promise.all([osoby(), wczytajSkroty(supabase)]);
+    // trener główny odpowiada tam, gdzie zawodnik nie ma trenera motorycznego; ten ma swoją listę na ekranie startowym
+    const uwagi = async () => (rola === "head_coach" ? uwagiBezOdpowiedzi(supabase, await trenerzyMotoryczni()) : []);
+    const [zawodnicy, programy, bezOdpowiedzi] = await Promise.all([osoby(), wczytajSkroty(supabase), uwagi()]);
+    if (bezOdpowiedzi.length)
+      listaUwag = (
+        <section id="uwagi" className="karta flex scroll-mt-20 flex-col gap-3">
+          <h2 className="naglowek">Uwagi bez odpowiedzi</h2>
+          <UwagiBezOdpowiedzi uwagi={bezOdpowiedzi} baza={baza} />
+        </section>
+      );
     tresc = programy.blad ? <Komunikat rodzaj="blad">Nie udało się wczytać programów. Odśwież stronę.</Komunikat> : <ListaProgramow baza={baza} programy={programy.lista} zawodnicy={zawodnicy} wybrany={zawodnicy.find((z) => z.id === q.z)?.id ?? ""} dzis={dzis} />;
   }
 
@@ -120,6 +132,7 @@ export async function StronaSilowni({ rola, parametry }: { rola: "head_coach" | 
           ))}
         </nav>
       )}
+      {listaUwag}
       {tresc}
     </>
   );

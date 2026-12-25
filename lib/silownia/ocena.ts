@@ -16,6 +16,27 @@ export interface OdpowiedzWpisu {
   /** gotowy opis, np. „25 gru, 17:40” */
   kiedy: string;
 }
+/** Ocena i stan rozmowy przy wykonanym treningu u trenera. */
+export interface UwagiSesji {
+  wpis: string;
+  ocena: OcenaSesji;
+  /** ile jest wypowiedzi pod treningiem */
+  odpowiedzi: number;
+  /** zawodnik napisał, a trener jeszcze nie odpisał */
+  czeka: boolean;
+}
+export interface RozmowaTreningu {
+  ocena: OcenaSesji;
+  odpowiedzi: OdpowiedzWpisu[];
+  czeka: boolean;
+}
+export interface UwagaDoOdpowiedzi extends RozmowaTreningu {
+  wpis: string;
+  zawodnik: string;
+  program: string;
+  trening: string;
+  dzien: string;
+}
 export type ZgodaOceny = "jest" | "stara" | "brak";
 /** Ocena na ekranie zawodnika. Nie trafia do pamięci telefonu, bo to dane o zdrowiu. */
 export interface DaneOceny {
@@ -45,8 +66,8 @@ const RPE = [
 export const opisRpe = (x: number | null): string => (x === null ? "" : (RPE[Math.round(x) - 1] ?? ""));
 
 export const jestOcena = (o: OcenaSesji | null | undefined): o is OcenaSesji => !!o && (o.samopoczucie !== null || o.rpe !== null || !!o.uwaga);
-/** Słabe samopoczucie albo wysiłek do granicy możliwości – wyróżniane u trenera. */
-export const zlaSesja = (o: OcenaSesji | null | undefined): boolean => (o?.samopoczucie ?? 10) <= 4 || (o?.rpe ?? 0) >= 9;
+/** Słabe samopoczucie albo upadek mięśniowy – wyróżniane u trenera. RPE 9 bywa w planie siły, więc nie jest ostrzeżeniem. */
+export const zlaSesja = (o: OcenaSesji | null | undefined): boolean => (o?.samopoczucie ?? 10) <= 4 || (o?.rpe ?? 0) >= 10;
 export const skrotOceny = (o: OcenaSesji | null | undefined): string => [o?.samopoczucie ? `samopoczucie ${o.samopoczucie}` : "", o?.rpe ? `RPE ${String(o.rpe).replace(".", ",")}` : ""].filter(Boolean).join(" · ");
 
 export const ocenaZWpisu = (w: { feeling?: unknown; rpe?: unknown; athlete_note?: unknown }): OcenaSesji => {

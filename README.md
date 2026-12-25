@@ -74,7 +74,7 @@ Synchronizacja automatyczna co 30 minut działa po wdrożeniu (harmonogram w Sup
 
 Dostęp pilnuje baza (RLS i funkcje `sc_*`), nie tylko ekran.
 
-## Moduł „Trening siłowy” (etapy 1 i 2 z 5 gotowe)
+## Moduł „Trening siłowy” (gotowe)
 
 - **Siłownia** (`/trener/silownia`, `/motoryczny/silownia`): widoki Programy, Ćwiczenia, Rozgrzewki i Maksima.
 - **Programy:** sesje A, B, C, wiersze z ćwiczeniami i kolumny tygodni. Ciężar w każdym wierszu w kg albo w % maksimum, opcjonalnie RPE i inne serie w wybranym tygodniu, superserie, kopiowanie tygodnia z podwyżką, sesji i całego programu. Zapis idzie jedną transakcją (`zapisz_program`). W trwającym cyklu zmiana dotyczy tylko przyszłych sesji, a poprzednia wersja ćwiczenia zostaje w historii.
@@ -82,7 +82,12 @@ Dostęp pilnuje baza (RLS i funkcje `sc_*`), nie tylko ekran.
 - **Maksima:** wpisane wprost albo oszacowane z serii (wzór Epleya); kilogramy z procentu są zaokrąglane do 2,5 kg.
 - **Ćwiczenia:** wspólna biblioteka trenera głównego i motorycznego. Nazwa angielska z polskim tłumaczeniem w nawiasie, link do YouTube, partia, sprzęt, technika, wariant łatwiejszy i trudniejszy, archiwum. Użytego ćwiczenia nie da się usunąć. Widoczność: Ustawienia → Moduły → „Trening siłowy”.
 - **Karta ćwiczenia:** film 3D w pętli, obok mięśnie główne i pomocnicze, technika i typowe błędy. Film (MP4 lub WebM, do 30 MB) wgrywa trener w edycji ćwiczenia. Pliki są w prywatnym magazynie `cwiczenia`; `/api/film/<id>` sprawdza dostęp przez RLS i daje link ważny godzinę. Aplikacja nie ma przycisku pobierania, bo licencje na animacje (np. MoveKit) nie pozwalają udostępniać plików. Wgrywaj tylko filmy z licencją.
-- **Baza** (`20261224190000_trening_silowy.sql`, `20261224200000_cwiczenia_nazwa_polska.sql`, `20261224213000_cwiczenia_film_miesnie.sql`, `20261224230000_programy_silowe.sql`): ćwiczenia, rozgrzewki, programy i szablony, sesje, cele tygodniowe, wykonanie, serie i uwagi. Ekran wykonania dojdzie w kolejnych etapach.
+- **Import z Excela:** Programy → „Wgraj z Excela” czyta plik .xlsx z arkuszami „Trening” i „Rozgrzewka”. Podgląd pokazuje niejasne wpisy do poprawki, a ćwiczenia są rozpoznawane po nazwie albo filmie. Arkuszy z ankietami nie importujemy.
+- **Trening zawodnika:** „Rozpocznij trening” na ekranie startowym i w „Planie”: rozgrzewka, serie do odhaczania, licznik przerwy, łatwiejszy wariant i podpowiedź ciężaru (progi w Ustawieniach). Bez sieci serie czekają w telefonie. Ukończona sesja jest w kalendarzu „zrobiona”.
+- **Ocena:** po zakończeniu zawodnik może podać samopoczucie przed treningiem (1–10), RPE z podpowiedzią i uwagę, także z linkiem do nagrania. Ocena jest nieobowiązkowa, a ekran startowy przypomina o niej przez 2 dni. Wymaga zgody zdrowotnej w wersji 2, która mówi o trenerze motorycznym; pilnuje tego też baza (`ma_zgode_silownia`). Dane o zdrowiu nie zostają w telefonie.
+- **Rozmowa pod treningiem:** trener odpowiada z listy „Uwagi bez odpowiedzi”, z programu albo z kalendarza. Uwagi i powiadomienia dostaje trener motoryczny, a trener główny tylko wtedy, gdy zawodnik nie ma aktywnego trenera motorycznego. Uwaga znika z listy po odpowiedzi albo „Przeczytane”. Powiadomienia nie zawierają treści uwagi.
+- **Analiza i Asystent POS:** oceny z siłowni liczą się w „Analizie” (ostrzega samopoczucie do 4 i RPE 10, bo RPE 9 bywa w planie siły). Asystent dostaje je tylko za zgodą zawodnika na AI.
+- **Baza** (`20261224190000_trening_silowy.sql`, `20261224200000_cwiczenia_nazwa_polska.sql`, `20261224213000_cwiczenia_film_miesnie.sql`, `20261224230000_programy_silowe.sql`, `20261225170000_ocena_silowni.sql`): ćwiczenia, rozgrzewki, programy i szablony, sesje, cele tygodniowe, wykonanie, serie i uwagi.
 - **Dostęp:** program siłowy układa trener motoryczny (tylko przypisanym zawodnikom i we własnych szablonach); trener główny widzi i zmienia wszystko. Zawodnik widzi własny program bez szkiców i poprawia wykonanie do końca tygodnia cyklu (zaległą sesję przez 2 dni od wpisania). Trener motoryczny widzi samopoczucie, RPE i uwagi tylko z tego modułu.
 - **Lista ćwiczeń z Excela** przy pojedynczym treningu w kalendarzu zostaje do pojedynczych treningów.
 
@@ -92,6 +97,9 @@ Dostęp pilnuje baza (RLS i funkcje `sc_*`), nie tylko ekran.
    Film 3D: kliknij ćwiczenie → Edytuj → „Wybierz plik” → Zapisz. Po ponownym otwarciu film gra w pętli obok opisu mięśni.
 2. Zaloguj się jako trener motoryczny: widzi tę samą bibliotekę, bez „Usuń na stałe”.
 3. Zawodnik nie ma zakładki „Ćwiczenia”.
+4. Zawodnik: „Plan” → „Rozpocznij trening” → zapisz serie → „Zakończ trening” → podaj samopoczucie, RPE i uwagę. Przy starej zgodzie najpierw kliknij „Potwierdzam zgodę”.
+5. Trener motoryczny: uwaga jest na ekranie „Moi zawodnicy”. Odpowiedz – znika z listy, a zawodnik widzi „Trener odpowiedział”.
+6. Kalendarz trenera: pod treningiem jest ocena i „rozmowa”.
 
 ## Etap 4 – Komunikacja (gotowe)
 

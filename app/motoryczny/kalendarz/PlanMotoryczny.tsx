@@ -1,5 +1,6 @@
 "use client";
 
+import { UwagiPodTreningiem } from "@/components/silownia/UwagiZawodnikow";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { usunMotoryczny, wyslijMotoryczne, zapiszMotoryczny, type Wynik } from "@/app/motoryczny/actions";
@@ -246,6 +247,7 @@ function KartaMotoryczna({ t, otworz, kopiuj, usun }: { t: TreningMotoryczny; ot
         <span className="block text-[12px] text-szary">{t.program ? "program · " : ""}
           {zrobiony ? `zrobiony${zrobiony.silownia ? ` · serie ${zrobiony.silownia.serie}${zrobiony.silownia.zPlanu ? `/${zrobiony.silownia.zPlanu}` : ""}` : ""}` : w === "pominięty" ? "brak wykonania" : ile ? `ćwiczenia: ${ile}` : "bez rozpisanych ćwiczeń"}</span>
       </button>
+      {zrobiony?.silownia?.uwagi && <UwagiPodTreningiem uwagi={zrobiony.silownia.uwagi} tytul={t.name} />}
       <span className="flex gap-3 text-[12px] font-bold">
         <button type="button" className="min-h-6 text-glowny" onClick={kopiuj}>
           kopiuj

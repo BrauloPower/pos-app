@@ -22,7 +22,9 @@ export function OcenaSesji({ dane: d }: { dane: DaneOceny }) {
   if (!oceniony && !d.odpowiedzi.length && !d.otwarta) return null;
   return (
     <>
-      {d.otwarta && d.zgoda === "stara" && <NowaZgodaZdrowie wstep="Potwierdź nową treść, żeby dodać ocenę treningu." />}
+      {(d.otwarta || d.odpowiedzi.length > 0) && d.zgoda === "stara" && (
+        <NowaZgodaZdrowie wstep={d.otwarta ? "Potwierdź nową treść, żeby dodać ocenę treningu." : "Potwierdź nową treść, żeby odpisać trenerowi."} />
+      )}
       {d.otwarta && d.zgoda === "brak" && !oceniony && (
         <p className="karta m-0 text-sm text-szary">
           Samopoczucie i RPE możesz podać po wyrażeniu zgody na dane o zdrowiu w zakładce <Link href="/zawodnik/konto">Konto</Link>.
@@ -59,7 +61,8 @@ export function OcenaSesji({ dane: d }: { dane: DaneOceny }) {
               )}
             </div>
           )}
-          {d.zgoda === "jest" && <Rozmowa wpis={d.wpis} odpowiedzi={d.odpowiedzi} etykieta={d.odpowiedzi.length ? "Odpisz trenerowi" : "Dopisz coś dla trenera"} poWyslaniu={() => router.refresh()} />}
+          {/* odpowiedź trenera widać zawsze, a pisać można dopiero po zgodzie */}
+          <Rozmowa wpis={d.wpis} odpowiedzi={d.odpowiedzi} tylkoOdczyt={d.zgoda !== "jest"} etykieta={d.odpowiedzi.length ? "Odpisz trenerowi" : "Dopisz coś dla trenera"} poWyslaniu={() => router.refresh()} />
         </section>
       )}
     </>

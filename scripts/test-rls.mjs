@@ -335,6 +335,10 @@ try {
   await admin.from("programs").delete().eq("id", cykl.data);
   await admin.from("exercise_maxes").delete().eq("athlete_id", ids.zawodnik1);
 
+  // Etap 5: ocena wymaga zgody w wersji 2 (mówi o trenerze motorycznym); samo wykonanie nie
+  const wpisStara = await zawodnik1.from("workout_logs").insert({ athlete_id: ids.zawodnik1, program_session_id: ses.data?.id, week_no: 1, rpe: 8 });
+  sprawdz(!!wpisStara.error, "ze starą zgodą zdrowotną nie da się zapisać oceny");
+  await zawodnik1.from("consents").insert({ user_id: ids.zawodnik1, type: "health_data", granted: true, document_version: "2" });
   const wpis = await zawodnik1.from("workout_logs").insert({ athlete_id: ids.zawodnik1, program_session_id: ses.data?.id, week_no: 1, feeling: 7, rpe: 8 }).select("id").single();
   const seria = await zawodnik1.from("set_logs").insert({ workout_log_id: wpis.data?.id, session_exercise_id: poz.data?.id, set_no: 1, reps: 10, load_kg: 40 });
   sprawdz(!wpis.error && !seria.error, "zawodnik zapisuje wykonanie");
@@ -343,6 +347,21 @@ try {
   sprawdz(scWpis.data?.length === 1 && (scWpisZm.data ?? []).length === 0, "trener motoryczny czyta wykonanie, ale go nie zmienia");
   const z2Wpis = await zawodnik2.from("workout_logs").select("id");
   sprawdz((z2Wpis.data ?? []).length === 0, "inny zawodnik nie widzi cudzego wykonania");
+  const uwagaZ1 = await zawodnik1.from("workout_logs").update({ athlete_note: "RLS uwaga", note_at: "2020-01-01" }).eq("id", wpis.data?.id).select("note_at").single();
+  sprawdz(!uwagaZ1.error && uwagaZ1.data?.note_at?.slice(0, 4) !== "2020", "datę uwagi ustawia baza, nie zawodnik");
+  const odp = (kto, author_id) => kto.from("log_comments").insert({ workout_log_id: wpis.data?.id, author_id, body: "RLS odpowiedź" });
+  const odpMot = await odp(motoryczny, ids.motoryczny);
+  const odpPodszyta = await odp(motoryczny, ids.trener);
+  const odpObca = await odp(zawodnik2, ids.zawodnik2);
+  sprawdz(!odpMot.error && !!odpPodszyta.error && !!odpObca.error, "pod treningiem odpowiada tylko trener tego zawodnika i pod własnym nazwiskiem");
+  const rozmowa = [(await zawodnik1.from("log_comments").select("id")).data?.length, (await zawodnik2.from("log_comments").select("id")).data?.length];
+  sprawdz(rozmowa[0] === 1 && rozmowa[1] === 0, "rozmowę widzi zawodnik, a inny zawodnik nie");
+  const znak = (kto, user_id) => kto.from("log_reads").upsert({ workout_log_id: wpis.data?.id, user_id, read_at: new Date().toISOString() });
+  const znakMot = await znak(motoryczny, ids.motoryczny);
+  const znakCudzy = await znak(motoryczny, ids.zawodnik1);
+  const znakObcy = await znak(zawodnik2, ids.zawodnik2);
+  const znakiZ1 = await zawodnik1.from("log_reads").select("user_id");
+  sprawdz(!znakMot.error && !!znakCudzy.error && !!znakObcy.error && (znakiZ1.data ?? []).length === 0, "„przeczytane” każdy zapisuje i widzi tylko u siebie");
   const trUsun = await trener.from("exercises").delete().eq("id", cw.data?.id);
   sprawdz(!!trUsun.error, "użytego ćwiczenia nie da się usunąć");
   await admin.from("workout_logs").delete().eq("athlete_id", ids.zawodnik1);
