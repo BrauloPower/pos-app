@@ -1,0 +1,84 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { nazwyOsob } from "@/lib/czat";
+import { STREFA } from "@/lib/daty";
+import { wersjaZgody } from "@/lib/zgody";
+import { czekaNaZawodnika, ocenaZWpisu, type DaneOceny, type OdpowiedzWpisu, type ZgodaOceny } from "./ocena";
+import { kluczSesji } from "./trening";
+
+// `supabase` to klient zalogowanej osoby, więc o tym, czyje oceny widać, decyduje RLS.
+
+export interface WierszRozmowy {
+  id: number;
+  author_id: string;
+  body: string;
+  created_at: string;
+}
+const kiedy = (t: string) => new Date(t).toLocaleString("pl-PL", { timeZone: STREFA, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/** Wypowiedzi z imieniem autora, od najstarszej. */
+export async function doOdpowiedzi(wiersze: WierszRozmowy[], zawodnik: string): Promise<OdpowiedzWpisu[]> {
+  const nazwy = await nazwyOsob(wiersze.map((x) => x.author_id));
+  return [...wiersze]
+    .sort((a, b) => a.id - b.id)
+    .map((x) => ({ id: x.id, autor: nazwy[x.author_id] ?? "Trener", odZawodnika: x.author_id === zawodnik, tresc: x.body, kiedy: kiedy(x.created_at) }));
+}
+
+/** Zgoda zdrowotna w wersji, która mówi też o trenerze motorycznym. */
+export async function zgodaOceny(supabase: SupabaseClient, zawodnik: string): Promise<ZgodaOceny> {
+  const { data } = await supabase.from("current_consents").select("granted, document_version").eq("user_id", zawodnik).eq("type", "health_data").limit(1);
+  const z = data?.[0];
+  return !z?.granted ? "brak" : z.document_version === wersjaZgody("health_data") ? "jest" : "stara";
+}
+
+/** Ocena i rozmowa pod treningiem zawodnika; null, dopóki trening nie dotarł na serwer. */
+export async function wczytajOceneSesji(supabase: SupabaseClient, zawodnik: string, sesja: string, tydzien: number): Promise<DaneOceny | null> {
+  const [{ data: w }, zgoda] = await Promise.all([
+    supabase
+      .from("workout_logs")
+      .select("id, feeling, rpe, athlete_note, log_comments(id, author_id, body, created_at), log_reads(user_id, read_at)")
+      .eq("athlete_id", zawodnik)
+      .eq("program_session_id", sesja)
+      .eq("week_no", tydzien)
+      .maybeSingle(),
+    zgodaOceny(supabase, zawodnik),
+  ]);
+  if (!w) return null;
+  const wpisy = (w.log_comments ?? []) as WierszRozmowy[];
+  const [{ data: otwarty }, odpowiedzi] = await Promise.all([supabase.rpc("wpis_otwarty", { p_log: w.id }), doOdpowiedzi(wpisy, zawodnik)]);
+  const przeczytane = ((w.log_reads ?? []) as { user_id: string; read_at: string }[]).find((x) => x.user_id === zawodnik)?.read_at ?? null;
+  return {
+    wpis: w.id as string,
+    ocena: ocenaZWpisu(w),
+    odpowiedzi,
+    otwarta: otwarty === true,
+    nieprzeczytane: czekaNaZawodnika({ zawodnik, uwaga: null, wpisy: wpisy.map((x) => ({ autor: x.author_id, kiedy: x.created_at })), przeczytane }),
+    zgoda,
+  };
+}
+
+/** Treningi zawodnika z odpowiedzią trenera, której jeszcze nie otworzył; klucz z `kluczSesji`. */
+export async function noweOdpowiedzi(supabase: SupabaseClient, zawodnik: string): Promise<Map<string, { sesja: string; tydzien: number; nazwa: string }>> {
+  const od = new Date(Date.now() - 60 * 86400_000).toISOString();
+  const { data } = await supabase
+    .from("log_comments")
+    .select("author_id, created_at, workout_logs!inner(athlete_id, program_session_id, week_no, program_sessions(label, programs(name)), log_reads(user_id, read_at))")
+    .eq("workout_logs.athlete_id", zawodnik)
+    .neq("author_id", zawodnik)
+    .gte("created_at", od)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  const wynik = new Map<string, { sesja: string; tydzien: number; nazwa: string }>();
+  for (const x of (data ?? []) as unknown as {
+    author_id: string;
+    created_at: string;
+    workout_logs: { program_session_id: string; week_no: number; program_sessions: { label: string; programs: { name: string } | null } | null; log_reads: { user_id: string; read_at: string }[] };
+  }[]) {
+    const l = x.workout_logs;
+    const przeczytane = l.log_reads?.find((r) => r.user_id === zawodnik)?.read_at ?? null;
+    if (!czekaNaZawodnika({ zawodnik, uwaga: null, wpisy: [{ autor: x.author_id, kiedy: x.created_at }], przeczytane })) continue;
+    const klucz = kluczSesji(l.program_session_id, l.week_no);
+    if (!wynik.has(klucz)) wynik.set(klucz, { sesja: l.program_session_id, tydzien: l.week_no, nazwa: [l.program_sessions?.programs?.name, l.program_sessions?.label].filter(Boolean).join(" · ") });
+  }
+  return wynik;
+}

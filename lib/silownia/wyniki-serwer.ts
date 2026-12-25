@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dzisiaj, STREFA } from "@/lib/daty";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ocenaZWpisu } from "./ocena";
 import { kluczSesji } from "./trening";
 import { aktualneWersje, sesjaZrobiona, wykonaneSesje, type Nagranie, type SeriaWyniku, type SesjaZPlanu, type StanSesji, type StatusSesji, type WykonanieSilowe, type WynikiProgramu, type WynikTreningu } from "./wyniki";
 
@@ -17,10 +18,10 @@ async function porcjami<T>(lista: string[], pobierz: (p: string[]) => PromiseLik
 /** Sesje, które zawodnik już zaczął; klucz z `kluczSesji`. */
 export async function stanySesji(supabase: SupabaseClient, sesje: (string | null)[]): Promise<Map<string, StanSesji>> {
   const id = [...new Set(sesje.filter((x): x is string => !!x))];
-  const wpisy = await porcjami<{ program_session_id: string; week_no: number; status: StatusSesji; performed_at: string; set_logs: unknown[] }>(id, (p) =>
-    supabase.from("workout_logs").select("program_session_id, week_no, status, performed_at, set_logs(set_no)").in("program_session_id", p)
+  const wpisy = await porcjami<{ program_session_id: string; week_no: number; status: StatusSesji; performed_at: string; feeling: number | null; rpe: number | null; athlete_note: string | null; set_logs: unknown[] }>(id, (p) =>
+    supabase.from("workout_logs").select("program_session_id, week_no, status, performed_at, feeling, rpe, athlete_note, set_logs(set_no)").in("program_session_id", p)
   );
-  return new Map(wpisy.map((l) => [kluczSesji(l.program_session_id, l.week_no), { status: l.status, serie: l.set_logs?.length ?? 0, dzien: dzienWPolsce(l.performed_at) }]));
+  return new Map(wpisy.map((l) => [kluczSesji(l.program_session_id, l.week_no), { status: l.status, serie: l.set_logs?.length ?? 0, dzien: dzienWPolsce(l.performed_at), ocena: ocenaZWpisu(l) }]));
 }
 
 /** Zrobione sesje siłowe w podanych dniach; klucz to id pozycji planu. `zSeriami` dolicza serie z planu. */
