@@ -9,7 +9,7 @@ type SkrotOceny = Pick<Ocena, "feel" | "fatigue" | "comment">;
 /** Barwy skali od złej do dobrej (przy zmęczeniu w odwrotnej kolejności). */
 const BARWY = ["#ff6b6b", "#ff7f5e", "#ff9552", "#ffab4a", "#ffc247", "#f3d24e", "#cfdb5c", "#a5df70", "#7fe08a", "#6be0a6"];
 
-function Skala({ tytul, od, doo, wartosc, zmien, odwrotnie = false }: { tytul: string; od: string; doo: string; wartosc: number | null; zmien: (x: number) => void; odwrotnie?: boolean }) {
+export function Skala({ tytul, od, doo, wartosc, zmien, odwrotnie = false }: { tytul: string; od: string; doo: string; wartosc: number | null; zmien: (x: number) => void; odwrotnie?: boolean }) {
   const nazwa = useId();
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
