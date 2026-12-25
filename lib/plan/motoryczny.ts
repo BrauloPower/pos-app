@@ -16,5 +16,5 @@ export interface TreningMotoryczny {
   duration_secs: number | null;
   tss_est: number | null;
   wysylka: "niewysłany" | "wysłany" | "zmieniony";
-  wykonanie: { czas: number | null; tss: number | null } | "pominięty" | null;
+  wykonanie: { czas: number | null; tss: number | null; silownia?: { serie: number; zPlanu: number | null; nagranie: boolean } | null } | "pominięty" | null;
 }
