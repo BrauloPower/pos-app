@@ -540,6 +540,7 @@ export function EdytorProgramu({
           gotowe={(w) => {
             setStan(w);
             setOkno(null);
+            router.refresh(); // przypisany program nie jest już szkicem
           }}
         />
       )}

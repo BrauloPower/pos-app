@@ -18,7 +18,7 @@ export function TekstZLinkami({ tekst }: { tekst: string }) {
 }
 
 /** Rozmowa pod treningiem z polem odpowiedzi. `poWyslaniu` np. zamyka okno albo odświeża listę. */
-export function Rozmowa({ wpis, odpowiedzi, etykieta, podpowiedz, poWyslaniu }: { wpis: string; odpowiedzi: OdpowiedzWpisu[]; etykieta: string; podpowiedz?: string; poWyslaniu?: () => void }) {
+export function Rozmowa({ wpis, odpowiedzi, etykieta, podpowiedz, tylkoOdczyt, poWyslaniu }: { wpis: string; odpowiedzi: OdpowiedzWpisu[]; etykieta: string; podpowiedz?: string; tylkoOdczyt?: boolean; poWyslaniu?: () => void }) {
   const [tekst, setTekst] = useState("");
   const [blad, setBlad] = useState("");
   const [trwa, start] = useTransition();
@@ -51,7 +51,7 @@ export function Rozmowa({ wpis, odpowiedzi, etykieta, podpowiedz, poWyslaniu }: 
           ))}
         </ul>
       )}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+      {!tylkoOdczyt && <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-[13px] font-semibold">
           {etykieta}
           <textarea value={tekst} onChange={(e) => setTekst(e.target.value)} maxLength={MAKS_UWAGA} rows={2} placeholder={podpowiedz} className="pole resize-none font-normal" />
@@ -59,7 +59,7 @@ export function Rozmowa({ wpis, odpowiedzi, etykieta, podpowiedz, poWyslaniu }: 
         <button type="button" className="przycisk shrink-0" disabled={trwa || !tekst.trim()} onClick={wyslij}>
           {trwa ? "Wysyłam…" : "Wyślij"}
         </button>
-      </div>
+      </div>}
       {blad && (
         <p role="alert" className="m-0 text-sm font-semibold text-ostrzezenie">
           {blad}
