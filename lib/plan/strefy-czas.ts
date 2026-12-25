@@ -81,7 +81,14 @@ export type StanWykonania = "zielony" | "pomaranczowy" | "czerwony" | "niebieski
  * Kolor okienka: czas wykonany względem planu. ±15% zielony, poniżej 30% czerwony, reszta pomarańczowa.
  * Bez czasu w planie albo w treningu porównujemy TSS; gdy nie ma czego porównać – niebieski (zrobiony, bez oceny).
  */
-export function ocenaWykonania(plan: { czas: number | null; tss: number | null }, wyk: { czas: number | null; tss: number | null }): { stan: StanWykonania; procent: number | null; wg: "czas" | "TSS" | null } {
+export function ocenaWykonania(plan: { czas: number | null; tss: number | null }, wyk: { czas: number | null; tss: number | null; silownia?: { serie: number; zPlanu: number | null; nagranie: boolean } | null }): { stan: StanWykonania; procent: number | null; wg: "czas" | "TSS" | "serie" | null } {
+  // Siłownia bez nagrania z zegarka: czas i TSS są z planu, więc liczą się zrobione serie
+  if (wyk.silownia && !wyk.silownia.nagranie) {
+    const { serie, zPlanu } = wyk.silownia;
+    if (!zPlanu) return { stan: "zielony", procent: null, wg: null };
+    const procent = Math.min(100, Math.round((serie / zPlanu) * 100));
+    return { stan: procent >= 85 ? "zielony" : procent < 30 ? "czerwony" : "pomaranczowy", procent, wg: "serie" };
+  }
   const [p, w, wg] = plan.czas && wyk.czas ? ([plan.czas, wyk.czas, "czas"] as const) : plan.tss && wyk.tss ? ([plan.tss, wyk.tss, "TSS"] as const) : ([0, 0, null] as const);
   if (!wg) return { stan: "niebieski", procent: null, wg: null };
   const procent = Math.round((w / p) * 100);

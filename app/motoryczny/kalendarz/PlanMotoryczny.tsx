@@ -244,7 +244,7 @@ function KartaMotoryczna({ t, otworz, kopiuj, usun }: { t: TreningMotoryczny; ot
           )}
         </span>
         <span className="block text-[12px] text-szary">{t.program ? "program · " : ""}
-          {zrobiony ? "zrobiony" : w === "pominięty" ? "brak wykonania" : ile ? `ćwiczenia: ${ile}` : "bez rozpisanych ćwiczeń"}</span>
+          {zrobiony ? `zrobiony${zrobiony.silownia ? ` · serie ${zrobiony.silownia.serie}${zrobiony.silownia.zPlanu ? `/${zrobiony.silownia.zPlanu}` : ""}` : ""}` : w === "pominięty" ? "brak wykonania" : ile ? `ćwiczenia: ${ile}` : "bez rozpisanych ćwiczeń"}</span>
       </button>
       <span className="flex gap-3 text-[12px] font-bold">
         <button type="button" className="min-h-6 text-glowny" onClick={kopiuj}>

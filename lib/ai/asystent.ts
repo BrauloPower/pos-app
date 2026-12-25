@@ -1,6 +1,7 @@
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { wykonaniaSilowe } from "@/lib/silownia/wyniki-serwer";
 import { dodajDni, dzisiaj, krotkiDzien, poniedzialek } from "@/lib/daty";
 import { czas, type RodzajSportu } from "@/lib/format-sport";
 import { ocenaZ } from "@/lib/ocena";
@@ -81,7 +82,7 @@ async function wszystkieTreningi(supabase: SupabaseClient, id: string): Promise<
 async function kontekstDlaZawodnika(q: PytanieZawodnika, dzis: string): Promise<string> {
   const { supabase, athleteId: id, widoczny } = q;
   const pon = poniedzialek(dzis);
-  const [profil, progi, plan, planIcu, akt, zawody, forma, komentarze] = await Promise.all([
+  const [profil, progi, plan, planIcu, akt, zawody, forma, komentarze, silownia] = await Promise.all([
     supabase.from("athlete_profiles").select("sports, goals").eq("athlete_id", id).maybeSingle(),
     progiZawodnika(supabase, id),
     supabase.from("plan_items").select("id, day, sport, name, description, steps, duration_secs, tss_est").eq("athlete_id", id).gte("day", dodajDni(pon, -7)).lte("day", dodajDni(pon, 13)).order("day"),
@@ -90,11 +91,12 @@ async function kontekstDlaZawodnika(q: PytanieZawodnika, dzis: string): Promise<
     supabase.from("races").select("name, day, sport, distance, priority, goal").eq("athlete_id", id).gte("day", dzis).order("day").limit(6),
     supabase.from("wellness").select("day, ctl, atl").eq("athlete_id", id).lte("day", dzis).gte("day", dodajDni(dzis, -7)).order("day", { ascending: false }).limit(7),
     supabase.from("plan_comments").select("day, content").eq("athlete_id", id).eq("visible", true).gte("day", dodajDni(pon, -7)).lte("day", dodajDni(pon, 13)).order("day"),
+    wykonaniaSilowe(supabase, { zawodnik: id, od: dodajDni(pon, -7), do: dodajDni(pon, 13) }),
   ]);
   const dzien = (d: unknown) => `${d} (${krotkiDzien(d as string)})`;
   const miary = widoczneMiary(widoczny);
   const treningi = (akt.data ?? []) as unknown as (TreningR & { plan_id: string | null; app_plan_id: string | null; activity_feedback?: unknown })[];
-  const zrobione = new Set(treningi.flatMap((t) => [t.plan_id, t.app_plan_id]).filter(Boolean));
+  const zrobione = new Set([...treningi.flatMap((t) => [t.plan_id, t.app_plan_id]).filter(Boolean), ...silownia.keys()]);
   const tss = (x: unknown) => (widoczny("training_load") && x ? `, TSS ${Math.round(Number(x))}` : "");
   const stan = (x: Record<string, unknown>) => (zrobione.has(x.id as string) ? " — WYKONANY" : (x.day as string) < dzis ? " — brak wykonania w danych" : "");
   const wiersze = [

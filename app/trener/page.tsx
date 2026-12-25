@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireOnboarded, imieNazwisko, inicjaly } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { doliczSesje } from "@/lib/silownia/wyniki";
+import { wykonaniaSilowe } from "@/lib/silownia/wyniki-serwer";
 import { pobierzWskazniki } from "@/lib/wskazniki";
 import { dataPL, dodajDni, dzisiaj, numerTygodnia, poniedzialek } from "@/lib/daty";
 import { kolorRealizacji, liczbaPL, NAZWA_SPORTU, procent, rodzajSportu } from "@/lib/format-sport";
@@ -26,18 +28,19 @@ export default async function Pulpit() {
   const pon = poniedzialek(dzis);
   const od8 = dodajDni(pon, -49);
 
-  const [{ data: zawodnicy }, { data: obc }, { data: well }, { data: ostatnie }, { data: alerty }] = await Promise.all([
+  const [{ data: zawodnicy }, { data: obc }, { data: well }, { data: ostatnie }, { data: alerty }, silownia] = await Promise.all([
     supabase.from("profiles").select("id, first_name, last_name, email, onboarded_at, is_active").eq("role", "athlete").order("last_name"),
     supabase.rpc("load_by_day", { p_from: od8, p_to: dodajDni(pon, 6) }),
     supabase.from("wellness").select("athlete_id, day, ctl, atl, hrv").gte("day", dodajDni(dzis, -42)).order("day"),
     supabase.from("activities").select("athlete_id, day, name, sport, realization_pct").gte("day", dodajDni(dzis, -14)).order("start_local", { ascending: false }),
     supabase.from("alerts").select("id, athlete_id, day, title, detail, severity, activity_id").is("resolved_at", null).order("day", { ascending: false }).order("id", { ascending: false }).limit(40),
+    wykonaniaSilowe(supabase, { od: od8, do: dodajDni(pon, 6) }),
   ]);
 
   const lista = ((zawodnicy ?? []) as Pick<Profil, "id" | "first_name" | "last_name" | "email" | "onboarded_at" | "is_active">[]).filter((z) => z.is_active);
   const aktywni = lista.filter((z) => z.onboarded_at);
   const nazwa = new Map(lista.map((z) => [z.id, imieNazwisko(z)]));
-  const obciazenie = (obc ?? []) as Obciazenie[];
+  const obciazenie = doliczSesje((obc ?? []) as Obciazenie[], silownia.values());
   const wellness = (well ?? []) as Well[];
   const treningi = (ostatnie ?? []) as Ostatni[];
   const sygnaly = ((alerty ?? []) as Alert[]).filter((a) => nazwa.has(a.athlete_id));

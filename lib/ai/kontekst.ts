@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { wykonaniaSilowe } from "@/lib/silownia/wyniki-serwer";
 import { dataPL, dodajDni, dzisiaj, krotkiDzien, poniedzialek } from "@/lib/daty";
 import { czas, czasGodz, rodzajSportu } from "@/lib/format-sport";
 import { ocenaZ } from "@/lib/ocena";
@@ -93,12 +94,12 @@ export interface KontekstZawodnika {
 export async function kontekstZawodnika(supabase: SupabaseClient, id: string, dzis = dzisiaj()): Promise<KontekstZawodnika> {
   const pon = poniedzialek(dzis);
   const od6 = dodajDni(pon, -42);
-  const [profil, progi, { analiza, porownanie }, akt, plan, planIcu, well, notatki, zawody, pliki, pamiec, pytania, komentarze] = await Promise.all([
+  const [profil, progi, { analiza, porownanie }, akt, plan, planIcu, well, notatki, zawody, pliki, pamiec, pytania, komentarze, silownia] = await Promise.all([
     supabase.from("athlete_profiles").select("sports, birth_date, sex, goals").eq("athlete_id", id).maybeSingle(),
     progiZawodnika(supabase, id),
     analizaZawodnika(supabase, id, dzis),
     supabase.from("activities").select(KOLUMNY_TRENINGU).eq("athlete_id", id).gte("day", od6).lte("day", dzis).order("day"),
-    supabase.from("plan_items").select("day, sport, name, steps, duration_secs, tss_est").eq("athlete_id", id).gte("day", dodajDni(pon, -7)).lte("day", dodajDni(pon, 13)).order("day"),
+    supabase.from("plan_items").select("id, day, sport, name, steps, duration_secs, tss_est").eq("athlete_id", id).gte("day", dodajDni(pon, -7)).lte("day", dodajDni(pon, 13)).order("day"),
     supabase.from("planned_workouts").select("day, sport, name, moving_time, training_load").eq("athlete_id", id).is("external_id", null).gte("day", dodajDni(pon, -7)).lte("day", dodajDni(pon, 13)).order("day"),
     supabase.from("wellness").select("day, hrv, resting_hr, sleep_secs, sleep_score, fatigue, soreness, stress, mood, weight, ctl, atl, comments").eq("athlete_id", id).gte("day", dodajDni(dzis, -21)).lte("day", dzis).order("day"),
     supabase.from("weekly_notes").select("week_start, wellbeing, wellbeing_text, realization_text, next_week_tags, next_week_text").eq("athlete_id", id).order("week_start", { ascending: false }).limit(4),
@@ -107,6 +108,7 @@ export async function kontekstZawodnika(supabase: SupabaseClient, id: string, dz
     supabase.from("ai_memory").select(KOLUMNY_PAMIECI).eq("athlete_id", id).in("status", ["aktywna", "propozycja"]).order("created_at").limit(150),
     supabase.from("asystent_wiadomosci").select("created_at, content").eq("athlete_id", id).eq("role", "user").gte("created_at", `${dodajDni(dzis, -30)}T00:00:00Z`).order("id", { ascending: false }).limit(15),
     supabase.from("plan_comments").select("day, content").eq("athlete_id", id).gte("day", dodajDni(dzis, -28)).lte("day", dodajDni(dzis, 28)).order("day").limit(60),
+    wykonaniaSilowe(supabase, { zawodnik: id, od: dodajDni(pon, -7), do: dodajDni(pon, 13), zSeriami: true }),
   ]);
 
   const p = profil.data as { sports?: string[]; birth_date?: string | null; sex?: string | null; goals?: string | null } | null;
@@ -118,8 +120,12 @@ export async function kontekstZawodnika(supabase: SupabaseClient, id: string, dz
     const real = zT.map((a) => n(a.intervals_ok_pct) ?? n(a.realization_pct)).filter((x): x is number => x !== null);
     return `- tydzień od ${t}${t === pon ? " (bieżący, niepełny)" : ""}: ${zT.length} treningów, ${czasGodz(suma("moving_time"))}, TSS z treningów z danymi ${z(suma("training_load"))}, ${strefyTekst(s.sekundy)}${real.length ? `, śr. realizacja ${z(real.reduce((a, b) => a + b, 0) / real.length)}%` : ""}${s.bezDanych ? `, ${s.bezDanych} bez danych o strefach` : ""}`;
   });
+  const silowy = (idPlanu: string) => {
+    const s = silownia.get(idPlanu);
+    return s ? ` — ZROBIONY, serie ${s.serie}${s.zPlanu ? ` z ${s.zPlanu}` : ""}` : "";
+  };
   const planWiersze = [
-    ...((plan.data ?? []) as Record<string, unknown>[]).map((x) => ({ d: x.day as string, t: `${x.sport}: ${jednaLinia(x.name, 80)}, ${czas(n(x.duration_secs))}, TSS ${z(n(x.tss_est))}${krokiSkrotem(x.steps) ? ` | ${krokiSkrotem(x.steps)}` : ""}` })),
+    ...((plan.data ?? []) as Record<string, unknown>[]).map((x) => ({ d: x.day as string, t: `${x.sport}: ${jednaLinia(x.name, 80)}, ${czas(n(x.duration_secs))}, TSS ${z(n(x.tss_est))}${krokiSkrotem(x.steps) ? ` | ${krokiSkrotem(x.steps)}` : ""}${silowy(x.id as string)}` })),
     ...((planIcu.data ?? []) as Record<string, unknown>[]).map((x) => ({ d: x.day as string, t: `${x.sport}: ${jednaLinia(x.name, 80)}, ${czas(n(x.moving_time))}, TSS ${z(n(x.training_load))} (wpisane w intervals.icu)` })),
   ].sort((a, b) => (a.d < b.d ? -1 : 1));
   const ostatniaForma = [...((well.data ?? []) as Record<string, unknown>[])].reverse().find((w) => n(w.ctl) !== null);

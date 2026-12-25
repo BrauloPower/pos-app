@@ -668,7 +668,7 @@ function skrotNotatki(n: NonNullable<TydzienKalendarza["notatka"]>): string {
 }
 
 /** Zrobiony trening: czas i TSS względem planu, realizacja, RPE, samopoczucie i komentarz zawodnika. */
-function Zrobione({ w, plan, zawodnikId }: { w: Wykonanie; plan: { czas: number | null; tss: number | null }; zawodnikId: string }) {
+function Zrobione({ w, plan, zawodnikId, program }: { w: Wykonanie; plan: { czas: number | null; tss: number | null }; zawodnikId: string; program?: string | null }) {
   const [caly, setCaly] = useState(false);
   const ocena = ocenaWykonania(plan, w);
   // Ocena z aplikacji (1–10) zastępuje ogólne samopoczucie z intervals.icu
@@ -679,9 +679,9 @@ function Zrobione({ w, plan, zawodnikId }: { w: Wykonanie; plan: { czas: number 
   return (
     <div className="flex flex-col gap-0.5 text-[12px] leading-tight">
       <Link
-        href={`/trener/raport/${zawodnikId}?plan=1&a=${w.id}`}
+        href={w.id ? `/trener/raport/${zawodnikId}?plan=1&a=${w.id}` : `/trener/silownia?p=${program}#wyniki`}
         className="flex flex-wrap items-baseline gap-x-1.5 font-mono text-szary no-underline"
-        title={`Otwórz raport. Wykonane / plan: ${OPIS_STANU[ocena.stan]}${w.interwaly !== null ? `; interwały w zakresie: ${procent(w.interwaly)}` : ""}`}
+        title={`${w.id ? "Otwórz raport. Wykonane / plan" : "Otwórz wyniki. Zrobione serie"}: ${OPIS_STANU[ocena.stan]}${w.interwaly !== null ? `; interwały w zakresie: ${procent(w.interwaly)}` : ""}`}
       >
         {ocena.procent !== null ? (
           <b className="text-[13px] text-atrament">
@@ -691,14 +691,21 @@ function Zrobione({ w, plan, zawodnikId }: { w: Wykonanie; plan: { czas: number 
         ) : (
           <b className="text-[13px] text-atrament">✓</b>
         )}
-        {w.czas ? (
+        {w.czas && w.id ? (
           <span>
             <b className="text-atrament">{hmm(w.czas)}</b>
             {plan.czas ? `/${hmm(plan.czas)}` : ""}
           </span>
         ) : null}
       </Link>
-      {(w.tss !== null || w.realizacja !== null) && (
+      {w.silownia && (
+        <span className="font-mono text-szary">
+          serie <b className="text-atrament">{w.silownia.serie}</b>
+          {w.silownia.zPlanu ? `/${w.silownia.zPlanu}` : ""}
+        </span>
+      )}
+      {!w.id && w.tss !== null && <span className="font-mono text-szary" title="Bez nagrania z zegarka, więc TSS jest z planu">{liczbaPL(w.tss)} TSS z planu</span>}
+      {((w.id && w.tss !== null) || w.realizacja !== null) && (
         <span className="flex flex-wrap gap-x-1.5 font-mono text-szary *:whitespace-nowrap">
           {w.tss !== null && (
             <span title="TSS wykonany / zaplanowany">
@@ -816,7 +823,7 @@ function Karta({ e, zawodnikId, otworz, kopiuj, wytnij, usun }: { e: ElementPlan
         )}
         {kroki.length > 0 && !zrobiony?.slupki.length && <Schodki kroki={kroki} sport={e.sport} className="wykres-karty" />}
       </button>
-      {zrobiony && <Zrobione w={zrobiony} plan={plan} zawodnikId={zawodnikId} />}
+      {zrobiony && <Zrobione w={zrobiony} plan={plan} zawodnikId={zawodnikId} program={e.program} />}
       <span className="absolute top-0.5 right-0.5 hidden gap-1 rounded bg-panel px-0.5 text-[11px] font-bold group-hover/karta:flex">
         <button type="button" className="text-glowny" onClick={kopiuj} title="Kopiuj">
           kop.

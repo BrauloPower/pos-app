@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { doWyslania, moznaUsunac, poWyslaniu, type DaneZapisu, type OdpowiedzZapisu, type WpisTelefonu } from "@/lib/silownia/trening";
+import { adresTreningu, doWyslania, moznaUsunac, poWyslaniu, type DaneZapisu, type OdpowiedzZapisu, type PaczkaTreningu, type WpisTelefonu } from "@/lib/silownia/trening";
 
 // Serie wpisane na telefonie. Każda trafia najpierw tutaj, a potem na serwer; bez sieci czeka.
 // Klucz zawiera identyfikator zawodnika, więc ktoś inny zalogowany na tym telefonie nie wyśle cudzych wpisów.
@@ -58,6 +58,34 @@ export function useWpis(klucz: string): WpisTelefonu | null {
   );
   if (ostatni.t !== t) ostatni = { t, w: rozpakuj(t) };
   return ostatni.w;
+}
+
+/* ------------------------------ Plan otwartego treningu ------------------------------ */
+
+// Plan jednego, ostatnio otwartego treningu. Dzięki niemu ekran działa po odświeżeniu bez sieci.
+const PLAN = "pos-trening-plan";
+const doServiceWorkera = (wiadomosc: object) => void navigator.serviceWorker?.ready.then((r) => r.active?.postMessage(wiadomosc)).catch(() => {});
+
+export function zapamietajPlan(p: PaczkaTreningu): void {
+  try {
+    localStorage.setItem(PLAN, JSON.stringify(p));
+    doServiceWorkera({ typ: "trening", sciezka: adresTreningu(p.sesja, p.tydzien) });
+  } catch {}
+}
+export function zapomnijPlan(): void {
+  try {
+    if (localStorage.getItem(PLAN) === null) return;
+    localStorage.removeItem(PLAN);
+    doServiceWorkera({ typ: "trening-koniec" });
+  } catch {}
+}
+export function zapamietanyPlan(): PaczkaTreningu | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(PLAN) ?? "null") as PaczkaTreningu | null;
+    return p && Array.isArray(p.pozycje) && p.zasady ? p : null;
+  } catch {
+    return null;
+  }
 }
 
 /* ------------------------------ Wysyłka ------------------------------ */

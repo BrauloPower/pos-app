@@ -14,7 +14,7 @@ import { dataPL, dniTygodnia, dodajDni, dzisiaj, krotkiDzien, poniedzialek } fro
 import { czas, liczbaPL, NAZWA_SPORTU, procent, rodzajSportu, tempoLubPredkosc } from "@/lib/format-sport";
 import { NAZWA_ASYSTENTA } from "@/lib/moduly";
 import { PrzyciskTreningu } from "@/components/silownia/PrzyciskTreningu";
-import { statusySesji } from "@/lib/silownia/trening-serwer";
+import { stanySesji } from "@/lib/silownia/wyniki-serwer";
 import { kluczSesji } from "@/lib/silownia/trening";
 import { NowaZgodaZdrowie } from "@/components/NowaZgodaZdrowie";
 
@@ -59,8 +59,8 @@ export default async function StartZawodnika() {
 
   // Treningi siłowe z programu: dzisiejsze i zaczęte wcześniej w tym tygodniu
   const zProgramu = modulWidoczny(ustawienia, "trening_silowy", "zawodnik") ? (planTyg ?? []).filter((p) => p.program_session_id) : [];
-  const statusy = await statusySesji(supabase, ja.id, zProgramu.map((p) => p.program_session_id as string));
-  const statusPlanu = (p: { program_session_id?: unknown; program_week?: unknown }) => statusy.get(kluczSesji(p.program_session_id as string, p.program_week as number));
+  const statusy = await stanySesji(supabase, zProgramu.map((p) => p.program_session_id as string));
+  const statusPlanu = (p: { program_session_id?: unknown; program_week?: unknown }) => statusy.get(kluczSesji(p.program_session_id as string, p.program_week as number))?.status;
   const silownia = zProgramu.filter((p) => p.day === dzis || (p.day < dzis && statusPlanu(p) === "w_trakcie"));
 
   // siłownia ma własne okno, więc nie powtarza się na liście z intervals.icu

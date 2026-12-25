@@ -42,6 +42,14 @@ export interface DaneFirmy {
   file_categories?: string[];
   platnosci?: UstawieniaPlatnosci;
   ai?: UstawieniaAI;
+  silownia?: UstawieniaSilowni;
+}
+
+/** Podpowiedź ciężaru w treningu siłowym. */
+export interface UstawieniaSilowni {
+  krok_gorna?: number; // kg
+  krok_dolna?: number; // kg
+  zapas?: number; // powtórzenia w zapasie przy pierwszym doborze ciężaru
 }
 
 /** Agent AI: połączenie z Claude (klucz jest w Supabase Vault). */

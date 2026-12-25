@@ -44,9 +44,25 @@ export interface PaczkaTreningu {
   /** ostatni wcześniejszy trening z danym ćwiczeniem */
   poprzednie: Record<string, { dzien: string; serie: Wynik[] }>;
   wpis: { zakonczony: boolean; otwarty: boolean; start: string; serie: Record<string, Wynik[]> } | null;
+  /** zasady podpowiedzi ciężaru z Ustawień */
+  zasady: ZasadyProgresji;
   /** czas serwera przy odczycie; po nim telefon poznaje, które wpisy strona już zawiera */
   wczytano: string;
 }
+
+export interface ZasadyProgresji {
+  /** o ile kg rośnie ciężar po dojściu do górnej granicy powtórzeń */
+  gorna: number;
+  dolna: number;
+  /** ile powtórzeń w zapasie przy pierwszym doborze ciężaru */
+  zapas: number;
+}
+export const ZASADY_DOMYSLNE: ZasadyProgresji = { gorna: 1.25, dolna: 2.5, zapas: 3 };
+export const zasadyProgresji = (u?: { krok_gorna?: number; krok_dolna?: number; zapas?: number }): ZasadyProgresji => ({
+  gorna: u?.krok_gorna ?? ZASADY_DOMYSLNE.gorna,
+  dolna: u?.krok_dolna ?? ZASADY_DOMYSLNE.dolna,
+  zapas: u?.zapas ?? ZASADY_DOMYSLNE.zapas,
+});
 
 export const adresTreningu = (sesja: string, tydzien: number): string => `/zawodnik/silownia/${sesja}/${tydzien}`;
 export const kluczSesji = (sesja: string, tydzien: number): string => `${sesja}:${tydzien}`;
@@ -117,6 +133,26 @@ export function punktStartu(p: PaczkaTreningu, w: PozycjaTreningu, cw: string): 
   const ost = p.poprzednie[cw]?.serie[0];
   const ile = ost?.ile ?? w.od;
   return { ciezar: (cw === w.cw ? w.ciezar : null) ?? ost?.ciezar ?? null, ile: Math.min(w.doo, Math.max(w.od, ile)) };
+}
+
+/**
+ * Podpowiedź na ten trening: co trening o jedno powtórzenie więcej, a po dojściu do górnej granicy
+ * powrót do dolnej i większy ciężar. Ciężar wpisany przez trenera ma pierwszeństwo, wtedy nie podpowiadamy.
+ */
+export function podpowiedzCiezaru(p: PaczkaTreningu, w: PozycjaTreningu, cw: string): { ciezar: number | null; ile: number; opis: string } | { pierwszy: true; opis: string } | null {
+  const grupa = p.cwiczenia.find((c) => c.id === cw)?.progression_group ?? "brak";
+  if (grupa === "brak" || w.unit !== "reps" || (cw === w.cw && (w.ciezar !== null || w.procent !== null))) return null;
+  const ost = p.poprzednie[cw]?.serie ?? [];
+  if (!ost.length) return { pierwszy: true, opis: `Dobierz ciężar tak, żeby po serii zostały ${p.zasady.zapas} powtórzenia w zapasie.` };
+  // liczą się serie z planu; najsłabsza z nich mówi, czy można iść dalej
+  const robocze = ost.slice(0, w.serie);
+  const ciezar = robocze.reduce<number | null>((m, x) => (x.ciezar === null ? m : Math.max(m ?? 0, x.ciezar)), null);
+  const najmniej = Math.min(...robocze.map((x) => (x.ciezar === ciezar ? (x.ile ?? 0) : 0)));
+  if (robocze.length < w.serie || najmniej < w.od) return { ciezar, ile: w.od, opis: "Ten sam ciężar, najpierw wszystkie serie z planu." };
+  if (najmniej < w.doo) return { ciezar, ile: najmniej + 1, opis: "Ten sam ciężar, jedno powtórzenie więcej." };
+  if (ciezar === null) return { ciezar, ile: w.doo, opis: "Górna granica powtórzeń. Spróbuj z dodatkowym ciężarem." };
+  const krok = grupa === "gorna" ? p.zasady.gorna : p.zasady.dolna;
+  return { ciezar: ciezar + krok, ile: w.od, opis: `Górna granica zrobiona, więc ${liczba(krok)} kg więcej.` };
 }
 
 /** Wartości w polach serii: wpisane, z poprzedniej serii albo podpowiedziane. */

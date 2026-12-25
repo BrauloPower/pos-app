@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { dodajDni, poniedzialek } from "@/lib/daty";
 import { rodzajSportu } from "@/lib/format-sport";
 import { ocenaZ } from "@/lib/ocena";
+import { wykonaniaSilowe } from "@/lib/silownia/wyniki-serwer";
 import { analizuj, type Analiza } from "./analiza";
 import { brakujacyTss } from "./obciazenie";
 import { DNI_3_MIES, porownaj, type Porownanie } from "./porownanie";
@@ -12,7 +13,7 @@ import { strefyTreningu } from "./strefy-czas";
 export async function analizaZawodnika(supabase: SupabaseClient, athleteId: string, dzis: string): Promise<{ analiza: Analiza; porownanie: Porownanie }> {
   const od = dodajDni(poniedzialek(dzis), -DNI_3_MIES);
   const od14 = dodajDni(dzis, -14);
-  const [akt, well, plan, planIcu, notatka, zawody, reguly, pierwszy] = await Promise.all([
+  const [akt, well, plan, planIcu, notatka, zawody, reguly, pierwszy, silownia] = await Promise.all([
     supabase.from("activities").select("id, day, sport, moving_time, training_load, realization_pct, intervals_ok_pct, rpe, feel, plan_id, app_plan_id, power_zone_times, hr_zone_times, activity_feedback(feel, fatigue)").eq("athlete_id", athleteId).gte("day", od).lte("day", dzis),
     supabase.from("wellness").select("day, hrv, resting_hr, sleep_secs, ctl, atl").eq("athlete_id", athleteId).gte("day", dodajDni(od, -1)).lte("day", dzis),
     supabase.from("plan_items").select("id, day").eq("athlete_id", athleteId).gte("day", od14).lt("day", dzis),
@@ -21,10 +22,12 @@ export async function analizaZawodnika(supabase: SupabaseClient, athleteId: stri
     supabase.from("races").select("name, day, priority").eq("athlete_id", athleteId).gte("day", dzis).lte("day", dodajDni(dzis, 14)),
     supabase.from("alert_rules").select("key, threshold"),
     supabase.from("activities").select("day").eq("athlete_id", athleteId).order("day").limit(1),
+    wykonaniaSilowe(supabase, { zawodnik: athleteId, od, do: dzis }),
   ]);
   const n = (x: unknown) => (x === null || x === undefined || !Number.isFinite(Number(x)) ? null : Number(x));
   const prog = (klucz: string, domyslnie: number) => n((reguly.data ?? []).find((r) => r.key === klucz)?.threshold) ?? domyslnie;
-  const zrobione = new Set((akt.data ?? []).flatMap((a) => [a.plan_id, a.app_plan_id]).filter(Boolean) as string[]);
+  const zrobione = new Set([...(akt.data ?? []).flatMap((a) => [a.plan_id, a.app_plan_id]).filter(Boolean), ...silownia.keys()] as string[]);
+  const bezNagrania = [...silownia.values()].filter((s) => !s.nagranie).map((s) => ({ day: s.day, tss: s.tss ?? 0 }));
   const well2 = (well.data ?? []).map((x) => ({ day: x.day as string, hrv: n(x.hrv), tetno: n(x.resting_hr), sen: n(x.sleep_secs), ctl: n(x.ctl), atl: n(x.atl) }));
   const brak = brakujacyTss((akt.data ?? []).map((a) => ({ id: a.id as string, day: a.day as string, tss: n(a.training_load) })), well2, dzis);
   const treningi = (akt.data ?? []).map((a) => ({
@@ -42,7 +45,7 @@ export async function analizaZawodnika(supabase: SupabaseClient, athleteId: stri
   }));
   const porownanie = porownaj(
     treningi,
-    [...treningi.map((t) => ({ day: t.day, tss: t.tss ?? 0 })), ...[...brak.dni].map(([day, tss]) => ({ day, tss }))],
+    [...treningi.map((t) => ({ day: t.day, tss: t.tss ?? 0 })), ...[...brak.dni].map(([day, tss]) => ({ day, tss })), ...bezNagrania],
     well2,
     (pierwszy.data?.[0]?.day as string | undefined) ?? null,
     dzis
@@ -52,6 +55,7 @@ export async function analizaZawodnika(supabase: SupabaseClient, athleteId: stri
     treningi: [
       ...treningi.map((t) => ({ day: t.day, tss: t.tss, realizacja: t.realizacja, rpe: t.rpe, odczucie: t.odczucie, samopoczucie: t.samopoczucie, zmeczenie: t.zmeczenie, strefy: rodzajSportu(t.sport) === "silownia" ? null : (strefyTreningu(t)?.sekundy ?? null) })),
       ...[...brak.dni].map(([day, tss]) => ({ day, tss, realizacja: null, rpe: null, odczucie: null })),
+      ...bezNagrania.map((s) => ({ ...s, realizacja: null, rpe: null, odczucie: null })),
     ],
     wellness: well2,
     plan: [...(plan.data ?? []), ...(planIcu.data ?? [])].map((p) => ({ day: p.day as string, zrobiony: zrobione.has(p.id as string) })),

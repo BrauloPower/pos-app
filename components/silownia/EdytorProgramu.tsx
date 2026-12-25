@@ -12,6 +12,8 @@ import {
   MAKS_SESJI, MAKS_TYGODNI, normalizujGrupy, nowaPozycja, nowaSesja, nowyKlucz, porzadkujTempo, pustyCel, zFormularza,
   type BladPola, type CelForm, type Maksimum, type PozycjaForm, type Program, type ProgramForm, type Rozgrzewka, type SesjaForm,
 } from "@/lib/silownia/programy";
+import { skrotSerii, type SeriaWyniku, type WynikiProgramu } from "@/lib/silownia/wyniki";
+import { WynikiTreningow } from "./WynikiTreningow";
 import { OknoMaksimum, type Osoba } from "./Maksima";
 import { Okno } from "./Okno";
 import { Przypisz, type Grupa, type Trwajacy } from "./Przypisz";
@@ -31,6 +33,7 @@ export function EdytorProgramu({
   cwiczenia: poczatkowe,
   rozgrzewki,
   maksima,
+  wyniki,
   dzis,
 }: {
   baza: string;
@@ -42,6 +45,8 @@ export function EdytorProgramu({
   cwiczenia: CwiczenieNaLiscie[];
   rozgrzewki: Rozgrzewka[];
   maksima: Maksimum[];
+  /** tylko w programie zawodnika */
+  wyniki: WynikiProgramu | null;
   dzis: string;
 }) {
   const router = useRouter();
@@ -108,6 +113,8 @@ export function EdytorProgramu({
 
   const maks = useMemo(() => aktualneMaksima(maksima), [maksima]);
   const nazwy = useMemo(() => new Map(cwiczenia.map((c) => [c.id, c])), [cwiczenia]);
+  /** „wiersz:tydzień” → zrobione serie */
+  const zrobione = useMemo(() => new Map((wyniki?.treningi ?? []).flatMap((t) => t.pozycje.map((p) => [`${p.wiersz}:${t.tydzien}`, p.serie] as [string, SeriaWyniku[]]))), [wyniki]);
   const zle = useMemo(() => new Map(bledy.map((b) => [`${b.wiersz ?? b.sesja ?? ""}:${b.pole}`, b.tekst])), [bledy]);
   const blad = (klucz: string | null, pole: string) => (zle.has(`${klucz ?? ""}:${pole}`) ? { "aria-invalid": true as const, title: zle.get(`${klucz ?? ""}:${pole}`) } : {});
   const zlyStyl = " aria-invalid:border-ostrzezenie aria-invalid:bg-ostrzezenie-tlo";
@@ -380,6 +387,11 @@ export function EdytorProgramu({
                             <span className="flex flex-col pt-1 leading-tight">
                               <b>{nazwa}</b>
                               {c?.name_pl && <span className="text-[12px] text-szary">({c.name_pl})</span>}
+                              {wyniki?.ostatnio[w.exercise_id] && (
+                                <span className="text-[12px] text-szary">
+                                  ostatnio {dataPL(wyniki.ostatnio[w.exercise_id].dzien)}: <span className="font-mono text-atrament">{skrotSerii(wyniki.ostatnio[w.exercise_id].serie)}</span>
+                                </span>
+                              )}
                               {w.load_unit === "procent" && zawodnik && (
                                 <button type="button" className={`self-start text-[12px] font-semibold ${m ? "text-glowny" : "text-ostrzezenie"}`} onClick={() => setMaksDla(w.exercise_id)}>
                                   {m ? `maks. ${liczba(m.max_kg)} kg` : "wpisz maksimum"}
@@ -428,6 +440,8 @@ export function EdytorProgramu({
                           </td>
                           {tygodnie.map((t) => {
                             const x = w.cele[t] ?? pustyCel();
+                            const zrob = w.id ? zrobione.get(`${w.id}:${t}`) : undefined;
+                            const inne = zrob?.find((y) => y.cw !== w.exercise_id);
                             const pct = w.load_unit === "procent" && m ? czytajLiczbe(x.ciezar, 1, 150) : null;
                             return (
                               <td key={t} className={`px-1 py-1.5 ${t === teraz ? "bg-blekit/40" : ""} ${teraz && t < teraz ? "opacity-55" : ""}`}>
@@ -436,6 +450,12 @@ export function EdytorProgramu({
                                   {pct ? <span className="text-center font-mono text-[11px] text-glowny">{liczba(kilogramy(pct, m!.max_kg))} kg</span> : null}
                                   {rpe && <input data-kol={`r${t}`} className={`${MALE} text-[12px]${zlyStyl}`} inputMode="decimal" value={x.rpe} maxLength={4} placeholder="RPE" aria-label={`Tydzień ${t}, RPE: ${nazwa}`} onChange={(e) => cel(i, t, { rpe: e.target.value })} {...blad(w.klucz, `r${t}`)} />}
                                   {serie && <input data-kol={`s${t}`} className={`${MALE} text-[12px]${zlyStyl}`} value={x.serie} maxLength={14} placeholder={`${w.serie || "3"}x${w.powt || "8"}`} aria-label={`Tydzień ${t}, inne serie: ${nazwa}`} onChange={(e) => cel(i, t, { serie: e.target.value })} {...blad(w.klucz, `s${t}`)} />}
+                                  {zrob && (
+                                    <span className="rounded bg-ok-tlo px-1 py-0.5 text-center font-mono text-[11px] leading-tight text-ok" title={`Zrobione: ${skrotSerii(zrob)}${inne ? `. Zamienione na: ${nazwy.get(inne.cw)?.name ?? "łatwiejszy wariant"}` : ""}`}>
+                                      {skrotSerii(zrob, "")}
+                                      {inne && "*"}
+                                    </span>
+                                  )}
                                 </span>
                               </td>
                             );
@@ -480,6 +500,8 @@ export function EdytorProgramu({
           </fieldset>
         )}
       </div>
+
+      {wyniki && program.status !== "szkic" && <WynikiTreningow treningi={wyniki.treningi} sesje={new Map(program.sesje.map((x) => [x.id!, x.label]))} nazwy={nazwy} />}
 
       <div className="flex flex-wrap gap-4 px-2 text-sm font-bold">
         {program.status === "aktywny" && (

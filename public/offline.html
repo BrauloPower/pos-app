@@ -9,6 +9,7 @@ body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:c
 img{width:96px;height:96px}
 h1{font-size:22px;margin:16px 0 8px}
 p{color:#A8BED0;font-size:15px;margin:0 0 20px}
+a{color:#7DD3F7;font-weight:700}
 button{min-height:44px;padding:0 22px;border:0;border-radius:999px;background:#fff;color:#04121F;font-weight:700;font-size:15px}
 </style>
 </head>
@@ -17,7 +18,17 @@ button{min-height:44px;padding:0 22px;border:0;border-radius:999px;background:#f
 <img src="/logo.png" alt="">
 <h1>Brak połączenia z internetem</h1>
 <p>Aplikacja potrzebuje internetu. Sprawdź połączenie i spróbuj ponownie.</p>
+<p id="trening" hidden><a>Wróć do treningu siłowego</a></p>
 <button type="button" onclick="location.reload()">Spróbuj ponownie</button>
+<script>
+// Trening otwarty wcześniej z siecią działa też bez niej
+if (window.caches) caches.match("/__trening").then(function (r) { return r && r.text(); }).then(function (adres) {
+  if (!adres || adres.indexOf("/zawodnik/silownia/") !== 0) return;
+  var p = document.getElementById("trening");
+  p.firstChild.href = adres;
+  p.hidden = false;
+}).catch(function () {});
+</script>
 </main>
 </body>
 </html>

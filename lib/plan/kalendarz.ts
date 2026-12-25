@@ -6,13 +6,15 @@ import { parsujKroki, skrot } from "@/lib/plan/kroki";
 import { brakujacyTss } from "@/lib/plan/obciazenie";
 import { ILE_STREF, slupkiPlanu, slupkiWykonania, strefyPlanu, sumaStref, type Slupek, type SumaStref } from "@/lib/plan/strefy-czas";
 import { pobierzWskazniki } from "@/lib/wskazniki";
+import { wykonaniaSilowe } from "@/lib/silownia/wyniki-serwer";
 import type { Notatka } from "@/components/plan/NotatkaPodglad";
 
 // Dane kalendarza trenera dla zakresu tygodni (pobierane także przy przewijaniu).
 
 /** Co zawodnik zrobił i napisał – widoczne pod treningiem bez otwierania raportu. */
 export interface Wykonanie {
-  id: string;
+  id: string | null; // null = siłownia bez nagrania z zegarka (czas i TSS z planu)
+  silownia: { serie: number; zPlanu: number | null; nagranie: boolean } | null;
   realizacja: number | null;
   interwaly: number | null; // % czasu interwałów w zakresie planu
   tss: number | null;
@@ -89,7 +91,7 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
   // Tygodnie doczytane z przyszłości: do prognozy formy potrzebny jest też plan od dziś do ich początku
   const przed = dodajDni(odPon, -1);
   const luka = odPon > dzis;
-  const [widoczny, plan, intervals, akt, zawody, notatki, ctl, ctlStart, planLuki, intervalsLuki, komentarze] = await Promise.all([
+  const [widoczny, plan, intervals, akt, zawody, notatki, ctl, ctlStart, planLuki, intervalsLuki, komentarze, silownia] = await Promise.all([
     pobierzWskazniki(),
     supabase
       .from("plan_items")
@@ -119,6 +121,7 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
     luka ? supabase.from("plan_items").select("day, tss_est").eq("athlete_id", athleteId).gte("day", dzis).lte("day", przed) : { data: [] },
     luka ? supabase.from("planned_workouts").select("day, training_load").eq("athlete_id", athleteId).is("external_id", null).gte("day", dzis).lte("day", przed) : { data: [] },
     supabase.from("plan_comments").select("id, day, content, visible").eq("athlete_id", athleteId).gte("day", odPon).lte("day", koniec).order("created_at"),
+    wykonaniaSilowe(supabase, { zawodnik: athleteId, od: odPon, do: koniec, zSeriami: true }),
   ]);
 
   // Treningi ze Stravy przychodzą bez danych – TSS odtwarzamy z ATL
@@ -141,6 +144,7 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
   };
   const wykonanieZ = (a: (typeof aktywnosci)[number]): Wykonanie => ({
     id: a.id as string,
+    silownia: null,
     ocena: zOceny(a),
     realizacja: a.realization_pct as number | null,
     interwaly: a.intervals_ok_pct as number | null,
@@ -178,7 +182,9 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
       .filter((p) => wTyg(p.day as string))
       .map((p) => {
         const hash = skrot(p as Parameters<typeof skrot>[0]);
-        const wyk = aktywnosci.find((a) => a.app_plan_id === p.id);
+        const sil = silownia.get(p.id as string);
+        const wyk = aktywnosci.find((a) => a.app_plan_id === p.id || a.id === sil?.nagranie);
+        const serie = sil ? { serie: sil.serie, zPlanu: sil.zPlanu, nagranie: !!wyk } : null;
         return {
           id: p.id as string,
           day: p.day as string,
@@ -193,14 +199,16 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
           tss_est: p.tss_est as number | null,
           wysylka: !p.sent_at ? "niewysłany" : p.sent_hash === hash ? "wysłany" : "zmieniony",
           wykonanie: wyk
-            ? wykonanieZ(wyk)
-            : (p.day as string) < dzis
+            ? { ...wykonanieZ(wyk), silownia: serie }
+            : sil
+              ? { id: null, silownia: serie, realizacja: null, interwaly: null, tss: sil.tss, czas: sil.czas, rpe: null, odczucie: null, komentarz: null, ocena: null, slupki: [] }
+              : (p.day as string) < dzis
               ? "pominięty"
               : null,
         };
       });
 
-    const powiazane = new Set(elementy.map((e) => (e.wykonanie && typeof e.wykonanie === "object" ? e.wykonanie.id : "")));
+    const powiazane = new Set(elementy.map((e) => (e.wykonanie && typeof e.wykonanie === "object" ? (e.wykonanie.id ?? "") : "")));
     const inne: InnyWpis[] = [];
     for (const p of (intervals.data ?? []).filter((x) => wTyg(x.day as string))) {
       const wyk = aktywnosci.find((a) => a.plan_id === p.id);
@@ -233,7 +241,9 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
     }
 
     const aktT = aktywnosci.filter((a) => wTyg(a.day as string));
-    const tssWyk = surowe.filter((a) => wTyg(a.day as string)).reduce((s, a) => s + ((a.training_load as number) ?? 0), 0) + [...brak.dni].reduce((s, [d, x]) => s + (wTyg(d) ? x : 0), 0);
+    // siłownia zapisana tylko w aplikacji: czas i TSS z planu
+    const bezNagrania = elementy.flatMap((e) => (e.wykonanie && typeof e.wykonanie === "object" && !e.wykonanie.id ? [e.wykonanie] : []));
+    const tssWyk = surowe.filter((a) => wTyg(a.day as string)).reduce((s, a) => s + ((a.training_load as number) ?? 0), 0) + [...brak.dni].reduce((s, [d, x]) => s + (wTyg(d) ? x : 0), 0) + bezNagrania.reduce((s, x) => s + (x.tss ?? 0), 0);
     const intT = (intervals.data ?? []).filter((p) => wTyg(p.day as string));
     const doDzis = elementy.filter((e) => e.day <= dzis);
     const real = aktT.map((a) => a.realization_pct as number | null).filter((x): x is number => x !== null);
@@ -264,7 +274,7 @@ export async function daneKalendarza(supabase: SupabaseClient, athleteId: string
         tssPlan: elementy.reduce((s, e) => s + (e.tss_est ?? 0), 0) + intT.reduce((s, p) => s + ((p.training_load as number) ?? 0), 0),
         tssWyk,
         czasPlan: elementy.reduce((s, e) => s + (e.duration_secs ?? 0), 0) + intT.reduce((s, p) => s + ((p.moving_time as number) ?? 0), 0),
-        czasWyk: aktT.reduce((s, a) => s + ((a.moving_time as number) ?? 0), 0),
+        czasWyk: aktT.reduce((s, a) => s + ((a.moving_time as number) ?? 0), 0) + bezNagrania.reduce((s, x) => s + (x.czas ?? 0), 0),
         wykonane: doDzis.filter((e) => e.wykonanie && typeof e.wykonanie === "object").length,
         doWykonania: doDzis.length,
         realizacja: real.length ? real.reduce((s, x) => s + x, 0) / real.length : null,
