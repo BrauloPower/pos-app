@@ -3,6 +3,8 @@ import { requireOnboarded, imieNazwisko, inicjaly } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { dataPL, dodajDni, dzisiaj, numerTygodnia, poniedzialek } from "@/lib/daty";
 import { czasGodz, liczbaPL } from "@/lib/format-sport";
+import { UwagiBezOdpowiedzi } from "@/components/silownia/UwagiZawodnikow";
+import { uwagiBezOdpowiedzi } from "@/lib/silownia/ocena-serwer";
 import { doliczSesje } from "@/lib/silownia/wyniki";
 import { wykonaniaSilowe } from "@/lib/silownia/wyniki-serwer";
 import { formaTeraz, stanFormy, tygodnieObciazenia, type FormaDnia, type ObciazenieDnia } from "@/lib/plan/forma";
@@ -22,12 +24,13 @@ export default async function MoiZawodnicy() {
   const od = dodajDni(pon, -7 * (TYGODNI - 1));
   const pony = Array.from({ length: TYGODNI }, (_, i) => dodajDni(od, 7 * i));
 
-  const [{ data }, { data: obc }, { data: forma }, { data: alerty }, silownia] = await Promise.all([
+  const [{ data }, { data: obc }, { data: forma }, { data: alerty }, silownia, uwagi] = await Promise.all([
     supabase.from("profiles").select("id, first_name, last_name, email").eq("role", "athlete").eq("is_active", true).order("last_name"),
     supabase.rpc("load_by_day", { p_from: od, p_to: dodajDni(pon, 6) }),
     supabase.rpc("sc_forma", { p_from: dodajDni(od, -1), p_to: dzis }),
     supabase.from("alerts").select("id, athlete_id, day, title, detail, severity").is("resolved_at", null).gte("day", dodajDni(dzis, -14)).order("day", { ascending: false }),
     wykonaniaSilowe(supabase, { od, do: dodajDni(pon, 6) }),
+    uwagiBezOdpowiedzi(supabase),
   ]);
   const obciazenie = doliczSesje((obc ?? []) as ObciazenieDnia[], silownia.values());
   const zawodnicy = (data ?? []) as Pick<Profil, "id" | "first_name" | "last_name" | "email">[];
@@ -35,6 +38,13 @@ export default async function MoiZawodnicy() {
   return (
     <>
       <h1 className="m-0 text-2xl font-extrabold tracking-[-0.03em]">Cześć{ja.first_name ? `, ${ja.first_name}` : ""}</h1>
+
+      {uwagi.length > 0 && (
+        <section id="uwagi" className="karta flex scroll-mt-20 flex-col gap-3">
+          <h2 className="naglowek">Uwagi zawodników bez odpowiedzi</h2>
+          <UwagiBezOdpowiedzi uwagi={uwagi} baza="/motoryczny" />
+        </section>
+      )}
 
       {zawodnicy.length === 0 && (
         <p className="karta m-0 text-sm text-szary">Trener główny nie przypisał Ci jeszcze zawodników.</p>
