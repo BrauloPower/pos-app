@@ -16,15 +16,16 @@ const suma = (t: (number | null | undefined)[]) => t.reduce<number>((a, b) => a 
 export function RaportTygodnia({ d, widoczny, hrefTreningu }: { d: Dane; widoczny: (k: string) => boolean; hrefTreningu: (id: string) => string }) {
   const dni = dniTygodnia(d.pon);
   const planDoDzis = d.plan.filter((p) => p.day <= d.doDnia);
-  const wykonaneDoDzis = planDoDzis.filter((p) => p.paired_activity_id || d.aktywnosci.some((a) => a.plan_id === p.id));
-  const wykonaneCalosc = d.plan.filter((p) => p.paired_activity_id || d.aktywnosci.some((a) => a.plan_id === p.id));
+  const wykonaneDoDzis = planDoDzis.filter((p) => p.paired_activity_id || p.silownia || d.aktywnosci.some((a) => a.plan_id === p.id));
+  const wykonaneCalosc = d.plan.filter((p) => p.paired_activity_id || p.silownia || d.aktywnosci.some((a) => a.plan_id === p.id));
 
   const realizacje = d.aktywnosci.map((a) => a.realization_pct);
   const interwaly = d.aktywnosci.map((a) => a.intervals_ok_pct);
-  const tssWyk = suma(d.aktywnosci.map((a) => a.training_load));
+  const bezNagrania = d.plan.flatMap((p) => (p.silownia && !p.silownia.nagranie ? [p.silownia] : [])); // czas i TSS z planu
+  const tssWyk = suma([...d.aktywnosci.map((a) => a.training_load), ...bezNagrania.map((s) => s.tss)]);
   const tssPlan = suma(d.plan.map((p) => p.training_load));
   const tssPlanDoDzis = suma(planDoDzis.map((p) => p.training_load));
-  const czasWyk = suma(d.aktywnosci.map((a) => a.moving_time));
+  const czasWyk = suma([...d.aktywnosci.map((a) => a.moving_time), ...bezNagrania.map((s) => s.czas)]);
   const czasPlan = suma(d.plan.map((p) => p.moving_time));
 
   // Czas w zakresach (ważony czasem treningów z planem)
@@ -38,6 +39,10 @@ export function RaportTygodnia({ d, widoczny, hrefTreningu }: { d: Dane; widoczn
     const r = rodzajSportu(a.sport);
     const v = sporty.get(r) ?? { n: 0, s: 0, tss: 0 };
     sporty.set(r, { n: v.n + 1, s: v.s + (a.moving_time ?? 0), tss: v.tss + (a.training_load ?? 0) });
+  }
+  for (const x of bezNagrania) {
+    const v = sporty.get("silownia") ?? { n: 0, s: 0, tss: 0 };
+    sporty.set("silownia", { n: v.n + 1, s: v.s + (x.czas ?? 0), tss: v.tss + (x.tss ?? 0) });
   }
   const strefyMocy = d.aktywnosci.reduce<number[]>((acc, a) => {
     strefy(a.power_zone_times).forEach((s, i) => (acc[i] = (acc[i] ?? 0) + s));
@@ -100,7 +105,7 @@ export function RaportTygodnia({ d, widoczny, hrefTreningu }: { d: Dane; widoczn
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Kafel etykieta="TSS wyk. / plan" wartosc={`${liczbaPL(tssWyk)} / ${liczbaPL(tssPlan)}`} pod={d.biezacy ? `plan do dziś: ${liczbaPL(tssPlanDoDzis)}` : undefined} />
           <Kafel etykieta="Czas wyk. / plan" wartosc={`${czasGodz(czasWyk)}`} pod={`plan: ${czasGodz(czasPlan)}`} />
-          <Kafel etykieta="Treningi" wartosc={String(d.aktywnosci.length)} pod={`zaplanowane: ${d.plan.length}`} />
+          <Kafel etykieta="Treningi" wartosc={String(d.aktywnosci.length + bezNagrania.length)} pod={`zaplanowane: ${d.plan.length}`} />
           <Kafel etykieta="Fitness (CTL)" wartosc={liczbaPL(d.pmc.at(-1)?.ctl ?? null)} pod={`forma (TSB): ${liczbaPL(d.pmc.at(-1) && d.pmc.at(-1)!.ctl !== null && d.pmc.at(-1)!.atl !== null ? d.pmc.at(-1)!.ctl! - d.pmc.at(-1)!.atl! : null)}`} />
         </div>
         <h3 className="m-0 mt-2 text-sm font-bold">TSS dzień po dniu</h3>
@@ -108,7 +113,7 @@ export function RaportTygodnia({ d, widoczny, hrefTreningu }: { d: Dane; widoczn
           opis="TSS wykonany i planowany w kolejnych dniach tygodnia"
           dane={dni.map((dz) => ({
             etykieta: krotkiDzien(dz),
-            wyk: suma(d.aktywnosci.filter((a) => a.day === dz).map((a) => a.training_load)) || null,
+            wyk: suma([...d.aktywnosci.filter((a) => a.day === dz).map((a) => a.training_load), ...bezNagrania.filter((s) => s.day === dz).map((s) => s.tss)]) || null,
             plan: suma(d.plan.filter((p) => p.day === dz).map((p) => p.training_load)) || null,
             dzis: dz === d.doDnia && d.biezacy,
           }))}
@@ -139,8 +144,9 @@ export function RaportTygodnia({ d, widoczny, hrefTreningu }: { d: Dane; widoczn
                   if (!wiersze) return null;
                   return Array.from({ length: wiersze }, (_, i) => {
                     const p = plany[i];
-                    const a = akt.find((x) => p && x.plan_id === p.id) ?? akt[i];
-                    const pominiety = p && !a && dz < d.doDnia;
+                    const sil = p?.silownia && !p.silownia.nagranie ? p.silownia : null;
+                    const a = akt.find((x) => p && x.plan_id === p.id) ?? (sil ? undefined : akt[i]);
+                    const pominiety = p && !a && !sil && dz < d.doDnia;
                     return (
                       <tr key={`${dz}-${i}`} className="border-b border-linia">
                         <td className="p-2 font-mono text-xs">{i === 0 ? `${krotkiDzien(dz)} ${dataPL(dz)}` : ""}</td>
@@ -150,6 +156,11 @@ export function RaportTygodnia({ d, widoczny, hrefTreningu }: { d: Dane; widoczn
                             <Link href={hrefTreningu(a.id)} className="font-semibold">
                               {a.name ?? NAZWA_SPORTU[rodzajSportu(a.sport)]}
                             </Link>
+                          ) : sil ? (
+                            <span title="Zapisany w aplikacji, bez nagrania z zegarka. Czas i TSS są z planu.">
+                              zrobiony · serie {sil.serie}
+                              {sil.zPlanu ? `/${sil.zPlanu}` : ""}
+                            </span>
                           ) : pominiety ? (
                             <span className="font-semibold text-ostrzezenie">pominięty</span>
                           ) : (
@@ -157,11 +168,11 @@ export function RaportTygodnia({ d, widoczny, hrefTreningu }: { d: Dane; widoczn
                           )}
                         </td>
                         <td className="p-2 text-right font-mono">
-                          {liczbaPL(a?.training_load ?? null)}
+                          {liczbaPL(a?.training_load ?? sil?.tss ?? null)}
                           <span className="text-szary"> / {liczbaPL(p?.training_load ?? null)}</span>
                         </td>
                         <td className="p-2 text-right font-mono">
-                          {czas(a?.moving_time ?? null)}
+                          {czas(a?.moving_time ?? sil?.czas ?? null)}
                           <span className="text-szary"> / {czas(p?.moving_time ?? null)}</span>
                         </td>
                         <td className="p-2 text-right font-mono">{procent(a?.realization_pct ?? null)}</td>
