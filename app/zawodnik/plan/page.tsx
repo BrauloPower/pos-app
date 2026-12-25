@@ -12,7 +12,7 @@ import { ocenaZ } from "@/lib/ocena";
 import { CwiczeniaZFilmem } from "@/components/silownia/CwiczeniaZFilmem";
 import { POLA_CWICZENIA, type Cwiczenie } from "@/lib/silownia/cwiczenia";
 import { PrzyciskTreningu } from "@/components/silownia/PrzyciskTreningu";
-import { statusySesji } from "@/lib/silownia/trening-serwer";
+import { stanySesji } from "@/lib/silownia/wyniki-serwer";
 import { kluczSesji } from "@/lib/silownia/trening";
 import { getAppSettings, modulWidoczny } from "@/lib/settings";
 import { parsujCwiczenia } from "@/lib/plan/cwiczenia";
@@ -47,7 +47,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
   const zBiblioteki = (plan ?? []).some((x) => parsujCwiczenia(x.exercises).some((c) => c.cw));
   const [{ data: cw }, statusy, ustawienia] = await Promise.all([
     zBiblioteki ? supabase.from("exercises").select(POLA_CWICZENIA) : { data: [] },
-    statusySesji(supabase, ja.id, (plan ?? []).map((x) => x.program_session_id as string | null)),
+    stanySesji(supabase, (plan ?? []).map((x) => x.program_session_id as string | null)),
     getAppSettings(),
   ]);
   const silownia = modulWidoczny(ustawienia, "trening_silowy", "zawodnik");
@@ -107,7 +107,7 @@ export default async function PlanZawodnika({ searchParams }: { searchParams: Pr
             const kroki = rozwin(struktura);
             const wyk = a.find((y) => y.app_plan_id === x.id);
             const sesja = x.program_session_id ? { id: x.program_session_id as string, tydzien: x.program_week as number } : null;
-            const status = sesja ? statusy.get(kluczSesji(sesja.id, sesja.tydzien)) : undefined;
+            const status = sesja ? statusy.get(kluczSesji(sesja.id, sesja.tydzien))?.status : undefined;
             return (
               <div key={x.id as string} className="flex flex-col gap-2">
               <details className="group">
