@@ -1,7 +1,7 @@
 // Wyniki treningów siłowych u trenerów: co z planu jest zrobione i jakie były serie.
 import { rodzajSportu } from "@/lib/format-sport";
 import { czyNaglowek, parsujCwiczenia } from "@/lib/plan/cwiczenia";
-import type { OcenaSesji } from "./ocena";
+import type { OcenaSesji, OdpowiedzWpisu, UwagiSesji } from "./ocena";
 import { liczba, type Jednostka } from "./programy";
 import { kluczSesji } from "./trening";
 
@@ -14,6 +14,7 @@ export interface StanSesji {
   /** dzień, w którym zawodnik ćwiczył */
   dzien: string;
   ocena?: OcenaSesji;
+  uwagi?: UwagiSesji;
 }
 export interface SesjaZPlanu {
   id: string;
@@ -46,6 +47,7 @@ export interface WykonanieSilowe {
   serie: number;
   /** serie w planie, bez rozgrzewki */
   zPlanu: number | null;
+  uwagi?: UwagiSesji;
 }
 
 /** Zakończona przez zawodnika albo zaczęta w minionym dniu i niezamknięta. */
@@ -80,6 +82,7 @@ export function wykonaneSesje(plan: SesjaZPlanu[], stany: Map<string, StanSesji>
       tss: n ? n.training_load : p.tss_est,
       serie: s.serie,
       zPlanu: serieWPlanie(p.exercises),
+      uwagi: s.uwagi,
     });
   }
   return wynik;
@@ -114,6 +117,9 @@ export interface WynikTreningu {
   tydzien: number;
   dzien: string;
   status: StatusSesji;
+  ocena: OcenaSesji;
+  odpowiedzi: OdpowiedzWpisu[];
+  czeka: boolean;
   /** wiersz programu (aktualna wersja) → serie; w kolejności z planu */
   pozycje: { wiersz: string; cw: string; serie: SeriaWyniku[] }[];
 }

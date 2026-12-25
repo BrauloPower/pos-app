@@ -2,7 +2,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dzisiaj, STREFA } from "@/lib/daty";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { ocenaZWpisu } from "./ocena";
+import { czekaNaTrenera, ocenaZWpisu } from "./ocena";
+import { doOdpowiedzi, sladRozmowy, type WpisZRozmowa } from "./ocena-serwer";
 import { kluczSesji } from "./trening";
 import { aktualneWersje, sesjaZrobiona, wykonaneSesje, type Nagranie, type SeriaWyniku, type SesjaZPlanu, type StanSesji, type StatusSesji, type WykonanieSilowe, type WynikiProgramu, type WynikTreningu } from "./wyniki";
 
@@ -18,10 +19,10 @@ async function porcjami<T>(lista: string[], pobierz: (p: string[]) => PromiseLik
 /** Sesje, które zawodnik już zaczął; klucz z `kluczSesji`. */
 export async function stanySesji(supabase: SupabaseClient, sesje: (string | null)[]): Promise<Map<string, StanSesji>> {
   const id = [...new Set(sesje.filter((x): x is string => !!x))];
-  const wpisy = await porcjami<{ program_session_id: string; week_no: number; status: StatusSesji; performed_at: string; feeling: number | null; rpe: number | null; athlete_note: string | null; set_logs: unknown[] }>(id, (p) =>
-    supabase.from("workout_logs").select("program_session_id, week_no, status, performed_at, feeling, rpe, athlete_note, set_logs(set_no)").in("program_session_id", p)
+  const wpisy = await porcjami<{ program_session_id: string; week_no: number; status: StatusSesji; performed_at: string; set_logs: unknown[] } & WpisZRozmowa>(id, (p) =>
+    supabase.from("workout_logs").select("id, athlete_id, program_session_id, week_no, status, performed_at, feeling, rpe, athlete_note, note_at, set_logs(set_no), log_comments(author_id, created_at), log_reads(read_at)").in("program_session_id", p)
   );
-  return new Map(wpisy.map((l) => [kluczSesji(l.program_session_id, l.week_no), { status: l.status, serie: l.set_logs?.length ?? 0, dzien: dzienWPolsce(l.performed_at), ocena: ocenaZWpisu(l) }]));
+  return new Map(wpisy.map((l) => [kluczSesji(l.program_session_id, l.week_no), { status: l.status, serie: l.set_logs?.length ?? 0, dzien: dzienWPolsce(l.performed_at), ocena: ocenaZWpisu(l), uwagi: { wpis: l.id, ocena: ocenaZWpisu(l), odpowiedzi: l.log_comments?.length ?? 0, czeka: czekaNaTrenera(sladRozmowy(l)) } }]));
 }
 
 /** Zrobione sesje siłowe w podanych dniach; klucz to id pozycji planu. `zSeriami` dolicza serie z planu. */
@@ -64,8 +65,7 @@ interface Seria {
   seconds: number | null;
   meters: number | null;
 }
-interface Wpis {
-  id: string;
+interface Wpis extends WpisZRozmowa {
   program_session_id: string;
   week_no: number;
   performed_at: string;
@@ -78,7 +78,7 @@ const seria = (s: Seria): SeriaWyniku => ({
   ciezar: s.load_kg === null ? null : Number(s.load_kg),
   ...(s.seconds !== null ? { ile: Number(s.seconds), unit: "seconds" as const } : s.meters !== null ? { ile: Number(s.meters), unit: "meters" as const } : { ile: s.reps === null ? null : Number(s.reps), unit: "reps" as const }),
 });
-const POLA_WPISU = "id, program_session_id, week_no, performed_at, status, set_logs(session_exercise_id, exercise_id, set_no, reps, load_kg, seconds, meters)";
+const POLA_WPISU = "id, athlete_id, program_session_id, week_no, performed_at, status, feeling, rpe, athlete_note, note_at, log_comments(id, author_id, body, created_at), log_reads(read_at), set_logs(session_exercise_id, exercise_id, set_no, reps, load_kg, seconds, meters)";
 
 export async function wczytajWyniki(supabase: SupabaseClient, program: string, zawodnik: string): Promise<WynikiProgramu> {
   const [{ data: sesje }, { data: najnowsze }] = await Promise.all([
@@ -90,6 +90,7 @@ export async function wczytajWyniki(supabase: SupabaseClient, program: string, z
 
   const wersja = aktualneWersje(wiersze);
   const kolejnosc = new Map(wiersze.map((w) => [w.id, w.position]));
+  const odpowiedzi = new Map(await Promise.all(wpisy.map(async (l) => [l.id, await doOdpowiedzi(l.log_comments ?? [], zawodnik)] as const)));
   const treningi: WynikTreningu[] = wpisy
     .sort((a, b) => (a.performed_at < b.performed_at ? 1 : -1))
     .map((l) => {
@@ -101,6 +102,9 @@ export async function wczytajWyniki(supabase: SupabaseClient, program: string, z
         tydzien: l.week_no,
         dzien: dzienWPolsce(l.performed_at),
         status: l.status,
+        ocena: ocenaZWpisu(l),
+        odpowiedzi: odpowiedzi.get(l.id) ?? [],
+        czeka: czekaNaTrenera(sladRozmowy(l)),
         pozycje: [...grupy]
           .sort(([a], [b]) => (kolejnosc.get(a) ?? 99) - (kolejnosc.get(b) ?? 99))
           .map(([id, s]) => ({
