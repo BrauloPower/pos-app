@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { adresFilmu, pelnaNazwa, type Cwiczenie } from "@/lib/silownia/cwiczenia";
+import { adresFilmu, pelnaNazwa, zOdnosnikami, type Cwiczenie } from "@/lib/silownia/cwiczenia";
 
 /** Film 3D odtwarzany w pętli, bez dźwięku. Bez pobierania, bo tak zwykle wymaga licencja. */
-export function Film3D({ cwiczenie }: { cwiczenie: Pick<Cwiczenie, "id" | "name" | "name_pl" | "animation_path"> }) {
+export function Film3D({ cwiczenie }: { cwiczenie: Pick<Cwiczenie, "id" | "name" | "name_pl" | "animation_path" | "animation_credit"> }) {
   const [blad, setBlad] = useState(false);
   const film = useRef<HTMLVideoElement>(null);
   const adres = adresFilmu(cwiczenie);
@@ -14,11 +14,11 @@ export function Film3D({ cwiczenie }: { cwiczenie: Pick<Cwiczenie, "id" | "name"
   }, [adres]);
   if (!adres) return null;
   if (blad) return <p className="m-0 rounded-md bg-tlo p-6 text-center text-sm text-szary">Nie udało się wczytać filmu. Otwórz ćwiczenie jeszcze raz.</p>;
-  return (
+  const odtwarzacz = (
     <video
       ref={film}
       src={adres}
-      className="block aspect-video w-full rounded-md bg-[#e9eae6] object-contain"
+      className="block aspect-video w-full rounded-md bg-black object-contain"
       loop
       muted
       playsInline
@@ -30,6 +30,23 @@ export function Film3D({ cwiczenie }: { cwiczenie: Pick<Cwiczenie, "id" | "name"
       onError={() => setBlad(true)}
       aria-label={`Film 3D: ${pelnaNazwa(cwiczenie)}`}
     />
+  );
+  if (!cwiczenie.animation_credit) return odtwarzacz;
+  return (
+    <figure className="m-0">
+      {odtwarzacz}
+      <figcaption className="mt-1 text-[11px] leading-snug text-szary">
+        {zOdnosnikami(cwiczenie.animation_credit).map((x, i) =>
+          x.href ? (
+            <a key={i} href={x.href} target="_blank" rel="noopener noreferrer" className="text-szary underline">
+              {x.tekst}
+            </a>
+          ) : (
+            x.tekst
+          )
+        )}
+      </figcaption>
+    </figure>
   );
 }
 

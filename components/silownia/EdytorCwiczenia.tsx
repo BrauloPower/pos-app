@@ -127,6 +127,9 @@ export function EdytorCwiczenia({
         </div>
         <span className="text-[12px] text-szary">MP4 lub WebM, do 30 MB. Wgrywaj tylko filmy, do których masz licencję.</span>
       </div>
+      <Pole etykieta="Źródło filmu 3D" dopisek="Autor i licencja, drobnym drukiem pod filmem. Zostaw puste, jeśli licencja tego nie wymaga.">
+        <input className="pole" value={d.animation_credit} onChange={ustaw("animation_credit")} maxLength={400} />
+      </Pole>
       <Pole etykieta="Link do filmu (YouTube)" dopisek={film.blad} zle>
         <input className="pole" value={d.video_url} onChange={ustaw("video_url")} inputMode="url" placeholder="https://youtu.be/…" aria-invalid={!!film.blad} />
       </Pole>
