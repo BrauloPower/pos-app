@@ -134,7 +134,7 @@ export interface DaneImportu {
   rozgrzewka: { id: string } | { name: string; pozycje: PozycjaRozgrzewkiZPliku[] } | null;
 }
 const NOWE = "00000000-0000-4000-8000-000000000000";
-const PUSTE = { name_pl: "", muscle_group: "", equipment: "", technique: "", mistakes: "", primary_muscles: [], secondary_muscles: [], progression_group: "brak", easier_exercise_id: "", harder_exercise_id: "" };
+const PUSTE = { name_pl: "", animation_credit: "", muscle_group: "", equipment: "", technique: "", mistakes: "", primary_muscles: [], secondary_muscles: [], progression_group: "brak", easier_exercise_id: "", harder_exercise_id: "" };
 
 type NowyWiersz = NonNullable<ReturnType<typeof sprawdzCwiczenie>["wiersz"]>;
 

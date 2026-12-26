@@ -10,7 +10,7 @@ type Wynik = { ok?: string; blad?: string };
 
 const unikalne = (t: (string | null)[]) => [...new Set(t.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, "pl"));
 
-const PUSTE: DaneCwiczenia = { name: "", name_pl: "", video_url: "", muscle_group: "", equipment: "", technique: "", mistakes: "", primary_muscles: [], secondary_muscles: [], progression_group: "brak", easier_exercise_id: "", harder_exercise_id: "" };
+const PUSTE: DaneCwiczenia = { name: "", name_pl: "", video_url: "", animation_credit: "", muscle_group: "", equipment: "", technique: "", mistakes: "", primary_muscles: [], secondary_muscles: [], progression_group: "brak", easier_exercise_id: "", harder_exercise_id: "" };
 
 export function BibliotekaCwiczen({ cwiczenia, mozeUsuwac }: { cwiczenia: Cwiczenie[]; mozeUsuwac: boolean }) {
   const [edycja, setEdycja] = useState<DaneCwiczenia | null>(null);
@@ -47,6 +47,7 @@ export function BibliotekaCwiczen({ cwiczenia, mozeUsuwac }: { cwiczenia: Cwicze
       name: c.name,
       name_pl: c.name_pl ?? "",
       video_url: c.video_url ?? "",
+      animation_credit: c.animation_credit ?? "",
       muscle_group: c.muscle_group ?? "",
       equipment: c.equipment ?? "",
       technique: c.technique ?? "",

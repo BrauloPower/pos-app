@@ -11,6 +11,8 @@ export interface Cwiczenie {
   video_url: string | null;
   /** film 3D w prywatnym magazynie „cwiczenia” */
   animation_path: string | null;
+  /** autor i licencja filmu 3D, drobnym drukiem pod filmem */
+  animation_credit: string | null;
   primary_muscles: string[];
   secondary_muscles: string[];
   mistakes: string | null;
@@ -23,7 +25,7 @@ export interface Cwiczenie {
   archived_at: string | null;
 }
 
-export const POLA_CWICZENIA = "id, name, name_pl, video_url, animation_path, primary_muscles, secondary_muscles, mistakes, muscle_group, equipment, technique, progression_group, easier_exercise_id, harder_exercise_id, archived_at";
+export const POLA_CWICZENIA = "id, name, name_pl, video_url, animation_path, animation_credit, primary_muscles, secondary_muscles, mistakes, muscle_group, equipment, technique, progression_group, easier_exercise_id, harder_exercise_id, archived_at";
 
 export const GRUPY_PROGRESJI: { kod: GrupaProgresji; nazwa: string }[] = [
   { kod: "gorna", nazwa: "Górna część ciała" },
@@ -66,6 +68,21 @@ export const sciezkaFilmu = (id: string, sciezka: string): boolean =>
 /** Końcówka ścieżki zmienia się z każdym nowym plikiem, więc przeglądarka nie pokaże starego filmu. */
 export const adresFilmu = (c: { id: string; animation_path: string | null }): string | null =>
   c.animation_path ? `/api/film/${c.id}?v=${encodeURIComponent(c.animation_path.split("/").pop() ?? "")}` : null;
+
+/** Tekst z adresami https zamienionymi na odnośniki (pokazujemy samą domenę). */
+export function zOdnosnikami(t: string): { tekst: string; href?: string }[] {
+  return t
+    .split(/(https:\/\/[^\s<>"]+)/)
+    .filter(Boolean)
+    .map((x) => {
+      if (!x.startsWith("https://")) return { tekst: x };
+      try {
+        return { tekst: new URL(x).hostname, href: x };
+      } catch {
+        return { tekst: x };
+      }
+    });
+}
 
 /** „Bulgarian Split Squat (przysiad bułgarski)” */
 export const pelnaNazwa = (c: { name: string; name_pl?: string | null }): string => (c.name_pl ? `${c.name} (${c.name_pl})` : c.name);
@@ -110,6 +127,7 @@ export interface DaneCwiczenia {
   name: string;
   name_pl: string;
   video_url: string;
+  animation_credit: string;
   muscle_group: string;
   equipment: string;
   technique: string;
@@ -153,6 +171,8 @@ export function sprawdzCwiczenie(d: DaneCwiczenia): { wiersz?: Wiersz; blad?: st
   if (technique.length > 2000) return { blad: "Opis techniki jest za długi (maks. 2000 znaków)." };
   const mistakes = String(d.mistakes ?? "").trim();
   if (mistakes.length > 2000) return { blad: "Opis błędów jest za długi (maks. 2000 znaków)." };
+  const zrodlo = String(d.animation_credit ?? "").replace(/\s+/g, " ").trim();
+  if (zrodlo.length > 400) return { blad: "Źródło filmu jest za długie (maks. 400 znaków)." };
   const glowne = listaMiesni(d.primary_muscles);
   const wariant = (v: unknown) => (poprawneId(v) ? v : null);
   const easier = wariant(d.easier_exercise_id);
@@ -164,6 +184,7 @@ export function sprawdzCwiczenie(d: DaneCwiczenia): { wiersz?: Wiersz; blad?: st
       name,
       name_pl: pl && uprosc(pl) !== uprosc(name) ? pl : null,
       video_url: film.url,
+      animation_credit: zrodlo || null,
       muscle_group: tekst(d.muscle_group, 60),
       equipment: tekst(d.equipment, 60),
       technique: technique || null,

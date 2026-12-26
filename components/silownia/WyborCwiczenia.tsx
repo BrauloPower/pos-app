@@ -39,7 +39,7 @@ export function WyborCwiczenia({ cwiczenia, wybierz, dodano, podpowiedz = "Dodaj
       if (!nowe) return;
       setBlad("");
       try {
-        const w = await zapiszCwiczenie({ ...nowe, muscle_group: "", equipment: "", technique: "", mistakes: "", primary_muscles: [], secondary_muscles: [], progression_group: "brak", easier_exercise_id: "", harder_exercise_id: "" });
+        const w = await zapiszCwiczenie({ ...nowe, animation_credit: "", muscle_group: "", equipment: "", technique: "", mistakes: "", primary_muscles: [], secondary_muscles: [], progression_group: "brak", easier_exercise_id: "", harder_exercise_id: "" });
         if (w.blad || !w.id) return setBlad(w.blad ?? "Nie udało się dodać ćwiczenia.");
         dodano({ id: w.id, name: nowe.name.trim(), name_pl: nowe.name_pl.trim() || null, video_url: nowe.video_url.trim() || null, muscle_group: null, animation_path: null, archived_at: null });
         wybierz(w.id);
