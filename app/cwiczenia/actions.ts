@@ -93,7 +93,7 @@ export async function ustawFilm(id: string, sciezka: string | null): Promise<Wyn
   const supabase = await createClient();
   const { data: byl } = await supabase.from("exercises").select("animation_path").eq("id", id).maybeSingle();
   if (!byl) return { blad: "Tego ćwiczenia już nie ma w bibliotece." };
-  const { data, error } = await supabase.from("exercises").update({ animation_path: sciezka }).eq("id", id).select("id");
+  const { data, error } = await supabase.from("exercises").update(sciezka ? { animation_path: sciezka } : { animation_path: null, animation_credit: null }).eq("id", id).select("id");
   if (error || !data?.length) {
     if (sciezka) await usunPlik(sciezka);
     return { blad: "Nie udało się zapisać filmu." };
